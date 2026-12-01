@@ -5,7 +5,7 @@
  * through escapeHtml.
  */
 import { NO_TEXTS, optionsLine, optionsOf } from './chat/site-texts';
-import { ADMIN_EMAIL, donateReady, googleReady, MAX_MESSAGES_KEPT, MAX_PHONES, MAX_REMOVED_KEPT, PRIVACY_EMAIL, smsReady, type Site } from './model';
+import { ADMIN_EMAIL, claudeReady, donateReady, googleReady, MAX_MESSAGES_KEPT, MAX_PHONES, MAX_REMOVED_KEPT, PRIVACY_EMAIL, smsReady, type Site } from './model';
 
 export const LAST_UPDATED = 'November 24, 2026';
 
@@ -291,7 +291,7 @@ export function privacyPage(site: Site): string {
   <li><strong>Cloudflare</strong> hosts the site and the database. The database contents are encrypted as described above. Cloudflare handles each request, including your network address, in order to deliver it.</li>
   <li><strong>Telnyx</strong> and the mobile carriers deliver the text messages, so they handle your phone number and the words of each text. If that matters to you, choose the "discreet" wording for reminders, which uses letters and times only.</li>
   <li><strong>Google</strong>, if you sign in with Google or connect a calendar. Sign-in receives the email and name on that account. Connecting a calendar writes the events into a calendar the site creates in your Google account.</li>
-${donateReady(site) ? '  <li><strong>Payment services</strong>, if you donate: the links on the <a href="/donate">Donate page</a> lead to other sites, which have their own terms and privacy policies. The payment is made there; this site never sees card or bank details.</li>\n' : ''}</ul>
+${claudeReady(site) ? '  <li><strong>Anthropic</strong>, whose Claude reads a text message the site does not understand on its own (for example "I got my period this morning"), to work out which command it means. Only those texts are sent, with the local date and time and the last text the site sent to that phone; never your phone number or name. Anything that would change your records is asked first, and changed only if you reply YES.</li>\n' : ''}${donateReady(site) ? '  <li><strong>Payment services</strong>, if you donate: the links on the <a href="/donate">Donate page</a> lead to other sites, which have their own terms and privacy policies. The payment is made there; this site never sees card or bank details.</li>\n' : ''}</ul>
 <p><strong>Limited Use.</strong> Betaharah's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Information received from Google is used only to sign you in and, if you connect it, to keep the one calendar this site creates. It is not sold, not used for advertising, and not used to train a model.</p>
 <p>Your information is not sold, rented or given to anyone else. No mobile information is shared with third parties or affiliates for marketing or promotional purposes. Text-message opt-in data and consent are not shared with any third party.</p>`,
       },

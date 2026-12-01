@@ -212,6 +212,8 @@ export interface SiteSecrets {
   telnyxMessagingProfileId?: string;
   /** The id of the approved RCS agent. */
   rcsAgentId?: string;
+  /** Anthropic API key: Claude reads the texts the engine does not understand (chat/understand.ts). */
+  anthropicApiKey?: string;
 }
 
 export const SITE_SECRET_KEYS = [
@@ -222,6 +224,7 @@ export const SITE_SECRET_KEYS = [
   'telnyxNumber',
   'telnyxMessagingProfileId',
   'rcsAgentId',
+  'anthropicApiKey',
 ] as const;
 
 export interface Site {
@@ -243,6 +246,11 @@ export function rcsReady(site: Site): boolean {
 /** The /donate page, and every link to it, exists once the operator has saved a link or a note. */
 export function donateReady(site: Site): boolean {
   return site.config.donate.links.length > 0 || site.config.donate.note !== '';
+}
+
+/** Claude reads the texts the engine does not understand once its key is saved. */
+export function claudeReady(site: Site): boolean {
+  return Boolean(site.secrets.anthropicApiKey);
 }
 
 export function googleReady(site: Site): boolean {

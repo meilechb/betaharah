@@ -156,6 +156,7 @@ const BY_CATEGORY: Record<CategoryId, Record<string, Entry>> = {
     'menu.settings': ['Settings menu', 'The option SETTINGS.'],
     'menu.account': ['Account menu', 'The option ACCOUNT.'],
     'not_understood': ['Not understood', 'A reply that matches no option and no word.', IMPORTANT],
+    'reading.confirm': ['Did you mean', 'A text read by Claude, before it changes anything.', IMPORTANT],
     'confirm.no': ['Nothing changed', 'NO to a question, or KEEP for one custom.'],
     'courtesy.ok': ['A thank you', 'Thanks, ok, great, or got it.'],
     'help.quick': ['What you can text', 'Question mark, or COMMANDS, from a phone on an account.'],

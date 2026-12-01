@@ -10,7 +10,10 @@
  *      first, exactly as before (see service.ts).
  *   4. A phone on an account: the conversation engine (src/app/chat) reads
  *      the text, with the phone's own pending question, and its answers,
- *      changes and effects are carried out here.
+ *      changes and effects are carried out here. When the engine does not
+ *      understand the text and the Anthropic key is saved, Claude is asked
+ *      what it means first (readingFor, chat/understand.ts); the engine
+ *      still decides, and asks YES before anything is changed.
  *   5. A number with no account: the engine's greet() decides, within the
  *      site's sign-up rules and the caps below. JOIN creates an account;
  *      JOIN and a code from ADD adds the phone to the household that made
@@ -26,12 +29,16 @@
  * code or a token.
  */
 import { addPhone, createAccount, deleteAccount, prefixAllowed, removePhone } from './accounts';
-import { begin, converse, greet, joinWord, LINK_MARK, serverText, type ChatState, type Effect, type OutMessage } from './chat';
+import { readText } from './ai';
+import { begin, CHAT_TTL_MS, converse, greet, joinWord, LINK_MARK, serverText, type ChatState, type ConverseInput, type Effect, type OutMessage } from './chat';
+import { NO_TEXTS } from './chat/site-texts';
+import { commandOf } from './chat/understand';
 import { randomToken } from './crypto';
 import { DEMO_NUMBER, isFictionalNumber } from './demo';
 import type { Deps, Env } from './env';
-import { compute, type Computed } from './household';
-import { addMessage, lastFour, MAX_PHONES, MAX_SEEN_TEXTS, smsReady, type HouseholdData, type Site } from './model';
+import { onahAt } from '../engine/zmanim';
+import { compute, whereOf, type Computed } from './household';
+import { addMessage, claudeReady, lastFour, MAX_PHONES, MAX_SEEN_TEXTS, smsReady, type HouseholdData, type Site } from './model';
 import { allowText, refundText } from './queue';
 import { allowInbound, helpReply, inboundKind, refreshHousehold, sendHouseholdText, startReply, type HouseholdSmsOutcome } from './service';
 import { ValidationError } from './settings';
@@ -270,6 +277,7 @@ export async function receiveText(
   const run: Run = { env, deps, site, now, origin: (options.origin ?? DEFAULT_ORIGIN).replace(/\/+$/, ''), simulate: options.simulate === true };
   const kind = inboundKind(message);
   const from = message.from;
+  const reading = kind === 'command' ? await readingFor(run, householdId, message) : null;
   const changed = await changeHousehold(env, householdId, now, data => {
     const none = { handled: false as const };
     const phone = data.phones.find(p => p.number === from);
@@ -300,20 +308,7 @@ export async function receiveText(
       const help = helpReply(site.texts);
       texts = [{ text: help, record: help }];
     } else if (kind === 'command' && phone.verifiedAt !== null && !phone.optedOut) {
-      const out = converse({
-        data,
-        chat: data.chat?.[from] ?? null,
-        from,
-        text: message.text,
-        location: message.location ?? undefined,
-        now,
-        limits: { maxPhones: MAX_PHONES },
-        lookupPostal,
-        nearestPostal,
-        random: randomToken,
-        origin: run.origin,
-        texts: site.texts,
-      });
+      const out = converse({ ...engineInput(run, data, message), reading });
       setChat(data, from, out.chat);
       texts = out.out.map(fromEngine);
       effects = out.effects;
@@ -368,6 +363,56 @@ export async function receiveText(
   }
   if (refresh && !computed) computed = compute(household.data, now);
   return { household, reply: replies[0]?.text ?? null, replies, refresh, computed: computed ?? null, deleted: false };
+}
+
+/** What the engine is given for one received text. */
+function engineInput(run: Run, data: HouseholdData, message: ReceivedMessage): ConverseInput {
+  return {
+    data,
+    chat: data.chat?.[message.from] ?? null,
+    from: message.from,
+    text: message.text,
+    location: message.location ?? undefined,
+    now: run.now,
+    limits: { maxPhones: MAX_PHONES },
+    lookupPostal,
+    nearestPostal,
+    random: randomToken,
+    origin: run.origin,
+    texts: run.site.texts,
+  };
+}
+
+/**
+ * When the engine would not understand the text: what Claude reads it as,
+ * as a command in the engine's own words. Null when the engine understands
+ * it, when no Anthropic key is saved, or when Claude is not sure. The engine
+ * is tried on a copy of the household first, so that only texts it does not
+ * understand are ever sent to Anthropic; what is sent is the text, the
+ * local date and time, whether it is night, and the last text the site sent
+ * to that phone. Never a name or a number.
+ */
+async function readingFor(run: Run, householdId: string, message: ReceivedMessage): Promise<{ text: string; confirm: boolean } | null> {
+  if (!claudeReady(run.site) || !message.text || message.text.trim() === '' || message.location) return null;
+  const apiKey = run.site.secrets.anthropicApiKey as string;
+  const household = await loadHousehold(run.env, householdId).catch(() => null);
+  if (!household) return null;
+  const data = household.data;
+  const phone = data.phones.find(p => p.number === message.from);
+  if (!phone || phone.verifiedAt === null || phone.optedOut || data.seenTexts.includes(message.eventId)) return null;
+  if (run.simulate && !data.demo) return null;
+  const trial = converse(engineInput(run, structuredClone(data), message));
+  if (!trial.unclear) return null;
+
+  const where = whereOf(data);
+  const timeZone = where?.place.timeZone ?? 'America/New_York';
+  const localNow = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(run.now));
+  const night = where ? onahAt(run.now, where.place, where.zopts).onah.part === 'night' : null;
+  const chat = data.chat?.[message.from];
+  const pending = chat && Math.abs(run.now - chat.at) <= CHAT_TTL_MS;
+  const last = pending ? data.messages.find(m => m.direction === 'out' && m.phone === lastFour(message.from)) : undefined;
+  const read = await readText(run.deps, apiKey, { text: message.text, localNow, night, lastAsked: last ? last.body : null });
+  return read ? commandOf(read, run.site.texts ?? NO_TEXTS) : null;
 }
 
 type EffectResult = { kind: 'done' } | { kind: 'failed' } | { kind: 'link'; url: string } | { kind: 'phones' } | { kind: 'deleted' };

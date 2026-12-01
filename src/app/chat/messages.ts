@@ -285,6 +285,7 @@ add('menu.account', 'Settings', 'The option ACCOUNT.', 'Account:', [
   ['delete', 'DELETE ACCOUNT'],
 ]);
 add('not_understood', 'Other', 'A reply that matches no option and no word, or a digit alone.', 'Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".', MAIN, {}, { noLine: true });
+add('reading.confirm', 'Other', 'A text the engine did not understand, which Claude read as a command that changes something.', 'Did you mean "{command}"? Reply YES to do that, or NO.', [['yes', 'YES'], ['no', 'NO']], { command: 'period 11/24/2026 8:00am' });
 add('confirm.no', 'Other', 'NO to a question, or KEEP for one custom.', 'Okay, left as it is.', [], {}, { noLine: true });
 add('courtesy.ok', 'Other', 'Thanks, ok, great, got it, sounds good.', 'Anytime.', [], {}, { noLine: true });
 add('help.quick', 'Other', '? or COMMANDS, from a phone on an account.', 'You can text "period", "started last night", "hefsek", "went to the mikvah", "status", "undo", "reminders off", or "web". "?" shows this again.', [], {}, { noLine: true });
