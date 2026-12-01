@@ -40,7 +40,7 @@ import { absToCivil, dayOfWeek, localAbs } from '../../engine/civil';
 import { dayWords, type DateStyle, type DateWords } from '../../engine/dates';
 import { restPieces, statusMessage, type RestText, type TextMessage } from '../../engine/present';
 import { onahAt } from '../../engine/zmanim';
-import { parseDayWords, parseOnahWords, resolveHefsekDay, resolveMikvahNight, resolveWhen, whenTokens, type ResolveContext, type ResolvedOnah, type WhenSpec } from '../commands';
+import { hefsekDayTokens, parseDayWords, parseOnahWords, resolveHefsekDay, resolveMikvahNight, resolveWhen, whenTokens, type ResolveContext, type ResolvedOnah, type WhenSpec } from '../commands';
 import { compute, confirmationParts, entryEnglish, recordEntry, removeEntry, tooEarlyNight, UNDO_WINDOW_MS, whereOf, type Computed, type DraftEntry, type RejectReason } from '../household';
 import { canText, lastFour, type HouseholdData } from '../model';
 import { REMINDER_KINDS, type PhoneRecord } from '../settings';
@@ -59,6 +59,8 @@ export const CONFIRM_TTL_MS = 30 * 60_000;
 export const INVITE_DAYS = 7;
 /** Texts longer than this are not read at all. */
 const MAX_INPUT = 400;
+/** The longest command a "Did you mean" may hold (chat/understand.ts makes them much shorter). */
+export const MAX_READING = 80;
 const DEFAULT_ORIGIN = 'https://betaharah.com';
 /** Stands for the sign-in link in the text of WEB LINK until the server has made it. GSM-7. */
 export const LINK_MARK = '@@LINK@@';
@@ -140,6 +142,8 @@ function validAction(a: unknown): boolean {
       return typeof x.number === 'string';
     case 'place':
       return typeof x.place === 'object' && x.place !== null && typeof x.place.name === 'string';
+    case 'reread':
+      return typeof x.text === 'string' && x.text.length > 0 && x.text.length <= MAX_READING;
     case 'leave':
     case 'delete_account':
     case 'calendar_new':
@@ -186,6 +190,8 @@ class Reply {
   pieces: Piece[] = [];
   effects: Effect[] = [];
   changed = false;
+  /** Not understood: see ConverseOutput.unclear. */
+  unclear = false;
   computed: Computed | undefined;
   ctx: ChatContext = {};
   expect: ChatExpect | undefined;
@@ -234,6 +240,7 @@ class Reply {
     }
     const result: ConverseOutput = { chat, out, effects: this.effects, changed: this.changed };
     if (this.computed) result.computed = this.computed;
+    if (this.unclear && !this.changed && this.effects.length === 0) result.unclear = true;
     return result;
   }
 }
@@ -463,12 +470,16 @@ function record(r: Reply, kind: RecordKind, tokens: readonly string[], ctx: Chat
     return;
   }
   // "hefsek done" / "did hefsek": today.
-  if (kind === 'hefsek' && whenTokens(tokens).length === 0 && tokens.some(t => /^(done|did)$/i.test(t.replace(/[^a-z]/gi, '')))) {
+  if (kind === 'hefsek' && hefsekDayTokens(tokens).length === 0 && tokens.some(t => /^(done|did)$/i.test(t.replace(/[^a-z]/gi, '')))) {
     recordNow(r, 'hefsek', { yesterday: false }, ctx);
     return;
   }
   const outcome = readWhen(r, kind, tokens, ctx);
-  if (outcome === 'unread') askWhen(r, kind, ctx);
+  if (outcome === 'unread') {
+    // "period" alone is asked when; "I got my period this morning" said when, in words not read here.
+    if (whenTokens(tokens).length > 0) r.unclear = true;
+    askWhen(r, kind, ctx);
+  }
 }
 
 /** Records from words, if they say when. 'unread' when they do not (nothing is changed). */
@@ -751,6 +762,7 @@ function location(r: Reply, rest: readonly string[]): void {
   }
   const postal = postalOf(rest.join(' '));
   if (postal === null) {
+    r.unclear = true;
     r.say('location.not_postal').ask({}, 'zip');
     return;
   }
@@ -1276,12 +1288,17 @@ function confirmAnswer(r: Reply, ctx: ChatContext, id: 'yes' | 'no'): void {
     case 'place':
       setPlace(r, action.place, false);
       return;
+    case 'reread':
+      // YES is read in converseOnce, before the options; here only if that did not run.
+      notUnderstood(r);
+      return;
   }
 }
 
 // ---------- dispatch ----------
 
 function notUnderstood(r: Reply): void {
+  r.unclear = true;
   r.say('not_understood');
 }
 
@@ -1479,7 +1496,30 @@ function belongs(chat: ChatState, id: string): Set<string> {
 }
 
 /** Handles one text from a phone on an account. Never throws for any text or state. */
+/**
+ * Reads one received text and answers it. When the engine does not
+ * understand it and `input.reading` holds what Claude read it as
+ * (chat/understand.ts), the reading is used instead: asked as "Did you
+ * mean ...?" when it would change something, or run as if typed when it
+ * would not. The engine's own reading always comes first.
+ */
 export function converse(input: ConverseInput): ConverseOutput {
+  const own = converseOnce(input);
+  const reading = input.reading;
+  if (!reading || !own.unclear || reading.text.length === 0 || reading.text.length > MAX_READING) return own;
+  const me = input.data.phones.find(p => p.number === input.from);
+  if (!me) return own;
+  if (!reading.confirm) {
+    const ran = converseOnce({ ...input, chat: null, text: reading.text, reading: null });
+    // Claude's reading is not understood either: her text gets the engine's own answer.
+    return ran.unclear ? own : ran;
+  }
+  const r = new Reply(input, me);
+  r.say('reading.confirm', { command: reading.text }).ask({ action: { type: 'reread', text: reading.text } });
+  return r.done();
+}
+
+function converseOnce(input: ConverseInput): ConverseOutput {
   const me = input.data.phones.find(p => p.number === input.from);
   if (!me) return { chat: validChat(input.chat), out: [], effects: [], changed: false };
   const r = new Reply(input, me);
@@ -1533,6 +1573,12 @@ export function converse(input: ConverseInput): ConverseOutput {
     return r.done();
   }
 
+  // YES to "Did you mean ...?": the command, as if she had typed it. NO and anything else are read as usual.
+  if (chat?.ctx.action?.type === 'reread') {
+    const m = matchOption(raw, chat.opts);
+    if (m && m !== 'ambiguous' && m.id === 'yes') return converseOnce({ ...input, chat: null, text: chat.ctx.action.text, reading: null });
+  }
+
   // The clean days, or the time, the last message asked for; numbers that are neither are asked for again.
   if (chat?.expect === 'days') {
     const days = parseCleanDays(raw);
@@ -1541,6 +1587,7 @@ export function converse(input: ConverseInput): ConverseOutput {
       return r.done();
     }
     if (/\d/.test(raw)) {
+      r.unclear = true;
       askDays(r, 'reminders.days_bad');
       return r.done();
     }
@@ -1552,6 +1599,7 @@ export function converse(input: ConverseInput): ConverseOutput {
       return r.done();
     }
     if (/\d/.test(raw)) {
+      r.unclear = true;
       r.say('reminders.rest_eve_bad').ask({}, 'time');
       return r.done();
     }
@@ -1596,6 +1644,7 @@ export function converse(input: ConverseInput): ConverseOutput {
     const during = matchGeneral(raw, lists);
     const allowed = new Set(['add', 'phones', 'web', 'menu', 'more', 'reminders', 'guide', 'thanks', 'status', 'help']);
     if (!during || during === 'ambiguous' || !allowed.has(during.id)) {
+      r.unclear = true;
       r.say('setup.zip_again').ask({ setup: true, ...(chat.ctx.walk ? { walk: true } : {}) }, 'zip');
       return r.done();
     }
@@ -1632,14 +1681,17 @@ export function converse(input: ConverseInput): ConverseOutput {
   }
   // A pending question keeps her place: an unclear reply asks it again.
   if (chat?.expect === 'date' && chat.ctx.kind) {
+    r.unclear = true;
     askWhen(r, chat.ctx.kind, chat.ctx);
     return r.done();
   }
   if (chat?.expect === 'days') {
+    r.unclear = true;
     askDays(r, 'reminders.days_bad');
     return r.done();
   }
   if (chat?.expect === 'time') {
+    r.unclear = true;
     r.say('reminders.rest_eve_bad').ask({}, 'time');
     return r.done();
   }
