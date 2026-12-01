@@ -13,7 +13,8 @@ import { decrypt, verifySigned } from './crypto';
 import { DEMO_NUMBER } from './demo';
 import type { Deps, Env } from './env';
 import { addUsageStatement, dayOf, dayStart, ensureAdminSchema, monthOf, OPS, putOpsStatement, type FailureKind } from './admin-notes';
-import { DEFAULT_SITE_CONFIG, googleReady, rcsReady, SITE_SECRET_KEYS, smsReady, type Site, type SiteConfig, type SiteSecrets } from './model';
+import { checkClaudeKey } from './ai';
+import { claudeReady, DEFAULT_SITE_CONFIG, googleReady, rcsReady, SITE_SECRET_KEYS, smsReady, type Site, type SiteConfig, type SiteSecrets } from './model';
 import { STRANGER_REPLIES_PER_DAY, STRANGER_REPLIES_PER_NUMBER, strangerDayKey, TEXT_SIGNUPS_PER_DAY, textSignupsKey } from './conversation';
 import { codesTodayKey, textsThisMonthKey } from './service';
 import { parseSiteConfig, phoneHash, type HouseholdSummary } from './store';
@@ -42,7 +43,7 @@ export interface CheckResult {
   agentStatus?: string | null;
 }
 
-export type Checks = Partial<Record<'telnyx' | 'rcs' | 'google', CheckResult>>;
+export type Checks = Partial<Record<'telnyx' | 'rcs' | 'google' | 'claude', CheckResult>>;
 
 interface Snapshot {
   at: number;
@@ -436,6 +437,7 @@ export async function adminState(env: Env, now: number, origin: string, cookieHe
     smsReady: smsReady(site),
     googleReady: googleReady(site),
     rcsReady: rcsReady(site),
+    claudeReady: claudeReady(site),
     totals,
     usage: { textsThisMonth: sms, codesToday },
     households: (results[2]?.results ?? []) as unknown as HouseholdSummary[],
@@ -650,6 +652,13 @@ export async function checkTelnyx(deps: Deps, secrets: SiteSecrets, now: number)
   }
   const status = typeof entry.status === 'string' ? ` Telnyx lists the number as ${entry.status}.` : '';
   return { at: now, ok: true, message: `Telnyx accepted the API key. The number is on the account and in a Messaging Profile.${status}` };
+}
+
+/** Asks Anthropic about the model with the saved key. Changes nothing and costs nothing. */
+export async function checkClaude(deps: Deps, secrets: SiteSecrets, now: number): Promise<CheckResult> {
+  if (!secrets.anthropicApiKey) return { at: now, ok: false, message: 'Save the API key first.' };
+  const r = await checkClaudeKey(deps, secrets.anthropicApiKey);
+  return { at: now, ...r };
 }
 
 /** Reads the RCS agent's status from Telnyx (GET /v2/rcs/agents/{id}). Changes nothing. */

@@ -2312,6 +2312,7 @@ describe('the operator\'s console', () => {
       telnyxNumber: true,
       telnyxMessagingProfileId: false,
       rcsAgentId: false,
+      anthropicApiKey: false,
     });
     expect(r.json.urls).toEqual({
       webhook: 'https://cal.example/webhooks/telnyx',

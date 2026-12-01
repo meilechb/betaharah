@@ -1,4 +1,4 @@
-/* Keys and connections: Telnyx, RCS and Google. Keys are write-only: the page shows whether each is saved, never what it is. */
+/* Keys and connections: Telnyx, RCS, Google and Claude. Keys are write-only: the page shows whether each is saved, never what it is. */
 import { alert, button, card, cardSection, checkRow, confirmDialog, copyField, h, setFieldError, tag, textField, toast } from '/app/lib.js';
 import { ago, call, draft, run, S, saved } from '../state.js';
 
@@ -10,6 +10,7 @@ const LABELS = {
   rcsAgentId: 'RCS agent ID',
   googleClientId: 'Client ID',
   googleClientSecret: 'Client secret',
+  anthropicApiKey: 'Anthropic API key',
 };
 
 const HELP = {
@@ -20,6 +21,7 @@ const HELP = {
   rcsAgentId: 'From Telnyx.',
   googleClientId: 'Google Cloud Console → APIs & Services → Credentials → your OAuth client.',
   googleClientSecret: 'Shown next to the client ID.',
+  anthropicApiKey: 'Claude Console (platform.claude.com) → API Keys.',
 };
 
 let fieldErrors = {};
@@ -255,6 +257,35 @@ function google() {
   );
 }
 
+function claude() {
+  return h(
+    'form',
+    {
+      class: 'keys-form card',
+      novalidate: true,
+      onsubmit: e => {
+        e.preventDefault();
+        saveKeys(['anthropicApiKey'], e.submitter);
+      },
+    },
+    h(
+      'div',
+      { class: 'card-body' },
+      h('h2', {}, 'Claude (optional)'),
+      h('p', {}, 'Reads texts the site does not understand, like “I got my period this morning”. Anything that would change a record is asked first: “Did you mean ...? Reply YES”.'),
+      h(
+        'p',
+        { class: 'help' },
+        'Only those texts are sent to Anthropic, with the date and time; never a name or a number. Billed by Anthropic per text read.',
+      ),
+      alert({ kind: S.claudeReady ? 'ok' : 'info' }, S.claudeReady ? 'Claude reads the texts the site does not understand.' : 'Not in use. Texts that are not understood get “Not sure I caught that”.'),
+      secretField('anthropicApiKey'),
+      h('div', { class: 'actions' }, button({ label: 'Save Claude key', type: 'submit' }), button({ label: 'Check Claude', icon: 'refresh', onclick: e => check('claude', e.currentTarget) })),
+      lastCheck('claude'),
+    ),
+  );
+}
+
 export function keysPage() {
-  return [telnyx(), rcs(), google()];
+  return [telnyx(), rcs(), google(), claude()];
 }

@@ -97,9 +97,19 @@ export function parseOnahWords(tokens: readonly string[]): WhenSpec | null {
   return null; // "yesterday" alone does not say day or night
 }
 
-/** The day of a hefsek from words: "today" or "yesterday"; null otherwise. */
+/** Words that say nothing about which day a hefsek was: a hefsek is always done before sunset. */
+const HEFSEK_TIME_WORDS = new Set(['before', 'sunset', 'shkia', 'shkiah', 'shekia', 'shekiah']);
+
+/** What is left of a hefsek message once filler and "before sunset" are taken out. */
+export function hefsekDayTokens(tokens: readonly string[]): string[] {
+  return whenTokens(tokens)
+    .map(x => x.replace(/[^a-z]/g, ''))
+    .filter(x => x !== '' && !HEFSEK_TIME_WORDS.has(x));
+}
+
+/** The day of a hefsek from words: "today" or "yesterday" ("I did the hefsek today", "yesterday before sunset"); null otherwise. */
 export function parseDayWords(tokens: readonly string[]): { yesterday: boolean } | null {
-  const t = tokens.map(x => x.toLowerCase().replace(/[^a-z]/g, '')).filter(x => x !== '' && x !== 'it' && x !== 'was' && x !== 'done' && x !== 'did' && x !== 'i' && x !== 'please');
+  const t = hefsekDayTokens(tokens);
   if (t.length === 1 && t[0] === 'today') return { yesterday: false };
   if (t.length === 1 && t[0] === 'yesterday') return { yesterday: true };
   return null;

@@ -77,7 +77,7 @@ export class Phone {
     public from = ME,
   ) {}
 
-  send(text: string, extra: { location?: { latitude: number; longitude: number } } = {}): ConverseOutput {
+  send(text: string, extra: { location?: { latitude: number; longitude: number }; reading?: { text: string; confirm: boolean } } = {}): ConverseOutput {
     const out = converse({
       texts: this.texts,
       data: this.data,
@@ -97,8 +97,8 @@ export class Phone {
   }
 
   /** The reply's words without the options line (the texts joined by " | "). */
-  say(text: string): string {
-    return bodies(this.send(text));
+  say(text: string, extra: Parameters<Phone['send']>[1] = {}): string {
+    return bodies(this.send(text, extra));
   }
 
   /** The labels of the options of the last reply. */

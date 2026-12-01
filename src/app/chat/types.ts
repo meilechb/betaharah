@@ -37,7 +37,9 @@ export type ConfirmAction =
   | { type: 'calendar_new' }
   | { type: 'calendar_off' }
   | { type: 'pause_vesatot' }
-  | { type: 'place'; place: Place };
+  | { type: 'place'; place: Place }
+  /** YES to "Did you mean ...?": the command Claude read the text as, run as if she had typed it (chat/understand.ts). */
+  | { type: 'reread'; text: string };
 
 /** What is recorded by text. */
 export type RecordKind = 'flow' | 'stain' | 'broken' | 'hefsek' | 'mikvah';
@@ -129,6 +131,13 @@ export interface ConverseInput {
   origin?: string;
   /** The operator's wording (store.loadSite); the defaults when absent. */
   texts?: SiteTexts;
+  /**
+   * What Claude read the text as (chat/understand.ts), in the words the
+   * engine reads. Used only when the engine itself does not understand the
+   * text: with `confirm` she is asked YES or NO first; without, it is run
+   * as if she had typed it (it changes nothing, or it only asks when).
+   */
+  reading?: { text: string; confirm: boolean } | null;
 }
 
 export interface ConverseOutput {
@@ -142,6 +151,8 @@ export interface ConverseOutput {
   changed: boolean;
   /** The picture after the change, when it was already worked out. */
   computed?: Computed;
+  /** The text was not understood: the answer is "not understood", or the same question asked again. Nothing was changed. */
+  unclear?: boolean;
 }
 
 export interface GreetInput {

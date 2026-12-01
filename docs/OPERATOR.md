@@ -43,7 +43,7 @@ on a computer, a menu at the top on a phone):
   sign-up by text (off at first; see "Sign-up by text" below), "Send text
   messages", the allowed prefixes and the limits, each with what it
   protects against, and the ways to give (see "Donations" below).
-- **Keys and connections**: Telnyx, RCS and Google. Keys are write-only;
+- **Keys and connections**: Telnyx, RCS, Google and Claude. Keys are write-only;
   each shows whether it is saved, can be cleared, and has a Check button
   that makes a read-only call (it sends nothing). The Google part shows
   both redirect addresses to add to the OAuth client (Sign in with Google,
@@ -350,6 +350,41 @@ next text sent uses the change. What each option does stays fixed.
 
 The three texts filed with the carrier (the sign-in code and the replies
 to HELP and START) are marked: change them only together with the filing.
+
+## Claude (optional)
+
+Without it, a text the site does not understand gets "Not sure I caught
+that". With it, that text is sent to Claude (Anthropic's API, model
+`claude-opus-5-5`, `src/app/ai.ts`), which may only say which command the
+text means and fill in a date, a part of the day, a clock time or a ZIP
+code. The site turns that into the command she could have typed herself and
+reads it as usual. Anything that would change something is asked first:
+
+```
+> I got my period this morning
+< Did you mean "period 11/24/2026 day"? Reply YES to do that, or NO.
+> yes
+< Got it. Hefsek from Shabbos.
+```
+
+A reading that changes nothing (status, the menu, the reminders page) is
+answered at once. If Claude is not sure, cannot be reached in 12 seconds,
+or the key is not saved, the reply is the site's own, as before.
+
+1. In the Claude Console (platform.claude.com), create an API key.
+2. Console → **Keys and connections** → **Claude**: paste it, **Save Claude
+   key**, then **Check Claude** (it only reads the model's details; it costs
+   nothing).
+3. Try it on the test account: text something the site does not
+   understand, like `I got my period this morning`.
+
+What is sent to Anthropic: the text, the local date and time, whether it is
+night, and the last text the site sent to that phone (when she may be
+answering it). Never a phone number or a name. Only texts the site does not
+understand on its own are sent; a text it understands never is. The privacy
+page lists Anthropic while the key is saved. Each text read is billed by
+Anthropic to the key's account; set a spending limit there. To change the
+model, edit `READING_MODEL` in `src/app/ai.ts`.
 
 ## Google Calendar (optional)
 

@@ -941,3 +941,93 @@ describe('looking up a postal code', () => {
     expect((await new Client().get('/api/public')).json.textingNumber).toBe(OUR_NUMBER);
   });
 });
+
+describe('texts the engine does not understand, read by Claude', () => {
+  /** A stand-in for the Anthropic API: answers each request with the next reading, and keeps the requests. */
+  function fakeClaude(answers: Array<Record<string, string> | 'error'>) {
+    const requests: Array<{ headers: Headers; body: any }> = [];
+    const deps = {
+      ...world.deps,
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+        if (url.host !== 'api.anthropic.com') return world.deps.fetch(input, init);
+        if (url.pathname === '/v1/models/claude-opus-5-5') return Response.json({ type: 'model', id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', created_at: '2026-10-01T00:00:00Z' });
+        requests.push({ headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+        const answer = answers.shift() ?? 'error';
+        if (answer === 'error') return Response.json({ type: 'error', error: { type: 'api_error', message: 'down' } }, { status: 500 });
+        return Response.json({
+          id: 'msg_1',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-opus-5-5',
+          content: [{ type: 'text', text: JSON.stringify({ date: '', part: 'none', time: '', zip: '', ...answer }) }],
+          stop_reason: 'end_turn',
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 10 },
+        });
+      }) as typeof fetch,
+    };
+    return { deps, requests };
+  }
+
+  async function joined(deps: World['deps']) {
+    const op = await site();
+    expect((await op.put('/api/admin/secrets', { anthropicApiKey: 'sk-ant-test' })).status).toBe(200);
+    const s = await loadSite(env);
+    const say = async (text: string) => (await simulateText(env, deps, s, { from: FICTIONAL, text, origin: 'https://cal.example' })).replies.map(r => r.text.split('\n')[0]).join(' | ');
+    await say('JOIN');
+    await say('08701');
+    return { op, say };
+  }
+
+  it('asks "Did you mean" before recording; YES records it; texts the engine understands never go to Anthropic', async () => {
+    const claude = fakeClaude([{ action: 'period', date: '2026-11-23', part: 'day' }]);
+    const { say } = await joined(claude.deps);
+    expect(claude.requests).toHaveLength(0);
+    expect(await say('I got my period this morning')).toBe('Did you mean "period 11/23/2026 day"? Reply YES to do that, or NO.');
+    expect(claude.requests).toHaveLength(1);
+    const req = claude.requests[0]!;
+    expect(req.headers.get('authorization')).toBe('Bearer sk-ant-test');
+    expect(req.body.model).toBe('claude-opus-5-5');
+    expect(req.body.output_config.format.type).toBe('json_schema');
+    const sent = JSON.stringify(req.body);
+    expect(sent).toContain('<message>I got my period this morning</message>');
+    expect(sent).toContain('Monday, November 23, 2026');
+    expect(sent).not.toContain(FICTIONAL.slice(2));
+    expect((await householdOf(FICTIONAL))!.data.entries).toHaveLength(0);
+    expect(await say('YES')).toMatch(/^Got it\./);
+    expect((await householdOf(FICTIONAL))!.data.entries).toHaveLength(1);
+    await say('status');
+    expect(claude.requests).toHaveLength(1);
+  });
+
+  it('when Claude is not sure or cannot be reached, the engine answers as before', async () => {
+    const claude = fakeClaude([{ action: 'unclear' }, 'error', 'error']);
+    const { say } = await joined(claude.deps);
+    const notSure = tx('not_understood').split('\n')[0];
+    expect(await say('tevila was tonight')).toBe(notSure);
+    expect(await say('blah blah')).toBe(notSure);
+  });
+
+  it('without the key nothing is sent to Anthropic', async () => {
+    const claude = fakeClaude([{ action: 'status' }]);
+    await site();
+    const s = await loadSite(env);
+    await simulateText(env, claude.deps, s, { from: FICTIONAL, text: 'JOIN' });
+    await simulateText(env, claude.deps, s, { from: FICTIONAL, text: '08701' });
+    await simulateText(env, claude.deps, s, { from: FICTIONAL, text: 'tevila was tonight' });
+    expect(claude.requests).toHaveLength(0);
+  });
+
+  it('Check Claude asks Anthropic about the model with the saved key', async () => {
+    const claude = fakeClaude([]);
+    app = createApp(claude.deps);
+    const op = await site();
+    expect((await op.post('/api/admin/check/claude')).json.result).toMatchObject({ ok: false, message: 'Save the API key first.' });
+    expect((await op.put('/api/admin/secrets', { anthropicApiKey: 'sk-ant-test' })).status).toBe(200);
+    const r = await op.post('/api/admin/check/claude');
+    expect(r.json.result).toMatchObject({ ok: true });
+    expect(r.json.state.claudeReady).toBe(true);
+    expect(r.json.state.checks.claude.ok).toBe(true);
+  });
+});

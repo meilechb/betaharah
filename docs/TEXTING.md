@@ -105,7 +105,24 @@ In this order:
    "mikvah", "status", or "help".` Nothing is changed.
 
 A one-letter slip on a core word (peroid, hefsk, mikva, staus, remiders) is
-read as that word. Nothing else is guessed.
+read as that word.
+
+**With Claude** (when the operator saved an Anthropic key; see
+[OPERATOR.md](OPERATOR.md)): a text that would get step 6 or 7, or that
+names an action but says when in words the engine does not read ("I got my
+period this morning"), is first read by Claude (`src/app/chat/understand.ts`).
+Claude may only name one command and fill in a date, a part of the day, a
+clock time or a ZIP code; the engine reads the command made from it as if
+she had typed it. Before anything is recorded or changed she is asked:
+
+```
+> I got my period this morning
+< Did you mean "period 11/24/2026 day"? Reply YES to do that, or NO.
+```
+
+YES does exactly that command; NO changes nothing. A command that changes
+nothing (status, menu, reminders) is answered at once. If Claude is not
+sure or cannot be reached, the answer is steps 6 and 7 as above.
 
 ## Signing up
 

@@ -13,7 +13,7 @@ import { deleteAccount, prefixAllowed, prefixMessage, tidyNumber } from './accou
 import { simulateText } from './conversation';
 import { ADMIN_COOKIE, adminLogin, clearedCookie, hasAdminSession, sessionCookie, type Session } from './auth';
 import { randomToken } from './crypto';
-import { adminSessionUntil, adminState, checkGoogle, checkRcs, checkTelnyx, listAccounts, saveCheck, saveNotes, usageHistory, type AccountSort, type Notes } from './admin-data';
+import { adminSessionUntil, adminState, checkClaude, checkGoogle, checkRcs, checkTelnyx, listAccounts, saveCheck, saveNotes, usageHistory, type AccountSort, type Notes } from './admin-data';
 import { ensureAdminSchema, failureOf, noteSmsOutcome } from './admin-notes';
 import { buildDemoData, DEMO_NUMBER, DEMO_SPOUSE, isFictionalNumber } from './demo';
 import type { Deps, Env } from './env';
@@ -424,14 +424,20 @@ export function registerAdminRoutes(app: AdminApp, deps: Deps): void {
     }),
   );
 
-  /** The "Check" buttons: read-only calls to Telnyx or Google. The result is kept for the status page. */
+  /** The "Check" buttons: read-only calls to Telnyx, Google or Anthropic. The result is kept for the status page. */
   app.post('/api/admin/check/:which', async c => {
     const which = c.req.param('which');
-    if (which !== 'telnyx' && which !== 'rcs' && which !== 'google') return c.json({ error: 'Not found.' }, 404);
+    if (which !== 'telnyx' && which !== 'rcs' && which !== 'google' && which !== 'claude') return c.json({ error: 'Not found.' }, 404);
     const now = deps.now();
     const { secrets } = await loadSite(c.env);
     const result =
-      which === 'telnyx' ? await checkTelnyx(deps, secrets, now) : which === 'rcs' ? await checkRcs(deps, secrets, now) : await checkGoogle(deps, secrets, `${originOf(c)}/api/google/callback`, now);
+      which === 'telnyx'
+        ? await checkTelnyx(deps, secrets, now)
+        : which === 'rcs'
+          ? await checkRcs(deps, secrets, now)
+          : which === 'claude'
+            ? await checkClaude(deps, secrets, now)
+            : await checkGoogle(deps, secrets, `${originOf(c)}/api/google/callback`, now);
     await saveCheck(c.env.DB, which, result, now);
     return c.json({ result, state: await state(c) });
   });
