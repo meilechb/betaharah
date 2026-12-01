@@ -158,9 +158,10 @@ export interface RenderedText {
 export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedText[] {
   if (pieces.length === 0) return [];
   const last = pieces[pieces.length - 1] as Piece;
-  const options = messageDef(last.key).filed ? [] : optionsOf(texts, last.key, last.offer);
+  const lastDef = messageDef(last.key);
+  const options = lastDef.filed ? [] : optionsOf(texts, last.key, last.offer);
   const labels = options.map(([, l]) => l);
-  const line = optionsLine(texts, labels);
+  const line = lastDef.filed || lastDef.noLine ? '' : optionsLine(texts, labels);
   const room = MAX_TEXT_CHARS - (line ? line.length + 1 : 0);
   const groups: string[] = [];
   for (const p of pieces) {
@@ -277,19 +278,73 @@ export function matchOption(raw: string, options: ReadonlyArray<readonly [string
   return { id: hit.id, rest: restOf(raw, hit.mine) };
 }
 
+/** One edit or one swapped pair of letters. Only used for words of 5 letters or more. */
+function withinOne(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    let diffs = 0;
+    for (let i = 0; i < la; i++) if (a[i] !== b[i]) diffs++;
+    if (diffs === 1) return true;
+    if (diffs !== 2) return false;
+    for (let i = 0; i < la - 1; i++) if (a[i] !== b[i] && a[i] === b[i + 1] && a[i + 1] === b[i]) return true;
+    return false;
+  }
+  const [shorter, longer] = la < lb ? [a, b] : [b, a];
+  let i = 0;
+  let j = 0;
+  let skips = 0;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] === longer[j]) {
+      i++;
+      j++;
+    } else {
+      skips++;
+      j++;
+      if (skips > 1) return false;
+    }
+  }
+  return true;
+}
+
+/** Only these words are guessed from a one-letter slip. Close cousins (bedikos, bedikah) are left alone. */
+const TYPO_TARGETS = ['PERIOD', 'HEFSEK', 'MIKVAH', 'BEDIKAH', 'STATUS', 'REMINDERS', 'STARTED', 'BLEEDING', 'IMMERSION'];
+
+/** The general words long enough that a one-letter slip can be read as one of them. */
+function typoDictionary(_lists: Record<string, readonly string[]>): string[] {
+  return TYPO_TARGETS;
+}
+
+/** Words as heard: a typo of exactly one long general word is read as that word. */
+export function heardWords(raw: string, lists: Record<string, readonly string[]>): string[] {
+  const dict = typoDictionary(lists);
+  return wordsOf(raw).map(w => {
+    if (w.length < 5 || dict.includes(w) || /\d/.test(w)) return w;
+    const hits = dict.filter(d => withinOne(w, d));
+    return hits.length === 1 ? (hits[0] as string) : w;
+  });
+}
+
 /** Which general action a reply names, if exactly one. */
 export function matchGeneral(raw: string, lists: Record<string, readonly string[]>): Match {
-  const said = new Set(wordsOf(raw));
+  const heard = heardWords(raw, lists);
+  const said = new Set(heard);
   const hits = Object.entries(lists).filter(([, words]) => words.some(w => said.has(wordKey(w))));
   if (hits.length === 0) return null;
   if (hits.length > 1) return 'ambiguous';
   const [action, words] = hits[0]!;
-  return { id: action, rest: restOf(raw, new Set(words.map(wordKey))) };
+  const used = new Set(words.map(wordKey));
+  wordsOf(raw).forEach((w, i) => {
+    if (used.has(heard[i] as string)) used.add(w);
+  });
+  return { id: action, rest: restOf(raw, used) };
 }
 
 /** The general actions a reply names (for telling whether a reply is about something else than the options). */
 export function generalActionsIn(raw: string, lists: Record<string, readonly string[]>): string[] {
-  const said = new Set(wordsOf(raw));
+  const said = new Set(heardWords(raw, lists));
   return Object.entries(lists)
     .filter(([, words]) => words.some(w => said.has(wordKey(w))))
     .map(([a]) => a);
@@ -438,7 +493,7 @@ export function exampleVars(def: MessageDef): Vars {
 export function exampleLength(texts: SiteTexts, key: string): number {
   const def = messageDef(key);
   const body = renderBody(texts, key, exampleVars(def));
-  return def.filed ? body.length : smsText(texts, body, optionsOf(texts, key).map(([, l]) => l)).length;
+  return def.filed || def.noLine ? body.length : smsText(texts, body, optionsOf(texts, key).map(([, l]) => l)).length;
 }
 
 /** What the Texts page shows for each message. */

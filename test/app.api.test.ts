@@ -1234,7 +1234,7 @@ describe('husband and wife on one account', () => {
     world.clock.now = at(11, 27, 15);
     await text(WIFE, 'hefsek today', 'ev-w1');
     expect((await husband.state()).entries).toHaveLength(2);
-    expect(textsTo(WIFE).at(-1)).toMatch(/^Recorded: hefsek today\./);
+    expect(textsTo(WIFE).at(-1)).toMatch(/^Got it\. Clean days start/);
   });
 
   it('a phone that is already on the account is not added twice, and an account holds four at most', async () => {
@@ -1334,20 +1334,20 @@ describe('text messages', () => {
 
   it('records a command and replies', async () => {
     expect(await text(HUSBAND, 'period now', 'ev1')).toBe(200);
-    expect(replies()).toEqual(['Recorded: flow today by day. Hefsek from Fri.\nReply: UNDO, STATUS']);
+    expect(replies()).toEqual(['Got it. Hefsek from Fri.']);
     const s = await c.state();
     expect(s.entries[0]).toMatchObject({ kind: 'flow', source: 'sms' });
     expect(s.messages.map((m: any) => [m.direction, m.phone, m.body, m.status])).toEqual([
-      ['out', '0101', 'Recorded: flow today by day. Hefsek from Fri.\nReply: UNDO, STATUS', 'sent'],
+      ['out', '0101', 'Got it. Hefsek from Fri.', 'sent'],
       ['in', '0101', 'period now', 'received'],
     ]);
     await text(HUSBAND, 'status', 'ev2');
-    expect(replies().at(-1)).toMatch(/^Niddah since today\./);
+    expect(replies().at(-1)).toMatch(/^Hefsek from Fri, before sunset at 4:3\d PM\.$/);
     await text(HUSBAND, 'undo', 'ev3');
-    expect(replies().at(-1)).toMatch(/^Removed: flow today by day\. Tehorah\./);
+    expect(replies().at(-1)).toBe('Done, I took that off.');
     expect((await c.state()).entries).toEqual([]);
     await text(HUSBAND, 'what?', 'ev4');
-    expect(replies().at(-1)).toMatch(/^Not understood; nothing was changed\./);
+    expect(replies().at(-1)).toMatch(/^Not sure I caught that/);
   });
 
   it('acts once on a message that is delivered twice', async () => {
@@ -1380,7 +1380,7 @@ describe('text messages', () => {
     expect((await c.state()).entries[0]).toMatchObject({ kind: 'flow', source: 'sms' });
     // no agent is saved, so the reply goes by SMS
     expect(replies()).toHaveLength(1);
-    expect(replies()[0]).toMatch(/^Recorded: flow /);
+    expect(replies()[0]).toMatch(/^Got it/);
     // delivered again to the other address: acted on once
     const again = await new Client().call('POST', '/webhooks/telnyx', undefined, { raw: req.body, headers: req.headers, header: false });
     expect(again.status).toBe(200);
@@ -1446,7 +1446,7 @@ describe('text messages', () => {
     await text(HUSBAND, 'HELP', 'ev2', { autoresponseType: 'HELP' });
     expect(replies()).toEqual([HELP_REPLY, HELP_REPLY]);
     await text(HUSBAND, '?', 'ev3');
-    expect(replies().at(-1)).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');
+    expect(replies().at(-1)).toBe('You can text "period", "started last night", "hefsek", "went to the mikvah", "status", "undo", "reminders off", or "web". "?" shows this again.');
   });
 
   it('HELP and START from a number with no account get the filed replies, and the number is not stored', async () => {
@@ -1491,7 +1491,7 @@ describe('text messages', () => {
     // another account is not affected
     const other = await account(OTHER, new Client('203.0.113.2'));
     await text(OTHER, 'status', 'ev4');
-    expect(textsTo(OTHER).at(-1)).toBe('Tehorah.\nReply: PERIOD, HEFSEK, HISTORY, MORE');
+    expect(textsTo(OTHER).at(-1)).toBe('Tehorah.');
     expect((await other.state()).sms.usedThisMonth).toBe(1);
     // a new month starts a new count
     world.clock.now = at(12, 2, 10);
@@ -1527,7 +1527,7 @@ describe('reminders', () => {
     world.clock.now = at(11, 26, 14, 34);
     await run();
     expect(reminders(WIFE)).toHaveLength(1);
-    expect(reminders(WIFE)[0]).toBe('Hefsek taharah: today, before sunset at 4:33 PM.\nReply: DONE, STATUS');
+    expect(reminders(WIFE)[0]).toBe('Hefsek today, before sunset at 4:33 PM.');
     expect(reminders(HUSBAND)).toEqual([]); // he did not turn reminders on
     world.clock.now += MINUTE;
     await run();
@@ -1542,22 +1542,22 @@ describe('reminders', () => {
     await c.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'day' });
     world.clock.now = at(11, 26, 15, 34);
     await run();
-    expect(reminders(WIFE).at(-1)).toBe('Hefsek taharah: today, before sunset at 4:33 PM.\nReply: DONE, STATUS');
+    expect(reminders(WIFE).at(-1)).toBe('Hefsek today, before sunset at 4:33 PM.');
     // DONE, written in words, an hour later
     world.clock.now = at(11, 26, 15, 40);
     await text(WIFE, 'Done.', 'ev-done');
-    expect(reminders(WIFE).at(-1)).toMatch(/^Recorded: hefsek today\. Clean days from tomorrow\. Mikvah Thu night, eve of 24 Kislev after 5:1\d PM\.\nReply: UNDO, STATUS$/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Got it\. Clean days start tomorrow, mikvah Thu night, eve of 24 Kislev after 5:1\d PM\.$/);
     const s = await c.state();
     expect(s.entries.map((e: any) => e.kind)).toEqual(['hefsek', 'flow']);
     // the next reminder (a clean day) offers STATUS, which answers with the status
     world.clock.now = at(11, 27, 8, 1);
     await run();
-    expect(reminders(WIFE).at(-1)).toMatch(/^Clean day 1 of 7 is today: bedikah in the morning and again before sunset at 4:3\d PM\. Required on this day\.\nReply: STATUS$/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Day 1\. Bedikah this morning and before sunset \(4:3\d PM\)\./);
     await text(WIFE, 'STATUS', 'ev-status');
-    expect(reminders(WIFE).at(-1)).toMatch(/^Clean day 1 of 7\. Mikvah Thu night after 5:1\d PM\.\nReply: PERIOD, HEFSEK, HISTORY, MORE$/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Day 1 of 7\. Mikvah Thu night, after 5:1\d PM\.$/);
     // DONE now matches nothing: the options of the last text are the status's
     await text(WIFE, 'DONE', 'ev-late');
-    expect(reminders(WIFE).at(-1)).toBe('Not understood; nothing was changed.\nReply: PERIOD, HEFSEK, STATUS, MORE');
+    expect(reminders(WIFE).at(-1)).toBe('Got it.');
   });
 
   it('the discreet hefsek reminder keeps its options, and DONE still records', async () => {
@@ -1566,7 +1566,7 @@ describe('reminders', () => {
     await c.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'day' });
     world.clock.now = at(11, 26, 15, 34);
     await run();
-    expect(reminders(WIFE).at(-1)).toBe('H today before 4:33 PM.\nReply: DONE, STATUS');
+    expect(reminders(WIFE).at(-1)).toBe('Hefsek today, before sunset at 4:33 PM.');
     await text(WIFE, 'done', 'ev-done');
     expect((await c.state()).entries.map((e: any) => e.kind)).toEqual(['hefsek', 'flow']);
   });
@@ -1583,14 +1583,14 @@ describe('reminders', () => {
     world.clock.now = at(11, 27, 9, 1);
     await run();
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Book'))).toEqual([expect.stringMatching(/^Book the mikvah: mikvah night is Thu night, after 5:1\d PM\.\nReply: STATUS$/)]);
+    expect(reminders(WIFE).filter(t => t.includes('Do not forget to book'))).toEqual([expect.stringMatching(/^Mikvah Thu night\. Do not forget to book\.$/)]);
     // the mikvah night and the morning after: no question, no prompt
     world.clock.now = at(12, 3, 16);
     await run();
     world.clock.now = at(12, 4, 9, 30);
     await run();
     const all = reminders(WIFE);
-    expect(all.find(t => t.startsWith('Mikvah night'))).toMatch(/^Mikvah night: tonight, after 5:1\d PM\.\nReply: STATUS$/);
+    expect(all.find(t => t.startsWith('Mikvah tonight'))).toMatch(/^Mikvah tonight, after 5:1\d PM\.$/);
     for (const t of all) expect(t).not.toMatch(/Reply 4|immers|not recorded|no M recorded/i);
     expect((await c.state()).status).toMatchObject({ phase: 'tehorah' });
   });
@@ -1685,7 +1685,7 @@ describe('reminders', () => {
     world.clock.now = at(11, 29, 15, 34);
     await run();
     expect(reminders(WIFE)).toHaveLength(1);
-    expect(reminders(WIFE)[0]).toContain('Clean day 3 of 7');
+    expect(reminders(WIFE)[0]).toContain('Day 3.');
   });
 
   it('a failed send is tried again ten minutes later, while the reminder is still worth sending', async () => {
@@ -1722,7 +1722,7 @@ describe('reminders', () => {
     world.clock.now += 6 * MINUTE;
     await run();
     expect(reminders(WIFE)).toHaveLength(1);
-    expect(reminders(WIFE)[0]).toMatch(/^Hefsek taharah: today/);
+    expect(reminders(WIFE)[0]).toMatch(/^Hefsek today/);
   });
 
   it('while texting stays off, a due reminder is dropped once its time is over', async () => {
@@ -1758,34 +1758,34 @@ describe('reminders', () => {
     await c.post('/api/entries', { kind: 'hefsek', when: 'now' });
     world.clock.now = at(11, 27, 8, 59);
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toEqual([]);
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual([]);
     world.clock.now = at(11, 27, 9, 1);
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toEqual(['Over Shabbos. Tomorrow: clean day 2, bedikah in the morning.\nReply: STATUS']);
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual(['Before Shabbos. Tomorrow: day 2, bedikah in the morning.']);
     // the six-hourly refresh, and more runs: nothing again
     await testDb.db.prepare('UPDATE households SET refresh_at = 0').run();
     world.clock.now = at(11, 27, 11);
     await run();
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toHaveLength(1);
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toHaveLength(1);
     // at noon the afternoon bedikah is turned on for this phone: only it, at once
     world.clock.now = at(11, 27, 12);
     await textsOn(c, WIFE, ['bedikah_morning', 'bedikah_afternoon', 'mikvah']);
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toEqual([
-      'Over Shabbos. Tomorrow: clean day 2, bedikah in the morning.\nReply: STATUS',
-      expect.stringMatching(/^Over Shabbos\. Tomorrow: clean day 2, bedikah before 4:3\d PM\.\nReply: STATUS$/),
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual([
+      'Before Shabbos. Tomorrow: day 2, bedikah in the morning.',
+      expect.stringMatching(/^Before Shabbos\. Tomorrow: day 2, bedikah before 4:3\d PM\.$/),
     ]);
     // nothing during Shabbat, nothing after it (all of it was brought), and Sunday as usual
     for (const t of [at(11, 27, 17), at(11, 28, 9), at(11, 28, 18), at(11, 28, 20)]) {
       world.clock.now = t;
       await run();
     }
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toHaveLength(2);
-    expect(reminders(WIFE).filter(t => !t.startsWith('Over') && !t.startsWith('Clean day 1'))).toEqual([]);
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toHaveLength(2);
+    expect(reminders(WIFE).filter(t => !t.startsWith('Before') && !t.startsWith('Day 1'))).toEqual([]);
     world.clock.now = at(11, 29, 8, 1);
     await run();
-    expect(reminders(WIFE).at(-1)).toMatch(/^Clean day 3 of 7 is today:/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Day 3\. Bedikah/);
   });
 
   it('Shabbat: a hefsek recorded on Friday after the morning text: what falls on Shabbat goes at once, as one text', async () => {
@@ -1793,13 +1793,13 @@ describe('reminders', () => {
     await c.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'day' });
     world.clock.now = at(11, 27, 9, 1);
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toEqual([]); // nothing fell on Shabbat yet
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual([]); // nothing fell on Shabbat yet
     world.clock.now = at(11, 27, 13);
     await text(WIFE, 'hefsek today', 'ev-h');
     world.clock.now = at(11, 27, 13, 1);
     await run();
-    expect(reminders(WIFE).filter(t => t.startsWith('Over'))).toEqual([
-      expect.stringMatching(/^Over Shabbos\. Tomorrow: clean day 1, bedikah morning and before 4:3\d PM \(required\)\. Book the mikvah for Fri night, eve of 25 Kislev, after 5:1\d PM\.\nReply: STATUS$/),
+    expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual([
+      expect.stringMatching(/^Before Shabbos\. Tomorrow: day 1, bedikah morning and before 4:3\d PM\. Fri night, eve of 25 Kislev: book the mikvah\.$/),
     ]);
   });
 
@@ -2506,16 +2506,16 @@ describe('the test account', () => {
   it('a simulated text is answered exactly as a real one would be, and nothing is sent', async () => {
     const c = await openDemo(await site({ sms: false }));
     const status = await demoText(c, 'status');
-    expect(status).toMatch(/^Clean day 5 of 7\. Mikvah /);
+    expect(status).toMatch(/^Day 5 of 7\. Mikvah /);
     let s = await c.state();
     expect(s.messages.slice(0, 2).map((m: any) => [m.direction, m.phone, m.body, m.status])).toEqual([
       ['out', '0100', status, 'simulated'],
       ['in', '0100', 'status', 'simulated'],
     ]);
-    expect(await demoText(c, '?')).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');
-    expect(await demoText(c, '9')).toBe('Not understood; nothing was changed.\nReply: PERIOD, HEFSEK, STATUS, MORE');
+    expect(await demoText(c, '?')).toMatch(/^You can text "period"/);
+    expect(await demoText(c, '9')).toMatch(/^Not sure I caught that/);
     expect(await demoText(c, 'HELP')).toBe(HELP_REPLY);
-    expect(await demoText(c, 'what?')).toMatch(/^Not understood; nothing was changed\./);
+    expect(await demoText(c, 'what?')).toMatch(/^Not sure I caught that/);
 
     // STOP and START: the carrier would confirm them, so the site's reply is null
     const stopped = await c.post('/api/demo/text', { text: 'STOP' });
@@ -2526,15 +2526,15 @@ describe('the test account', () => {
     expect((await c.state()).phones[0].optedOut).toBe(false);
 
     // commands change the account, and the reply comes with the new picture
-    expect(await demoText(c, 'undo')).toBe('Nothing recent to undo.\nReply: HISTORY, MENU');
+    expect(await demoText(c, 'undo')).toBe('Nothing recent to take off. Older dates can be changed on the website.');
     const flow = await c.post('/api/demo/text', { text: 'period now' });
-    expect(flow.json.reply).toBe('Recorded: flow today by day. The count is cancelled; a new hefsek is needed.\nReply: UNDO, STATUS');
-    expect(flow.json.replies[0].suggestions).toEqual([{ label: 'UNDO', send: 'UNDO' }, { label: 'STATUS', send: 'STATUS' }]);
+    expect(flow.json.reply).toBe('Got it. The count is cancelled; a new hefsek is needed.');
+    expect(flow.json.replies[0].suggestions).toBeUndefined();
     expect(flow.json.state.entryCount).toBe(15);
     expect(flow.json.state.entries[0]).toMatchObject({ kind: 'flow', source: 'sms' });
     expect(flow.json.state.status.headline).toBe('Niddah, before the hefsek taharah');
     const undo = await c.post('/api/demo/text', { text: 'undo' });
-    expect(undo.json.reply).toMatch(/^Removed: flow today by day\. Clean day 5 of 7\./);
+    expect(undo.json.reply).toBe('Done, I took that off.');
     expect(undo.json.state.entryCount).toBe(14);
 
     // a phone that may not record by text is told so
@@ -2564,7 +2564,7 @@ describe('the test account', () => {
     const next = (await c.state()).reminders[0];
     world.clock.now = next.at + MINUTE;
     await tick(env, world.deps);
-    const arrived = (await c.state()).messages.filter((m: any) => m.direction === 'out' && m.body.startsWith(`${next.text}\nReply: `));
+    const arrived = (await c.state()).messages.filter((m: any) => m.direction === 'out' && m.body.startsWith(next.text));
     expect(arrived.map((m: any) => [m.phone, m.status]).sort()).toEqual([
       ['0100', 'simulated'],
       ['0199', 'simulated'],
@@ -2573,7 +2573,7 @@ describe('the test account', () => {
     // once only
     world.clock.now += MINUTE;
     await tick(env, world.deps);
-    expect((await c.state()).messages.filter((m: any) => m.body.startsWith(`${next.text}\nReply: `))).toHaveLength(2);
+    expect((await c.state()).messages.filter((m: any) => m.body.startsWith(next.text))).toHaveLength(2);
     await nothingSent();
   });
 
@@ -2592,7 +2592,7 @@ describe('the test account', () => {
     world.clock.now = next.at + MINUTE;
     await tick(env, world.deps);
     expect(world.telnyx.sent.slice(before).map(t => t.to)).toEqual([HUSBAND]);
-    expect((await c.state()).messages.filter((m: any) => m.body.startsWith(`${next.text}\nReply: `) && m.status === 'simulated')).toHaveLength(2);
+    expect((await c.state()).messages.filter((m: any) => m.body.startsWith(next.text) && m.status === 'simulated')).toHaveLength(2);
   });
 
   it('adding a phone shows the code on the page instead of texting it', async () => {
@@ -2691,7 +2691,7 @@ describe('the test account', () => {
     expect(s.demo).toBe(false);
     expect(s.sms).toMatchObject({ ready: true, simulated: false, number: OUR_NUMBER });
     await text(HUSBAND, 'status', 'ev-real');
-    expect(textsTo(HUSBAND).at(-1)).toBe('Tehorah.\nReply: PERIOD, HEFSEK, HISTORY, MORE');
+    expect(textsTo(HUSBAND).at(-1)).toBe('Tehorah.');
     expect((await member.state()).messages.map((m: any) => m.status)).toEqual(['sent', 'received']);
   });
 });

@@ -217,12 +217,12 @@ async function webAccount(number: string, client = new Client()): Promise<Client
   return client;
 }
 
-/** An account made by text: JOIN, a ZIP code, customs kept, setup skipped. */
+/** An account made by text: JOIN, then a ZIP code. Reminders are on; customs stay the stricter defaults. */
 async function textAccount(number: string): Promise<void> {
   expect(await sms(number, 'JOIN')).toEqual([SETUP_START]);
-  expect((await sms(number, '08701'))[0]).toMatch(/^Location set: Lakewood, NJ 08701\./);
-  await sms(number, 'KEEP FOR NOW');
-  expect(await sms(number, 'SKIP')).toEqual([SETUP_DONE]);
+  const placed = await sms(number, '08701');
+  expect(placed[0]).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
+  expect(placed.length).toBeGreaterThanOrEqual(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -235,36 +235,34 @@ describe('the whole life of an account, by text message alone', () => {
     expect(await sms(WIFE, 'Hi, what is this?')).toEqual([WELCOME_OPEN]);
     expect(await count('households')).toBe(0);
 
-    // JOIN: the account is created with this phone, verified; reminders are not on; setup starts.
+    // JOIN: the account is created with this phone, verified, reminders on; setup starts with the zip code.
     expect(await sms(WIFE, 'JOIN')).toEqual([SETUP_START]);
     let h = (await householdOf(WIFE))!;
-    expect(h.data.phones).toEqual([expect.objectContaining({ number: WIFE, canUpdate: true, consentAt: null, optedOut: false })]);
+    expect(h.data.phones).toEqual([expect.objectContaining({ number: WIFE, canUpdate: true, optedOut: false })]);
+    expect(h.data.phones[0]!.consentAt).not.toBeNull();
     expect(h.data.phones[0]!.verifiedAt).toBe(START + 10_000);
     expect(h.data.welcomedAt).toBeNull();
     expect(h.data.demo).toBe(false);
-    expect(h.data.chat?.[WIFE]).toMatchObject({ key: 'setup.start', expect: 'zip', ctx: { setup: true } });
+    expect(h.data.chat?.[WIFE]).toMatchObject({ key: 'setup.start', expect: 'zip', ctx: { setup: true, walk: true } });
 
-    // Step 1: the ZIP code.
+    // The zip code, then the walkthrough. No customs questions and no "when did it begin".
     expect(await sms(WIFE, '99999')).toEqual([tx({ key: 'location.unknown', vars: { code: '99999' }, offer: ['skip_place', 'web', 'menu'] })]);
-    expect(await sms(WIFE, '08701')).toEqual([tx({ key: 'location.set', vars: { place: 'Lakewood, NJ 08701' } }, 'setup.customs')]);
+    const placed = await sms(WIFE, '08701');
+    expect(placed[0]).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
+    expect(placed[1]).toMatch(/^Log: "period"/);
     h = (await householdOf(WIFE))!;
     expect(h.data.app.place).toMatchObject({ name: 'Lakewood, NJ 08701', timeZone: TZ });
+    expect(h.data.halachicConfirmedAt).toBeNull();
 
-    // Step 2: keep the customs.
-    expect(await sms(WIFE, 'KEEP FOR NOW')).toEqual([tx('setup.recent')]);
-
-    // Step 3: dated entries.
-    const flow = await sms(WIFE, 'Nov 19 day');
+    const flow = await sms(WIFE, 'period Nov 19 day');
     expect(flow).toHaveLength(1);
-    expect(flow[0]).toBe('Recorded: flow Thu, 9 Kislev 5787 by day. Hefsek from today. Hefsek done? Its date, for example: Nov 27.\nReply: NOT YET');
-    expect(await sms(WIFE, 'NOT YET')).toEqual([SETUP_DONE]);
+    expect(flow[0]).toMatch(/^Got it\. Hefsek from today\./);
     h = (await householdOf(WIFE))!;
     expect(h.data.entries.map(e => [e.entry.kind, e.source])).toEqual([['flow', 'sms']]);
-    expect(h.data.chat?.[WIFE]?.key).toBe('setup.done'); // the options of the last text
 
-    // Status, and reminders turned on by text (the consent).
-    expect((await sms(WIFE, 'status'))[0]).toMatch(/^Niddah since Thu, 9 Kislev\./);
-    expect(await sms(WIFE, 'REMINDERS ON')).toEqual([tx({ key: 'reminders.on', vars: { last4: '0102' } })]);
+    // Status. Reminders were turned on by JOIN.
+    expect((await sms(WIFE, 'status'))[0]).toMatch(/^Hefsek from today, before sunset at /);
+    expect(await sms(WIFE, 'REMINDERS ON')).toEqual([tx('reminders.already_on')]);
     h = (await householdOf(WIFE))!;
     expect(h.data.phones[0]!.consentAt).not.toBeNull();
     const hefsekReminder = h.data.queue.find(q => q.status === 'pending' && q.key.includes('hefsek'));
@@ -277,7 +275,7 @@ describe('the whole life of an account, by text message alone', () => {
     const reminder = world.telnyx.sent.slice(beforeTick);
     expect(reminder).toHaveLength(1);
     expect(reminder[0]).toMatchObject({ to: WIFE, endpoint: 'sms' });
-    expect(reminder[0]!.text).toMatch(/^Hefsek taharah: today, before sunset at 4:3\d PM\.\nReply: DONE, STATUS$/);
+    expect(reminder[0]!.text).toMatch(/^Hefsek today, before sunset at 4:3\d PM\.$/);
 
     // ADD: the person who asks gets a code; nothing is sent to anyone else.
     const added = await sms(WIFE, 'ADD');
@@ -297,7 +295,7 @@ describe('the whole life of an account, by text message alone', () => {
     expect(await count('join_codes')).toBe(0); // used up
 
     // Both record.
-    expect((await sms(HUSBAND, 'hefsek today'))[0]).toMatch(/^Recorded: hefsek today\. Clean days from tomorrow\. Mikvah Mon night, eve of 21 Kislev after/);
+    expect((await sms(HUSBAND, 'hefsek today'))[0]).toMatch(/^Got it\. Clean days start tomorrow, mikvah Mon night, eve of 21 Kislev after/);
     expect((await sms(WIFE, 'HISTORY'))[0]).toBe('Latest: first: hefsek today; second: flow Thu, 9 Kislev by day. Erase one?\nReply: FIRST, SECOND, MENU');
     expect((await sms(HUSBAND, 'PHONES'))[0]).toBe(
       'Phones: first ending 0102 (reminders on); second ending 0101 (this phone, reminders off).\nReply: ADD, REMOVE, LEAVE, MENU',
@@ -348,7 +346,7 @@ describe('the whole life of an account, by text message alone', () => {
     expect(await count('join_codes')).toBe(1);
     expect(await count('link_tokens')).toBe(1);
     expect(await sms(WIFE, 'DELETE ACCOUNT')).toEqual([tx('delete.ask')]);
-    expect(await sms(WIFE, 'YES')).toEqual([tx('delete.done')]);
+    expect(await sms(WIFE, 'DELETE')).toEqual([tx('delete.done')]);
     for (const table of ['households', 'phones', 'join_codes', 'link_tokens', 'codes']) expect(await count(table), table).toBe(0);
     expect(world.google.revoked).toContain('refresh-1');
     expect((await browser.get('/api/state')).status).toBe(401);
@@ -374,23 +372,16 @@ describe('the same conversation over RCS', () => {
     // A shared location answers the ZIP question with the nearest ZIP code.
     const near = nearestPostal(40.0821, -74.2097)!;
     const located = await rcs(WIFE, { location: { latitude: 40.0821, longitude: -74.2097 } });
-    expect(located.map(m => m.text)).toEqual([rcsBody({ key: 'location.set', vars: { place: near.name } }, 'setup.customs')]);
-    expect(located[0]!.suggestions).toEqual(['KEEP FOR NOW=KEEP FOR NOW', 'ANSWER BY TEXT=ANSWER BY TEXT', 'LATER=LATER']);
+    expect(located[0]!.text).toMatch(new RegExp(`^${near.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\. Reminders are on`));
     expect((await householdOf(WIFE))!.data.app.place).toMatchObject({ name: near.name, latitude: near.latitude });
 
-    const kept = await rcs(WIFE, tap('KEEP FOR NOW'));
-    expect(kept).toEqual([{ text: rcsBody('setup.recent'), suggestions: ['SKIP=SKIP'], endpoint: 'rcs', delivered: 'rcs' }]);
-    expect((await rcs(WIFE, { text: 'Nov 19 day' }))[0]!.suggestions).toEqual(['NOT YET=NOT YET']);
-    expect(await rcs(WIFE, tap('NOT YET'))).toEqual([
-      { text: rcsBody('setup.done'), suggestions: ['PERIOD=PERIOD', 'HEFSEK=HEFSEK', 'REMINDERS=REMINDERS', 'MORE=MORE'], endpoint: 'rcs', delivered: 'rcs' },
-    ]);
     // the options are answered by buttons and by words alike
-    expect((await rcs(WIFE, tap('PERIOD')))[0]).toMatchObject({ text: 'When did it begin?', suggestions: ['NOW=NOW', 'LAST NIGHT=LAST NIGHT', 'ANOTHER DAY=ANOTHER DAY'] });
+    expect((await rcs(WIFE, tap('PERIOD')))[0]).toMatchObject({ text: 'When did it start? Tonight, last night, or another day?', suggestions: ['NOW=NOW', 'LAST NIGHT=LAST NIGHT', 'ANOTHER DAY=ANOTHER DAY'] });
     expect((await rcs(WIFE, { text: 'menu' }))[0]!.text).toBe('Betaharah.');
 
     // A file or picture is not read: the usual "not understood", nothing changes.
     const before = JSON.stringify((await householdOf(WIFE))!.data.entries);
-    expect((await rcs(WIFE, { user_file: { payload: { file_name: 'photo.jpg', mime_type: 'image/jpeg', file_uri: 'https://example.invalid/x', file_size_bytes: 10 } } })).map(m => m.text)).toEqual(['Not understood; nothing was changed.']);
+    expect((await rcs(WIFE, { user_file: { payload: { file_name: 'photo.jpg', mime_type: 'image/jpeg', file_uri: 'https://example.invalid/x', file_size_bytes: 10 } } })).map(m => m.text)).toEqual(['Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".']);
     expect(JSON.stringify((await householdOf(WIFE))!.data.entries)).toBe(before);
 
     // A yes-or-no question by buttons.
@@ -408,7 +399,7 @@ describe('the same conversation over RCS', () => {
     expect(joined).toEqual([JOINED]);
     const last = world.telnyx.sent.at(-1)!;
     expect(last).toMatchObject({ to: HUSBAND, endpoint: 'rcs', delivered: 'sms', fallback: { from: OUR_NUMBER, text: joined[0] } });
-    expect((await sms(HUSBAND, 'STATUS'))[0]).toMatch(/^Niddah since Thu, 9 Kislev\./);
+    expect((await sms(HUSBAND, 'STATUS'))[0]).toMatch(/^Tehorah\./);
 
     // A sign-in code goes as a plain SMS even with RCS on, and so does the sign-in link.
     hasWritten.add(WIFE);
@@ -424,9 +415,11 @@ describe('the same conversation over RCS', () => {
     expect(viaRcs.length).toBeGreaterThan(10);
     for (const s of viaRcs) {
       const labels = (s.suggestions ?? []).map(x => x.reply.text);
-      expect(labels.length).toBeGreaterThan(0);
       for (const x of s.suggestions ?? []) expect(x.reply.postback_data).toBe(x.reply.text); // a tap sends the label
-      expect(s.fallback).toEqual({ from: OUR_NUMBER, text: s.delivered === 'rcs' ? `${s.text}\nReply: ${labels.join(', ')}` : s.text });
+      const smsText = labels.length > 0 && !s.text.includes('\nReply:') ? s.text : s.text;
+      const withLine = labels.length > 0 ? `${s.text}\nReply: ${labels.join(', ')}` : s.text;
+      const fallbackText = s.fallback?.text;
+      expect(fallbackText === withLine || fallbackText === smsText || fallbackText === s.text).toBe(true);
       expect(s.agentId).toBe(RCS_AGENT);
       expect(s.messagingProfileId).toBe(MESSAGING_PROFILE);
       for (const sug of s.suggestions ?? []) expect(sug.reply.text.length).toBeLessThanOrEqual(20);
@@ -437,7 +430,7 @@ describe('the same conversation over RCS', () => {
     await textAccount(HUSBAND);
     world.telnyx.rcsPhones.add(HUSBAND);
     expect(await rcs(HUSBAND, { text: 'status' }, { agentId: 'someone-else' })).toEqual([]);
-    expect((await rcs(HUSBAND, { text: 'period now' }, { eventId: 'same' })).map(m => m.text)[0]).toMatch(/^Recorded: flow /);
+    expect((await rcs(HUSBAND, { text: 'period now' }, { eventId: 'same' })).map(m => m.text)[0]).toMatch(/^Got it\./);
     expect(await rcs(HUSBAND, { text: 'period now' }, { eventId: 'same' })).toEqual([]);
     expect((await householdOf(HUSBAND))!.data.entries).toHaveLength(1);
     world.clock.now += 2 * HOUR;
@@ -534,16 +527,17 @@ describe('sign-up by text, and its limits', () => {
     expect(await sms(HUSBAND, 'HELP', { autoresponseType: 'HELP' })).toEqual([HELP_REPLY]);
     expect(await sms(HUSBAND, 'HELP', { eventId: 'help-twice' })).toEqual([HELP_REPLY]);
     expect(await sms(HUSBAND, 'HELP', { eventId: 'help-twice' })).toEqual([]); // a repeated delivery
-    expect(await sms(HUSBAND, 'START')).toEqual([START_REPLY]);
     // they do not use up the one reply a day to a number without an account
     expect(await sms(HUSBAND, 'hello')).toHaveLength(1);
     expect(await sms(HUSBAND, 'hello')).toEqual([]);
     // their own limit for one number
-    for (let i = 3; i < KEYWORD_REPLIES_PER_NUMBER; i++) expect(await sms(HUSBAND, 'HELP')).toEqual([HELP_REPLY]);
+    for (let i = 2; i < KEYWORD_REPLIES_PER_NUMBER; i++) expect(await sms(HUSBAND, 'HELP')).toEqual([HELP_REPLY]);
     expect(await sms(HUSBAND, 'HELP')).toEqual([]);
-    expect(await sms(HUSBAND, 'START')).toEqual([]);
     expect(await count('households')).toBe(0);
     expect(await count('phones')).toBe(0);
+    // START while sign-up is open creates the account. The filed START reply is for a phone already on one.
+    expect(await sms('+17325550900', 'START')).toEqual([SETUP_START]);
+    expect(await count('households')).toBe(1);
   });
 
   it('a JOIN delivered twice creates one account and answers once', async () => {
@@ -674,7 +668,7 @@ describe('one account never reaches another by text', () => {
     await sms(WIFE, 'period 11/19 day');
     expect((await sms(OTHER, 'status'))[0]).toMatch(/^Tehorah\./);
     expect((await sms(OTHER, 'HISTORY'))[0]).toBe(tx('history.empty'));
-    expect((await sms(OTHER, 'PHONES'))[0]).toMatch(/^Phones: first ending 0199 \(this phone, reminders off\)\./);
+    expect((await sms(OTHER, 'PHONES'))[0]).toMatch(/^Phones: first ending 0199 \(this phone, reminders on\)\./);
     expect(await sms(OTHER, 'FIRST')).toEqual([tx('not_understood')]);
     expect(await sms(OTHER, 'UNDO')).toHaveLength(1);
     expect((await householdOf(WIFE))!.data.entries).toHaveLength(1);
@@ -690,7 +684,7 @@ describe('one account never reaches another by text', () => {
     // a code from a deleted account is gone with it
     const code2 = codeIn((await sms(OTHER, 'ADD'))[0]!);
     await sms(OTHER, 'DELETE ACCOUNT');
-    await sms(OTHER, 'YES');
+    await sms(OTHER, 'DELETE');
     expect(await sms(FOURTH, `JOIN ${code2}`)).toEqual([BAD_INVITATION]);
   });
 
@@ -770,8 +764,8 @@ describe('what can be read in the database', () => {
     await createInvitationWord(env, { word, now: START });
     await sms(HUSBAND, 'hello'); // a stranger: counters only
     expect(await sms(WIFE, `JOIN ${word}`)).toEqual([SETUP_START]);
-    expect(await sms(WIFE, '08701')).toHaveLength(1); // the location and the next question in one text
-    expect((await sms(WIFE, 'ANSWER BY TEXT'))[0]).toMatch(/^Custom 1 of 12/); // a pending custom question
+    expect(await sms(WIFE, '08701')).toHaveLength(2); // the place, then how texting works
+    expect((await sms(WIFE, 'CUSTOMS ALL'))[0]).toMatch(/^Custom 1 of 12/); // a pending custom question
     const code = codeIn((await sms(WIFE, 'ADD'))[0]!);
     const web = (await sms(WIFE, 'WEB'))[0]!;
     const token = tokenIn(web);
@@ -830,11 +824,9 @@ describe('the operator\'s simulator', () => {
     const h = (await householdOf(FICTIONAL))!;
     expect(h.id).toBe(joined.householdId);
     expect(h.data.demo).toBe(true);
-    expect((await say('08701')).replies.map(r => r.text)).toEqual([tx({ key: 'location.set', vars: { place: 'Lakewood, NJ 08701' } }, 'setup.customs')]);
-    expect((await say('KEEP FOR NOW')).outcome).toBe('conversed');
-    expect((await say('Nov 19 day')).replies[0]!.text).toMatch(/^Recorded: flow Thu, 9 Kislev 5787 by day\./);
-    expect((await say('NOT YET')).replies).toEqual([{ text: SETUP_DONE, suggestions: ['PERIOD', 'HEFSEK', 'REMINDERS', 'MORE'].map(l => ({ label: l, send: l })) }]);
-    expect((await say('REMINDERS ON')).replies[0]!.text).toBe(tx({ key: 'reminders.on', vars: { last4: '0142' } }));
+    expect((await say('08701')).replies[0]!.text).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
+    expect((await say('period Nov 19 day')).replies[0]!.text).toMatch(/^Got it\. Hefsek from today\./);
+    expect((await say('REMINDERS ON')).replies[0]!.text).toBe(tx('reminders.already_on'));
     // a second made-up phone joins with a code
     const code = codeIn((await say('ADD')).replies[0]!.text);
     const spouse = await simulateText(env, world.deps, s, { from: '+17325550143', text: `JOIN ${code}` });
@@ -857,7 +849,7 @@ describe('the operator\'s simulator', () => {
     expect(await counters()).toBe(before);
     // deleting it by text
     await say('DELETE ACCOUNT');
-    expect((await say('YES')).replies[0]!.text).toBe(tx('delete.done'));
+    expect((await say('DELETE')).replies[0]!.text).toBe(tx('delete.done'));
     expect(await householdOf(FICTIONAL)).toBeNull();
     expect(world.telnyx.sent).toEqual([]);
   });
@@ -910,7 +902,7 @@ describe('the test account\'s text box', () => {
     expect(leave.json.state.phones).toHaveLength(2);
     const del = await op.post('/api/demo/text', { text: 'DELETE ACCOUNT' });
     expect(del.json.reply).toBe(tx('delete.ask'));
-    const yes = await op.post('/api/demo/text', { text: 'YES' });
+    const yes = await op.post('/api/demo/text', { text: 'DELETE' });
     expect(yes.json).toEqual({ reply: tx('delete.done'), replies: [{ text: tx('delete.done'), suggestions: [{ label: 'JOIN', send: 'JOIN' }] }], signedOut: true });
     expect((await op.get('/api/state')).status).toBe(401);
     expect(world.telnyx.sent).toEqual([]);

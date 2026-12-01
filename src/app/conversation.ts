@@ -426,8 +426,10 @@ async function stranger(run: Run, message: ReceivedMessage, hash: string): Promi
   if (kind === 'stop') return nothing; // the carrier confirms it; there is no account to note it on
   if (!prefixAllowed(message.from, site.config)) return nothing;
   if (!run.simulate && !smsReady(site)) return nothing;
-  // HELP and START get the wording filed for the toll-free verification, whatever the sign-up settings are.
-  if (kind === 'help' || kind === 'help_answered' || kind === 'start') return keywordReply(run, message, hash, kind === 'start' ? startReply(site.texts) : helpReply(site.texts));
+  // HELP gets the wording filed for the toll-free verification, whatever the sign-up settings are.
+  // START does too, except while sign-up by text is open: then it creates the account, the same as JOIN.
+  const startJoins = kind === 'start' && site.config.textSignup && site.config.signup === 'open';
+  if ((kind === 'help' || kind === 'help_answered' || kind === 'start') && !startJoins) return keywordReply(run, message, hash, kind === 'start' ? startReply(site.texts) : helpReply(site.texts));
 
   const typed = joinWord(message.text);
   // A code from ADD: only for the household that made it, and the simulator's only for a test account (and the reverse).

@@ -93,36 +93,36 @@ export function fillText(template: string, vars: Record<string, string>): string
  * its defaults); `text` below is always this default.
  */
 export const REMINDER_TEXTS: Record<string, string> = {
-  'reminder.hefsek': 'Hefsek taharah: {day}, before sunset at {sunset}.{eve}',
-  'reminder.hefsek.discreet': 'H {day} before {sunset}.',
-  'reminder.bedikah_morning': 'Clean day {n} of 7 is {day}: bedikah in the morning and again before sunset at {sunset}.{required}',
-  'reminder.bedikah_morning.discreet': 'Day {n}/7 {day}: AM, and before {sunset}.',
-  'reminder.bedikah_afternoon': 'Clean day {n} of 7, {day}: afternoon bedikah before sunset at {sunset}.{required}',
-  'reminder.bedikah_afternoon.discreet': 'Day {n}/7 {day}: before {sunset}.',
-  'reminder.mikvah_book': 'Book the mikvah: mikvah night is {day}, after {time}.',
-  'reminder.mikvah_book.discreet': 'Book M: {day} after {time}.',
-  'reminder.mikvah': 'Mikvah night: {day}, after {time}{notes}.',
-  'reminder.mikvah.discreet': 'M night: {day} after {time}{notes}.',
-  'reminder.onah': 'Onah: {from} until {to}. {why}.{bedikah}{clash}',
-  'reminder.onah.discreet': '{mark} {from} - {to}.',
+  'reminder.hefsek': 'Hefsek {day}, before sunset at {sunset}.{eve}',
+  'reminder.hefsek.discreet': 'Hefsek {day}, before sunset at {sunset}.',
+  'reminder.bedikah_morning': 'Day {n}. Bedikah this morning and before sunset ({sunset}).{required}',
+  'reminder.bedikah_morning.discreet': 'Day {n}. Bedikah this morning and before sunset ({sunset}).{required}',
+  'reminder.bedikah_afternoon': 'Day {n}. Bedikah before sunset ({sunset}).{required}',
+  'reminder.bedikah_afternoon.discreet': 'Day {n}. Bedikah before sunset ({sunset}).{required}',
+  'reminder.mikvah_book': 'Mikvah {day}. Do not forget to book.',
+  'reminder.mikvah_book.discreet': 'Mikvah {day}. Do not forget to book.',
+  'reminder.mikvah': 'Mikvah {day}, after {time}{notes}.',
+  'reminder.mikvah.discreet': 'Mikvah {day}, after {time}.',
+  'reminder.onah': 'Heads up: onah starts at {from}.{bedikah}{clash}',
+  'reminder.onah.discreet': 'Heads up: onah starts at {from}.{bedikah}',
   // The one text sent the morning a Shabbat or Yom Tov begins: its first line, then one line per reminder
   // that falls in it, in time order (restPieces below). After it ends, what she did not get is sent as the lines alone.
-  'reminder.rest': 'Over {rest}.',
-  'reminder.rest.discreet': 'Over {rest}.',
-  'reminder.rest.hefsek': '{day}: hefsek taharah before {sunset}.',
-  'reminder.rest.hefsek.discreet': '{day}: H before {sunset}.',
-  'reminder.rest.bedikot': '{day}: clean day {n}, bedikah morning and before {sunset}{required}.',
-  'reminder.rest.bedikot.discreet': '{day}: day {n}/7, AM and before {sunset}.',
-  'reminder.rest.bedikah_morning': '{day}: clean day {n}, bedikah in the morning{required}.',
-  'reminder.rest.bedikah_morning.discreet': '{day}: day {n}/7, AM.',
-  'reminder.rest.bedikah_afternoon': '{day}: clean day {n}, bedikah before {sunset}{required}.',
-  'reminder.rest.bedikah_afternoon.discreet': '{day}: day {n}/7, before {sunset}.',
-  'reminder.rest.mikvah': '{day}: mikvah night, after {time}{notes}.',
-  'reminder.rest.mikvah.discreet': '{day}: M night after {time}{notes}.',
-  'reminder.rest.mikvah_book': 'Book the mikvah for {day}, after {time}.',
-  'reminder.rest.mikvah_book.discreet': 'Book M: {day} after {time}.',
-  'reminder.rest.onah': 'Onah {from} until {to} ({why}).{bedikah}',
-  'reminder.rest.onah.discreet': '{mark} {from} - {to}.',
+  'reminder.rest': 'Before {rest}.',
+  'reminder.rest.discreet': 'Before {rest}.',
+  'reminder.rest.hefsek': '{day}: hefsek before {sunset}.',
+  'reminder.rest.hefsek.discreet': '{day}: hefsek before {sunset}.',
+  'reminder.rest.bedikot': '{day}: day {n}, bedikah morning and before {sunset}{required}.',
+  'reminder.rest.bedikot.discreet': '{day}: day {n}, bedikah morning and before {sunset}.',
+  'reminder.rest.bedikah_morning': '{day}: day {n}, bedikah in the morning{required}.',
+  'reminder.rest.bedikah_morning.discreet': '{day}: day {n}, bedikah in the morning.',
+  'reminder.rest.bedikah_afternoon': '{day}: day {n}, bedikah before {sunset}{required}.',
+  'reminder.rest.bedikah_afternoon.discreet': '{day}: day {n}, bedikah before {sunset}.',
+  'reminder.rest.mikvah': '{day}: mikvah, after {time}{notes}.',
+  'reminder.rest.mikvah.discreet': '{day}: mikvah after {time}.',
+  'reminder.rest.mikvah_book': '{day}: book the mikvah, after {time}.',
+  'reminder.rest.mikvah_book.discreet': '{day}: book the mikvah.',
+  'reminder.rest.onah': 'Onah from {from}.{bedikah}',
+  'reminder.rest.onah.discreet': 'Onah from {from}.',
 };
 
 /**
@@ -203,7 +203,7 @@ export interface ReminderOptions {
 export const ALL_CLEAN_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
 
 export const DEFAULT_REMINDER_OPTIONS: ReminderOptions = {
-  style: 'plain',
+  style: 'discreet',
   hefsek: { on: true, minutesBeforeSunset: 120 },
   bedikot: { on: true, morningHour: 8, morningMinute: 0, minutesBeforeSunset: 90, days: [...ALL_CLEAN_DAYS], morning: true, beforeSunset: true },
   mikvah: { on: true, minutesBeforeSunset: 180 },
@@ -569,13 +569,13 @@ export function buildReminders(t: Timeline, opts: ReminderOptions, ctx: Reminder
 /** The default wording of the status, by phase (message keys of src/app/chat/messages.ts). */
 export const STATUS_TEXTS: Record<string, string> = {
   'status.tehorah': 'Tehorah.',
-  'status.tehorah_onah': 'Tehorah. Next onah: {next_time} {next_day}.',
-  'status.before_hefsek': 'Niddah since {start}. Hefsek from {hefsek_day} before {sunset}.',
-  'status.before_hefsek_later': 'Niddah since {start}. Hefsek can be done {hefsek_day} before {sunset}.',
-  'status.before_first_day': 'Clean days begin {first_day}. Mikvah {mikvah_day} after {mikvah_time}.',
-  'status.counting': 'Clean day {day} of 7. Mikvah {mikvah_day} after {mikvah_time}.',
-  'status.postponed': 'Count complete; no immersion tonight. Mikvah {mikvah_day} after {mikvah_time}.',
-  'status.mikvah_tonight': 'Mikvah tonight after {mikvah_time}.',
+  'status.tehorah_onah': 'Tehorah. Next onah: {next_day}, from {next_time}.',
+  'status.before_hefsek': 'Hefsek from {hefsek_day}, before sunset at {sunset}.',
+  'status.before_hefsek_later': 'Hefsek can be done {hefsek_day}, before sunset at {sunset}.',
+  'status.before_first_day': 'Clean days start {first_day}. Mikvah {mikvah_day}, after {mikvah_time}.',
+  'status.counting': 'Day {day} of 7. Mikvah {mikvah_day}, after {mikvah_time}.',
+  'status.postponed': 'Not tonight. Mikvah {mikvah_day}, after {mikvah_time}.',
+  'status.mikvah_tonight': 'Mikvah tonight, after {mikvah_time}.',
 };
 
 /** Where things stand, as a message key and its values; the dates as `dates` has them, as of `t.now`. */

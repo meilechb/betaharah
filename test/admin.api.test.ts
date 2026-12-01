@@ -633,8 +633,7 @@ describe('invitation words and the text simulator', () => {
     expect(joined.outcome).toBe('created');
     expect(typeof joined.householdId).toBe('string');
     expect((await say('08701')).replies.map((r: any) => r.text)[0]).toContain('Lakewood, NJ 08701');
-    expect((await say('KEEP FOR NOW')).outcome).toBe('conversed');
-    expect((await say('Nov 19 day')).replies[0].text).toMatch(/^Recorded: flow/);
+    expect((await say('period Nov 19 day')).replies[0].text).toMatch(/^Got it/);
     const menu = await say('MENU');
     expect(menu.replies[0].text).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');
     expect(menu.replies[0].suggestions.map((x: any) => x.send)).toEqual(['PERIOD', 'HEFSEK', 'STATUS', 'MORE']);
@@ -644,7 +643,7 @@ describe('invitation words and the text simulator', () => {
     expect(list.map((a: any) => a.id)).toContain(joined.householdId);
     // deleted by texting DELETE ACCOUNT
     await say('DELETE ACCOUNT');
-    const gone = await say('YES');
+    const gone = await say('DELETE');
     expect(gone.householdId).toBeNull();
     expect((await op.get('/api/admin/accounts')).json.accounts.map((a: any) => a.id)).not.toContain(joined.householdId);
   });
@@ -684,7 +683,7 @@ describe('the Texts page: every text, in the operator\'s wording', () => {
     expect(main.options.map((o: any) => o.label)).toEqual(['PERIOD', 'HEFSEK', 'STATUS', 'MORE']);
     expect(r.json.messages.filter((m: any) => m.filed).map((m: any) => m.key)).toEqual(['carrier.code', 'carrier.help', 'carrier.start']);
     expect(r.json.prefix).toBe('Reply:');
-    expect(r.json.words.find((w: any) => w.action === 'period').words).toEqual(['period', 'flow', 'started', 'bleeding']);
+    expect(r.json.words.find((w: any) => w.action === 'period').words).toEqual(['period', 'flow', 'started', 'bleeding', 'niddah', 'saw', 'peroid']);
     expect((await new Client().get('/api/admin/texts')).status).toBe(401);
   });
 
@@ -710,7 +709,7 @@ describe('the Texts page: every text, in the operator\'s wording', () => {
   it('refuses what cannot be sent, naming the field', async () => {
     const op = await site();
     const put = (key: string, body: unknown) => op.put(`/api/admin/texts/${key}`, body);
-    expect((await put('record.flow', { body: 'Recorded.' })).json).toEqual({ error: '{entry} must stay in the text.', field: 'body' });
+    expect((await put('record.flow', { body: 'Recorded.' })).json).toEqual({ error: '{details} must stay in the text.', field: 'body' });
     expect((await put('record.flow', { body: 'Recorded {entry} {when}' })).json.field).toBe('body');
     expect((await put('menu.main', { body: 'Menu “now”' })).json).toEqual({ error: expect.stringMatching(/^a curly quote is not in the basic SMS alphabet/), field: 'body' });
     expect((await put('menu.main', { body: 'x'.repeat(300) })).json.error).toMatch(/at most 306 \(two SMS segments\)/);

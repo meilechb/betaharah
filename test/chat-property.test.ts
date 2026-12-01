@@ -100,7 +100,7 @@ function randomChat(r: () => number, ids: string[], now: number): ChatState | nu
   return chat;
 }
 
-const RECORD_WORDS = new Set(['PERIOD', 'FLOW', 'STARTED', 'BLEEDING', 'HEFSEK', 'STAIN', 'BROKEN', 'UNDO']);
+const RECORD_WORDS = new Set(['PERIOD', 'FLOW', 'STARTED', 'BLEEDING', 'HEFSEK', 'HEFSK', 'HEFSHEK', 'STAIN', 'BROKEN', 'UNDO', 'MIKVAH', 'MIKVA', 'TEVILAH', 'TOVEL', 'DIPPED', 'IMMERSION', 'NIDDAH', 'SAW', 'PEROID', 'MISTAKE']);
 const RECORD_OPTIONS = new Set(['now', 'last_night', 'today_day', 'today', 'yesterday', 'tonight', 'done', 'period', 'hefsek', 'stain', 'broken', 'undo', 'yes']);
 
 /** True if this text, in this state, may change the entries. */
@@ -148,13 +148,14 @@ describe('random and adversarial texts against random states', () => {
         expect(m.text.length, `${label} -> ${m.text}`).toBeLessThanOrEqual(MAX_TEXT_CHARS);
         expect(m.body.length, label).toBeGreaterThan(0);
         expect(m.text, label).not.toMatch(/undefined|NaN|\[object|null/);
-        // every text ends with its options
-        expect(m.suggestions?.length ?? 0, label).toBeGreaterThan(0);
-        expect(m.suggestions!.length).toBeLessThanOrEqual(6);
-        expect(m.text.endsWith(`\nReply: ${m.suggestions!.map(s => s.label).join(', ')}`), m.text).toBe(true);
-        for (const s of m.suggestions!) {
-          expect(s.label.length).toBeLessThanOrEqual(20);
-          expect(s.send).toBe(s.label);
+        // Options are buttons when there is a real choice. A sentence can name them without a Reply line.
+        if (m.suggestions && m.suggestions.length > 0) {
+          expect(m.suggestions.length, label).toBeLessThanOrEqual(6);
+          if (m.text.includes('\nReply:')) expect(m.text.endsWith(`\nReply: ${m.suggestions.map(s => s.label).join(', ')}`), m.text).toBe(true);
+          for (const s of m.suggestions) {
+            expect(s.label.length).toBeLessThanOrEqual(20);
+            expect(s.send).toBe(s.label);
+          }
         }
       }
       if (out.chat !== null) expect(validChat(out.chat), label).not.toBeNull();
@@ -168,7 +169,7 @@ describe('random and adversarial texts against random states', () => {
       for (const e of out.effects) {
         if (e.type === 'remove_phone' || e.type === 'leave' || e.type === 'delete_account') {
           expect(validChat(chat)?.ctx.action?.type, label).toBe(e.type === 'delete_account' ? 'delete_account' : e.type === 'leave' ? 'leave' : 'remove_phone');
-          expect(wordsOf(text), label).toContain('YES');
+          expect(wordsOf(text).some(w => w === 'YES' || w === 'DELETE'), label).toBe(true);
         }
       }
     }
@@ -190,7 +191,7 @@ describe('random and adversarial texts against random states', () => {
       const label = JSON.stringify({ chat, d });
       expect(JSON.stringify(data), label).toBe(before);
       expect(out.effects, label).toEqual([]);
-      expect(out.out.map(m => m.body), label).toEqual(['Not understood; nothing was changed.']);
+      expect(out.out.map(m => m.body), label).toEqual(['Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".']);
     }
   });
 });

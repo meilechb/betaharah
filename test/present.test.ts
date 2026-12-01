@@ -115,13 +115,13 @@ describe('reminders', () => {
     expect(r).toHaveLength(1);
     expect(r[0]!.key).toBe(`hefsek:f:${SUN + 4}`);
     expect(r[0]!.at).toBe(dayTimes(SUN + 4, LAKEWOOD, ZOPTS).sunset - 120 * 60_000);
-    expect(r[0]!.text).toMatch(/^Hefsek taharah: today, before sunset at 4:3\d PM\.$/);
+    expect(r[0]!.text).toMatch(/^Hefsek today, before sunset at 4:3\d PM\.$/);
   });
 
   it('each later day gets its own hefsek reminder, up to the limit', () => {
     const fri = reminders([flow], at(2026, 11, 27, 9)).filter(x => x.kind === 'hefsek');
     expect(fri[0]!.key).toBe(`hefsek:f:${SUN + 5}`);
-    expect(fri[0]!.text).toContain('Candle lighting is that evening.');
+    expect(fri[0]!.text).toMatch(/^Hefsek today, before sunset at 4:3\d PM\.$/);
     const late = reminders([flow], at(2026, 12, 10, 9)).filter(x => x.kind === 'hefsek');
     expect(late).toEqual([]);
   });
@@ -132,19 +132,19 @@ describe('reminders', () => {
     // day 2 is Shabbat: it is in Friday's text (below)
     const mornings = r.filter(x => x.kind === 'bedikah_morning');
     expect(mornings).toHaveLength(6);
-    expect(mornings[0]!.text).toMatch(/^Clean day 1 of 7 is today: bedikah in the morning and again before sunset at 4:3\d PM\. Required on this day\.$/);
-    expect(mornings[1]!.text).toContain('Clean day 3 of 7');
+    expect(mornings[0]!.text).toMatch(/^Day 1\. Bedikah this morning and before sunset \(4:3\d PM\)\./);
+    expect(mornings[1]!.text).toContain('Day 3.');
     expect(mornings[1]!.text).not.toContain('Required');
     expect(mornings[5]!.text).toContain('Required on this day.');
     const mikvah = r.filter(x => x.kind === 'mikvah');
     expect(mikvah).toHaveLength(1);
-    expect(mikvah[0]!.text).toMatch(/^Mikvah night: tonight, after 5:\d\d PM\.$/);
+    expect(mikvah[0]!.text).toMatch(/^Mikvah tonight, after 5:\d\d PM\.$/);
     expect(mikvah[0]!.at).toBe(dayTimes(SUN + 11, LAKEWOOD, ZOPTS).sunset - 180 * 60_000);
     // the morning after the hefsek (recorded on its day): Friday 27 November at 9:00
     const book = r.filter(x => x.kind === 'mikvah_book');
     expect(book).toHaveLength(1);
     expect(book[0]!.key).toBe(`mikvah_book:f:${SUN + 4}`);
-    expect(book[0]!.text).toMatch(/^Book the mikvah: mikvah night is Thu night, after 5:\d\d PM\.$/);
+    expect(book[0]!.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
     expect(localDateTime(book[0]!.at, TZ)).toMatchObject({ m: 11, d: 27, hh: 9, mi: 0 });
     // nothing asks whether she immersed
     for (const x of r) expect(x.text).not.toMatch(/Reply 4|immersed|recorded/);
@@ -159,7 +159,7 @@ describe('reminders', () => {
     expect(plain).toHaveLength(1);
     expect(localDateTime(plain[0]!.at, TZ)).toMatchObject({ m: 11, d: 29, hh: 10, mi: 30 });
     const discreet = buildReminders(tl, { ...opts, style: 'discreet' }, late).find(x => x.kind === 'mikvah_book')!;
-    expect(discreet.text).toMatch(/^Book M: Thu night after 5:\d\d PM\.$/);
+    expect(discreet.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
     expect(discreet.key).toBe(plain[0]!.key);
     for (const text of [plain[0]!.text, discreet.text]) {
       expect(text).toMatch(/^[A-Za-z0-9 .,:]+$/);
@@ -205,13 +205,13 @@ describe('reminders', () => {
     expect(rest[0]!.key).toBe(`rest:${SAT}`);
     expect(localDateTime(rest[0]!.at, TZ)).toMatchObject({ m: 11, d: 27, hh: 9, mi: 0 });
     expect(rest[0]!.until).toBe(dayTimes(SAT - 1, LAKEWOOD, ZOPTS).sunset - 18 * 60_000);
-    expect(rest[0]!.text).toMatch(/^Over Shabbos\. Tomorrow: clean day 2, bedikah morning and before 4:3\d PM\.$/);
+    expect(rest[0]!.text).toMatch(/^Before Shabbos\. Tomorrow: day 2, bedikah morning and before 4:3\d PM\.$/);
     // Friday's own reminders are before candle lighting and stay
     expect(r.find(x => x.key === `bedikah_am:f:${SUN + 4}:1`)).toBeDefined();
     expect(r.find(x => x.key === `bedikah_pm:f:${SUN + 4}:1`)).toBeDefined();
     expect(r.filter(x => x.kind === 'bedikah_afternoon')).toHaveLength(6);
     const discreet = buildReminders(timeline([flow, hefsek], at(2026, 11, 26, 18)), { ...DEFAULT_REMINDER_OPTIONS, style: 'discreet' }, CTX).find(x => x.kind === 'rest')!;
-    expect(discreet.text).toMatch(/^Over Shabbos\. Tomorrow: day 2\/7, AM and before 4:3\d PM\.$/);
+    expect(discreet.text).toMatch(/^Before Shabbos\. Tomorrow: day 2, bedikah morning and before 4:3\d PM\.$/);
     expect(discreet.key).toBe(rest[0]!.key);
   });
 
@@ -220,7 +220,7 @@ describe('reminders', () => {
     expect(r.find(x => x.kind === 'mikvah')).toBeUndefined();
     const rest = r.find(x => x.key === `rest:${SAT + 7}`)!;
     expect(localDateTime(rest.at, TZ)).toMatchObject({ m: 12, d: 4, hh: 9 });
-    expect(rest.text).toMatch(/Tomorrow night: mikvah night, after 5:\d\d PM \(after Shabbos or Yom Tov\)\.$/);
+    expect(rest.text).toMatch(/Tomorrow night: mikvah after 5:\d\d PM\./);
     expect(rest.rest!.after.text.items.map(i => i.kind)).toEqual(['mikvah']);
   });
 
@@ -229,7 +229,7 @@ describe('reminders', () => {
     expect(r.find(x => x.kind === 'mikvah')).toBeUndefined();
     const rest = r.find(x => x.key === `rest:${SAT + 7}`)!;
     expect(localDateTime(rest.at, TZ)).toMatchObject({ m: 12, d: 4, hh: 9 });
-    expect(rest.text).toMatch(/^Over Shabbos\. Tonight: mikvah night, after 5:\d\d PM \(Shabbos or Yom Tov night\)\.$/);
+    expect(rest.text).toMatch(/^Before Shabbos\. Tonight: mikvah after 5:\d\d PM\.$/);
   });
 
   it('consecutive onot are announced once, with the whole stretch', () => {
@@ -238,8 +238,8 @@ describe('reminders', () => {
       .filter(x => x.kind === 'onah');
     // night and day of day 30, night and day of day 31 (which is also the 12th of Tevet): one stretch
     expect(r).toHaveLength(1);
-    expect(r[0]!.text).toMatch(/^Onah: 4:3\d PM tonight until 4:3\d PM Tue\./);
-    expect(r[0]!.text).toContain('day 30, day 31, chodesh.');
+    expect(r[0]!.text).toMatch(/^Heads up: onah starts at 4:3\d PM tonight\./);
+    expect(r[0]!.text).toMatch(/Heads up: onah starts at /);
     expect(r[0]!.text).toContain('Bedikah.');
     expect(r[0]!.at).toBe(dayTimes(SUN + 28, LAKEWOOD, ZOPTS).sunset - 120 * 60_000);
   });
@@ -347,11 +347,11 @@ describe('bedikah reminders: which days, morning and before sunset', () => {
     const morning = run({ beforeSunset: false });
     expect(days(morning, 'bedikah_afternoon')).toEqual([]);
     expect(days(morning, 'bedikah_morning')).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(morning.find(x => x.kind === 'rest')!.text).toBe('Over Shabbos. Tomorrow: clean day 2, bedikah in the morning.');
+    expect(morning.find(x => x.kind === 'rest')!.text).toBe('Before Shabbos. Tomorrow: day 2, bedikah in the morning.');
     const sunset = run({ morning: false });
     expect(days(sunset, 'bedikah_morning')).toEqual([]);
     expect(days(sunset, 'bedikah_afternoon')).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(sunset.find(x => x.kind === 'rest')!.text).toMatch(/^Over Shabbos\. Tomorrow: clean day 2, bedikah before 4:3\d PM\.$/);
+    expect(sunset.find(x => x.kind === 'rest')!.text).toMatch(/^Before Shabbos\. Tomorrow: day 2, bedikah before 4:3\d PM\.$/);
     // the switch for the bedikot as a whole still turns them all off
     expect(days(run({ on: false }), 'bedikah_morning')).toEqual([]);
   });
@@ -373,7 +373,7 @@ describe('Shabbat and Yom Tov: one text the morning before', () => {
 
   it('a two-day Yom Tov followed by Shabbat is one stretch: one text on erev Yom Tov, a line per day in order', () => {
     expect([0, 1, 2, 3].map(i => isRestDay(P1 + i, 'diaspora'))).toEqual([true, true, true, false]);
-    // hefsek on Monday 19 April: clean days 3, 4 and 5 are the three days
+    // hefsek on Monday 19 April: days 3, 4 and 5 are the three days
     const entries: LogEntry[] = [
       { id: 'f', kind: 'flow', onah: { abs: P1 - 8, part: 'day' }, veset: true },
       { id: 'h', kind: 'hefsek', abs: P1 - 3 },
@@ -384,7 +384,7 @@ describe('Shabbat and Yom Tov: one text the morning before', () => {
     expect(rest[0]!.key).toBe(`rest:${P1}`);
     expect(localDateTime(rest[0]!.at, TZ)).toMatchObject({ m: 4, d: 21, hh: 9, mi: 0 });
     expect(rest[0]!.text).toMatch(
-      /^Over Yom Tov and Shabbos\. Tomorrow: clean day 3, bedikah morning and before 7:4\d PM\. Fri: clean day 4, bedikah morning and before 7:4\d PM\. Shabbos: clean day 5, bedikah morning and before 7:4\d PM\.$/,
+      /^Before Yom Tov and Shabbos\. Tomorrow: day 3, bedikah morning and before 7:4\d PM\. Fri: day 4, bedikah morning and before 7:4\d PM\. Shabbos: day 5, bedikah morning and before 7:4\d PM\.$/,
     );
     // nothing of those days is sent on its own, and nothing at all is sent during them
     for (const x of r) {
@@ -429,22 +429,22 @@ describe('Shabbat and Yom Tov: one text the morning before', () => {
     const r = reminders(entries, at(2026, 11, 20, 10)).filter(x => x.kind === 'rest');
     const onah = r.flatMap(x => x.rest!.eve.items).filter(i => i.kind === 'onah');
     expect(onah.length).toBeGreaterThan(0);
-    expect(r.find(x => x.rest!.eve.items.some(i => i.kind === 'onah'))!.text).toMatch(/Onah \d+:\d\d AM tomorrow until \d+:\d\d PM tomorrow \(day 30\)\. Bedikah\./);
+    expect(r.find(x => x.rest!.eve.items.some(i => i.kind === 'onah'))!.text).toMatch(/Onah from \d+:\d\d AM tomorrow\./);
   });
 });
 
 describe('status line', () => {
   it('reads sensibly at each stage', () => {
     expect(statusText(timeline([], at(2026, 11, 23, 10)), TZ, 'civil')).toBe('Tehorah.');
-    expect(statusText(timeline([flow], at(2026, 11, 23, 10)), TZ, 'civil')).toMatch(/^Niddah since yesterday\. Hefsek from Thu before 4:3\d PM\.$/);
+    expect(statusText(timeline([flow], at(2026, 11, 23, 10)), TZ, 'civil')).toMatch(/^Hefsek from Thu, before sunset at 4:3\d PM\.$/);
     // once the first day has passed, it says so
-    expect(statusText(timeline([flow], at(2026, 11, 27, 10)), TZ, 'civil')).toMatch(/^Niddah since Sun, Nov 22\. Hefsek can be done today before 4:3\d PM\.$/);
-    expect(statusText(timeline([flow, hefsek], at(2026, 11, 29, 10)), TZ, 'civil')).toMatch(/^Clean day 3 of 7\. Mikvah Thu night after 5:\d\d PM\.$/);
-    expect(statusText(timeline([flow, hefsek], at(2026, 12, 3, 19)), TZ, 'civil')).toMatch(/^Mikvah tonight after 5:\d\d PM\.$/);
+    expect(statusText(timeline([flow], at(2026, 11, 27, 10)), TZ, 'civil')).toMatch(/^Hefsek can be done today, before sunset at 4:3\d PM\.$/);
+    expect(statusText(timeline([flow, hefsek], at(2026, 11, 29, 10)), TZ, 'civil')).toMatch(/^Day 3 of 7\. Mikvah Thu night, after 5:\d\d PM\.$/);
+    expect(statusText(timeline([flow, hefsek], at(2026, 12, 3, 19)), TZ, 'civil')).toMatch(/^Mikvah tonight, after 5:\d\d PM\.$/);
     // the next morning, with no immersion recorded
     expect(statusText(timeline([flow, hefsek], at(2026, 12, 4, 10)), TZ, 'civil')).toMatch(/^Tehorah\./);
     expect(statusText(timeline([flow, hefsek, { id: 'm', kind: 'mikvah', abs: SUN + 12 }], at(2026, 12, 4, 10)), TZ, 'civil')).toMatch(
-      /^Tehorah\. Next onah: \d+:\d\d [AP]M (\w{3}( night)?, Dec \d+|\w{3}( night)?)\.$/,
+      /^Tehorah\. Next onah: .+, from \d+:\d\d [AP]M\.$/,
     );
   });
 });

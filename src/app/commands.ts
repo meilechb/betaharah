@@ -43,7 +43,7 @@ export function parseClock(token: string): number | null {
 }
 
 /** Words that say nothing about when ("I got my period", "it began"). */
-const FILLER = new Set(['i', 'my', 'it', 'the', 'a', 'got', 'has', 'have', 'had', 'just', 'was', 'is', 'began', 'begun', 'begin', 'did', 'done', 'please', 'by', 'at', 'on', 'today']);
+const FILLER = new Set(['i', 'my', 'me', 'it', 'the', 'a', 'an', 'got', 'has', 'have', 'had', 'just', 'was', 'is', 'am', 'began', 'begun', 'begin', 'did', 'done', 'please', 'by', 'at', 'on', 'to', 'of', 'for', 'and', 'went', 'go', 'going']);
 
 /** The tokens as typed, lowercased, "9:30 pm" joined, without the filler words. */
 export function whenTokens(tokens: readonly string[]): string[] {
@@ -74,11 +74,14 @@ export function parseOnahWords(tokens: readonly string[]): WhenSpec | null {
       yesterday = true;
     } else if (token === 'last') {
       last = true;
+    } else if (token === 'today') {
+      if (part && part !== 'day') return null;
+      part = 'day';
     } else if (token === 'night' || token === 'n' || token === 'tonight') {
-      if (part) return null;
+      if (part && part !== 'night') return null;
       part = 'night';
     } else if (token === 'day' || token === 'd') {
-      if (part) return null;
+      if (part && part !== 'day') return null;
       part = 'day';
     } else {
       const clock = parseClock(token);

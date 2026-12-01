@@ -146,9 +146,9 @@ describe('the status', () => {
 
   it('by text, in English letters', () => {
     const t = timeline([flow, hefsek], localAt(2026, 11, 26, 16));
-    expect(statusText(t, TZ, 'hebrew')).toBe('Clean days begin tomorrow. Mikvah Thu night, eve of 24 Kislev after 5:16 PM.');
-    expect(statusText(t, TZ, 'civil')).toBe('Clean days begin tomorrow. Mikvah Thu night, Dec 3 after 5:16 PM.');
-    expect(statusText(t, TZ, 'both')).toBe('Clean days begin tomorrow. Mikvah Thu night, Dec 3 (eve of 24 Kislev) after 5:16 PM.');
+    expect(statusText(t, TZ, 'hebrew')).toBe('Clean days start tomorrow. Mikvah Thu night, eve of 24 Kislev, after 5:16 PM.');
+    expect(statusText(t, TZ, 'civil')).toBe('Clean days start tomorrow. Mikvah Thu night, Dec 3, after 5:16 PM.');
+    expect(statusText(t, TZ, 'both')).toBe('Clean days start tomorrow. Mikvah Thu night, Dec 3 (eve of 24 Kislev), after 5:16 PM.');
     // a period that began last night, by its evening
     const night: LogEntry = { id: 'n', kind: 'flow', onah: { abs: abs(2026, 11, 24), part: 'night' }, veset: true };
     expect(statusMessage(timeline([night], localAt(2026, 11, 24, 10)), TZ, 'hebrew').vars.start).toBe('last night');
@@ -163,9 +163,9 @@ describe('the reminders', () => {
   it('name the day as of when they are sent, the same in every setting when it is near', () => {
     for (const dates of DATE_STYLES) {
       const r = texts(dates, localAt(2026, 11, 26, 18));
-      expect(r.find(x => x.kind === 'bedikah_morning')!.text).toMatch(/^Clean day 1 of 7 is today: /);
-      expect(r.find(x => x.kind === 'mikvah')!.text).toMatch(/^Mikvah night: tonight, after 5:1\d PM\.$/);
-      expect(r.find(x => x.kind === 'mikvah_book')!.text).toMatch(/^Book the mikvah: mikvah night is Thu night, after 5:1\d PM\.$/);
+      expect(r.find(x => x.kind === 'bedikah_morning')!.text).toMatch(/^Day 1\. Bedikah this morning/);
+      expect(r.find(x => x.kind === 'mikvah')!.text).toMatch(/^Mikvah tonight, after 5:1\d PM\.$/);
+      expect(r.find(x => x.kind === 'mikvah_book')!.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
     }
   });
 
@@ -300,7 +300,7 @@ describe('DATES by text', () => {
     expect(p.say('hebrew')).toBe('Changed: dates are Hebrew, e.g. Tue, 14 Kislev.');
     expect(data.app.dates).toBe('hebrew');
     // a date in a reply follows it
-    expect(p.say('period 11/22 day')).toMatch(/^Recorded: flow Sun, 12 Kislev 5787 by day\./);
+    expect(p.say('period 11/22 day')).toMatch(/^Got it\./);
   });
 
   it('a reply with dates fits one SMS in every setting', () => {
@@ -355,21 +355,21 @@ describe('Hebrew dates typed by text', () => {
     const data = household();
     data.app.dates = 'hebrew';
     const p = new Phone(data);
-    expect(p.say('period 12 kislev day')).toMatch(/^Recorded: flow Sun, 12 Kislev 5787 by day\./);
+    expect(p.say('period 12 kislev day')).toMatch(/^Got it\./);
     expect(data.entries.at(-1)!.entry).toMatchObject({ kind: 'flow', onah: { abs: abs(2026, 11, 22), part: 'day' } });
     p.say('undo');
-    expect(p.say('period 12 kislev night')).toMatch(/^Recorded: flow Sat night, eve of 12 Kislev 5787\./);
+    expect(p.say('period 12 kislev night')).toMatch(/^Got it\./);
     expect(data.entries.at(-1)!.entry).toMatchObject({ kind: 'flow', onah: { abs: abs(2026, 11, 22), part: 'night' } });
     p.say('undo');
     // 9 PM within 13 Kislev is on the evening of Sunday 22 November
-    expect(p.say('period 13 kislev 9pm')).toMatch(/^Recorded: flow Sun night, eve of 13 Kislev 5787\./);
+    expect(p.say('period 13 kislev 9pm')).toMatch(/^Got it\./);
     expect(data.entries.at(-1)!.entry).toMatchObject({ onah: { abs: abs(2026, 11, 23), part: 'night' } });
     // 10 AM within 13 Kislev is on Monday 23 November
     p.say('undo');
-    expect(p.say('stain 13 kislev 10am')).toMatch(/^Recorded: stain Mon, 13 Kislev 5787 by day\./);
+    expect(p.say('stain 13 kislev 10am')).toMatch(/^Got it\./);
     p.say('undo');
-    expect(p.say('period 9 kislev day')).toMatch(/^Recorded: flow Thu, 9 Kislev 5787 by day\./);
-    expect(p.say('hefsek 13 kislev')).toMatch(/^Recorded: hefsek Mon, 13 Kislev 5787\./);
+    expect(p.say('period 9 kislev day')).toMatch(/^Got it\./);
+    expect(p.say('hefsek 13 kislev')).toMatch(/^Got it\. Clean days start/);
     expect(data.entries.at(-1)!.entry).toMatchObject({ kind: 'hefsek', abs: abs(2026, 11, 23) });
   });
 
@@ -379,16 +379,12 @@ describe('Hebrew dates typed by text', () => {
     p.say('period 11/22 day');
     p.say('hefsek 11/26');
     // the mikvah night of 24 Kislev began on the evening of 3 December
-    p.send('MORE');
-    p.send('OTHER ENTRIES');
-    p.send('IMMERSION');
-    p.send('ANOTHER DAY');
-    expect(p.say('24 kislev')).toMatch(/^Recorded: mikvah Thu night, Dec 3, 2026\./);
+    expect(p.say('mikvah 24 kislev')).toMatch(/^Mazel tov, you're tehorah\./);
     expect(data.entries.at(-1)!.entry).toMatchObject({ kind: 'mikvah', abs: abs(2026, 12, 4) });
     // in the evening the Hebrew date is tomorrow's: its night has begun, its day has not
     const evening = new Phone(household(), at(2026, 11, 24, 20));
-    expect(evening.say('period 15 kislev night')).toMatch(/^Recorded: flow Tue night, Nov 24, 2026\./); // a date typed is repeated in full
-    expect(evening.say('stain 15 kislev day')).toBe('Not recorded: that time has not come yet. (Read as Wed, Nov 25, 2026.)');
+    expect(evening.say('period 15 kislev night')).toMatch(/^Got it\./); // a date typed is repeated in full
+    expect(evening.say('stain 15 kislev day')).toBe('That time has not come yet. (Read as Wed, Nov 25, 2026.)');
     const spring = new Phone(household(), at(2027, 3, 30, 12));
     expect(spring.say('hefsek 3 adar')).toBe('This year has Adar I and Adar II: which one? E.g. 3 Adar II. Nothing was changed.');
   });

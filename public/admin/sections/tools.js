@@ -62,9 +62,9 @@ function link(href, label, note) {
 /** What people text, in short. Every text, with its options, is on the Texts page. */
 function whatPeopleText() {
   const rows = [
-    ['Options', 'Every text ends with its options, e.g. "Reply: PERIOD, HEFSEK, STATUS, MORE". A reply is the option\'s word, or a few words that contain it. By RCS the options are buttons.'],
-    ['PERIOD, HEFSEK', 'Ask when, with options; or with the time in words: "period last night", "hefsek yesterday", "period Nov 22 night".'],
-    ['STATUS, MORE', 'Where things stand; and the rest: history, undo, a stain, settings, the account.'],
+    ['In her own words', 'She can text "period", "started last night", "hefsek today", "went to the mikvah", "status", "undo", or "help". A real choice still ends with Reply: and, by RCS, buttons.'],
+    ['PERIOD, HEFSEK, MIKVAH', 'With the day in the same text it is recorded at once: "got my period Tuesday", "hefsek today", "mikvah tonight". Otherwise she is asked when.'],
+    ['STATUS, REMINDERS', 'Where things stand. "reminders off" and "reminders on". "web" sends a sign-in link. "?" is a short reminder of what she can text.'],
     ['JOIN', 'Signs up while sign-up is open. By invitation: JOIN and an invitation word. JOIN and a code (from ADD on an account) adds a phone to that account.'],
     ['STOP, START, HELP', 'STOP ends all texts to that phone until START. START and HELP get the replies filed with the toll-free verification, also from a number without an account.'],
   ];

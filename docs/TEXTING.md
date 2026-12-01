@@ -11,19 +11,19 @@ The examples were produced by the engine itself (`test/chat-script.test.ts`
 checks the same texts). They assume Lakewood, NJ, on Tuesday 24 November
 2026. `>` is what the person sends and `<` what Betaharah sends back.
 
-## Every text ends with its options
+## How a text reads
+
+Most replies are a sentence, not a menu. A real choice (a custom, which
+phone, yes or no) still lists its options, on SMS after `Reply:` and on RCS
+as buttons. Recording, status, reminders and the first-time walkthrough do
+not add that line: the words she can text are in the sentence, and she can
+text them any time.
 
 ```
-> menu
-< Betaharah.
-  Reply: PERIOD, HEFSEK, STATUS, MORE
+> status
+< Day 3 of 7. Mikvah Wednesday night, after 5:16.
 ```
 
-- **By SMS** the options are the words on the last line, after `Reply:`.
-- **By RCS** the same options are buttons under the text (the text above
-  them is the body alone). A tap sends exactly the button's label, so a tap
-  and a typed reply are read the same way. Every RCS text carries an SMS
-  fallback: the body with the options line.
 - There are no digit commands. A digit sent alone is answered like any
   reply that was not understood.
 - The main options are `PERIOD, HEFSEK, STATUS, MORE`. `MORE` shows the
@@ -76,10 +76,12 @@ In this order:
 
    | Does | Words |
    |---|---|
-   | Period began | period, flow, started, bleeding |
-   | Hefsek done | hefsek |
-   | Status | status, where |
-   | Undo | undo |
+   | Period began | period, flow, started, bleeding, niddah, saw (and a one-letter slip, such as peroid) |
+   | Hefsek done | hefsek, hefsk |
+   | Mikvah | mikvah, mikva, tevilah, tovel, dipped, immersion |
+   | Bedikah | bedikah, bedika, checked, and "done" when nothing else is waiting |
+   | Status | status, where, "when's my mikvah", next |
+   | Undo | undo, mistake |
    | Main options | menu, options, more (`?` too; `more` shows MORE's page) |
    | Stain, count broken | stain; broken |
    | History, location, customs, nightfall, vestos | history; location, zip; customs, custom; nightfall; vestos, vesatot |
@@ -95,11 +97,14 @@ In this order:
    `location 08701`, `reminders on`, `reminders off`, `wording discreet`,
    `terms hebrew`, `dates both`, `calendar link`, `pause vestos`, `resume vestos`,
    `delete account`.
-6. **Otherwise**: `Not understood; nothing was changed.` with the main
-   options.
+6. **A question that is still waiting** (when it started, which day, the
+   zip code): an unclear reply asks the same question again and changes
+   nothing.
+7. **Otherwise**: `Not sure I caught that. You can text "period", "hefsek",
+   "mikvah", "status", or "help".` Nothing is changed.
 
-Nothing is guessed: no AI, no fuzzy matching. A text that is not
-understood changes nothing.
+A one-letter slip on a core word (peroid, hefsk, mikva, staus, remiders) is
+read as that word. Nothing else is guessed.
 
 ## Signing up
 
@@ -113,10 +118,15 @@ account with a code, which works in every mode.
 > Hi
 < Betaharah: a mikvah calendar by text. Msg frequency varies. Msg&data rates may apply. Reply STOP to stop, HELP for help. Terms: betaharah.com/terms
   Reply: JOIN
-> JOIN
-< Welcome to Betaharah. Setup step 1 of 3: your ZIP code (or Canadian postal code), for the times of sunset.
-  Reply: SKIP
+> yes
+< Welcome to Betaharah. What's your zip code? It's just for sunset times. A Canadian postal code is fine too, or text skip.
 ```
+
+`JOIN`, `yes`, `ok`, `start` and `sign me up` all create the account (any
+case, punctuation ignored). A second text that is one of those is not
+dropped by the one-reply-a-day cap. `HELP` and `INFO` still get the filed
+carrier reply. `START` from a phone that already has an account, or while
+sign-up by text is off, still gets the filed START reply.
 
 By invitation, JOIN and an invitation word creates the account; anything
 else gets one text saying sign-up is by invitation, and a word that is not
@@ -132,47 +142,41 @@ own limits (4 per number a day, 100 a day for the site).
 
 ## Setup
 
+Joining turns reminders on. The only question is the zip code, for sunset
+times. A typo asks again and keeps her place. Customs stay on the stricter
+standard until she changes them on the website (or texts `customs`). Nothing
+asks when her last period began.
+
 ```
-< Welcome to Betaharah. Setup step 1 of 3: ...
 > 08701
-< Location set: Lakewood, NJ 08701. Step 2 of 3: customs. Until they are chosen, the stricter option of each is used.
-  Reply: KEEP FOR NOW, ANSWER BY TEXT, LATER
-> answer by text
-< Custom 1 of 12: Days before the hefsek, the day she became niddah being day 1: five (Ashkenazi, some Sephardi) or four (some Sephardi). Now: five days.
-  Reply: FIVE DAYS, FOUR DAYS, KEEP
-  ... (each answer is confirmed with "Saved:" or "Kept:", then the next custom)
-< Kept: nightfall: 8.5 degrees. All 12 customs are saved. Step 3 of 3: when did the last period begin? For example: Nov 22 night.
-  Reply: SKIP
-> Nov 1 night
-< Recorded: flow Sun night, eve of 22 Cheshvan 5787. Hefsek from Fri, 26 Cheshvan. Hefsek done? Its date, for example: Nov 27.
-  Reply: NOT YET
-> 11/6
-< Recorded: hefsek Fri, 26 Cheshvan 5787. Clean days from Shabbos, 27 Cheshvan. Mikvah Fri night, eve of 4 Kislev after 5:25 PM. Setup is done. Reminders are off for now.
-  Reply: PERIOD, HEFSEK, REMINDERS, MORE
+< Lakewood, NJ 08701. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.
+< Log: "period", "started last night", "got my period Tuesday", "hefsek today", "went to the mikvah". "status" or "when's my mikvah?". "undo" if needed. Reminders: hefsek, bedikos, booking, mikvah night, onah. "done" or "reminders". Customs start stricter. betaharah.com or text "web". "?" anytime.
 ```
 
-SKIP at step 1 leaves the location for later (by RCS, a shared location
-answers it). Answering all twelve customs marks them as reviewed, as saving
-them on the website does. `setup` starts it again; with a location set,
-step 1 offers KEEP. Nothing asks about the immersion: once the seven clean
-days are over the calendar takes it that she immersed on the mikvah night.
+`skip` leaves the zip for later and still sends the walkthrough. `setup`
+starts the zip question again.
 
 ## Recording
 
 ```
 > period
-< When did it begin?
-  Reply: NOW, LAST NIGHT, ANOTHER DAY          (at night: NOW, TODAY BY DAY, ANOTHER DAY)
+< When did it start? Tonight, last night, or another day?
 > last night
-< Recorded: flow last night. Hefsek from Shabbos.
-  Reply: UNDO, STATUS
-> hefsek
-< Hefsek taharah: which day?
-  Reply: TODAY, YESTERDAY, ANOTHER DAY
-> another day
-< Which date? For example: Nov 26.
-  Reply: MENU
+< Got it. Hefsek from Shabbos.
+> hefsek today
+< Got it. Clean days start tomorrow, mikvah Wednesday night after 5:16.
+> went to the mikvah
+< Mazel tov, you're tehorah.
+> thanks
+< Anytime.
 ```
+
+A period, hefsek or mikvah that already names the day is recorded at once
+(`started last night`, `got my period Tuesday`, `hefsek today`, `mikvah
+11/13`). `peroid`, `hefsk`, `mikva`, `staus` and `remiders` are read as the
+words they were meant to be. `undo` takes the last entry off. `?` is a
+short reminder of what she can text. `DELETE` (the word itself, not `yes`)
+confirms deleting the account.
 
 - Stain and count broken (under MORE, OTHER ENTRIES) ask "when?" with the
   same options as PERIOD. The immersion is there too, optional: it asks

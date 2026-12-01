@@ -26,7 +26,7 @@
  *   4. The options of the last message, kept 24 hours.
  *   5. The general words (PERIOD, HEFSEK, STATUS, UNDO, MENU and the words
  *      for the settings), with a date or a time after them where they take one.
- *   6. Otherwise: "Not understood", with the main options.
+ *   6. A pending question is asked again. Otherwise: "Not sure I caught that".
  *
  * Rules the code keeps (and the tests check): nothing is guessed (a text
  * not understood changes nothing); every change is confirmed; GSM-7 only,
@@ -35,7 +35,7 @@
  * removing the calendar link and pausing vesatot each need YES; nothing is
  * sent to a number that has not texted in.
  */
-import { localAbs, absToCivil } from '../../engine/civil';
+import { absToCivil, dayOfWeek, localAbs } from '../../engine/civil';
 import { dayWords, type DateStyle, type DateWords } from '../../engine/dates';
 import { restPieces, statusMessage, type RestText, type TextMessage } from '../../engine/present';
 import { onahAt } from '../../engine/zmanim';
@@ -47,7 +47,7 @@ import { applyOption, currentOption, NIGHTFALL_INDEX, sameValue, SMS_CUSTOMS, tz
 import { looksLikeDate, parseDated, recordDated, type DatedOutcome } from './dated';
 import { foldToGsm } from './gsm';
 import { MESSAGE_BY_KEY, shortWords } from './messages';
-import { compose, generalActionsIn, generalWords, matchGeneral, matchOption, NO_TEXTS, optionsOf, renderBody, wordsOf, type Piece, type SiteTexts, type Vars } from './site-texts';
+import { compose, generalActionsIn, generalWords, heardWords, matchGeneral, matchOption, NO_TEXTS, optionsOf, renderBody, wordsOf, type Piece, type SiteTexts, type Vars } from './site-texts';
 import type { BeginInput, ChatContext, ChatExpect, ChatState, ConfirmAction, ConverseInput, ConverseOutput, Effect, GreetInput, GreetOutput, OutMessage, Place, RecordKind } from './types';
 
 /** The options of a message are kept this long. */
@@ -223,7 +223,7 @@ class Reply {
     let chat: ChatState | null = null;
     if (last) {
       const opts = optionsOf(this.texts, last.key, last.offer);
-      if (opts.length > 0) chat = { v: 2, at: now, key: last.key, opts, ctx: this.ctx, ...(this.expect ? { expect: this.expect } : {}) };
+      if (opts.length > 0 || this.expect) chat = { v: 2, at: now, key: last.key, opts, ctx: this.ctx, ...(this.expect ? { expect: this.expect } : {}) };
     }
     // WEB LINK: its one text goes with the effect, which adds the link.
     const web = this.effects.find(e => e.type === 'web_link');
@@ -287,7 +287,7 @@ const WHEN_KEY: Record<RecordKind, string> = {
   mikvah: 'record.when_immersion',
 };
 /** The general action whose words name what is recorded. */
-const KIND_ACTION: Record<RecordKind, string | null> = { flow: 'period', stain: 'stain', broken: 'broken', hefsek: 'hefsek', mikvah: null };
+const KIND_ACTION: Record<RecordKind, string | null> = { flow: 'period', stain: 'stain', broken: 'broken', hefsek: 'hefsek', mikvah: 'immersion' };
 
 function isNight(r: Reply): boolean {
   const where = whereOf(r.input.data);
@@ -365,7 +365,7 @@ function saveDraft(r: Reply, kind: RecordKind, draft: DraftEntry, resolved: Reso
   }
   r.changed = true;
   r.computed = result.computed;
-  r.say(RECORD_KEY[kind], confirmationParts(result, resolved));
+  r.say(RECORD_KEY[kind], smsRecordVars(kind, confirmationParts(result, resolved)));
   if (ctx.setup) setupNext(r, kind, true);
 }
 
@@ -376,7 +376,7 @@ function saveDated(r: Reply, kind: RecordKind, o: DatedOutcome, ctx: ChatContext
     r.computed = o.result.computed;
     // The date as it was read, in full with its year, so that a year taken as last year is never a surprise.
     const parts = confirmationParts(o.result, o.resolved, true);
-    r.say(RECORD_KEY[kind], parts);
+    r.say(RECORD_KEY[kind], smsRecordVars(kind, parts));
     if (ctx.setup) setupNext(r, kind, true);
     return;
   }
@@ -411,6 +411,33 @@ function saveDated(r: Reply, kind: RecordKind, o: DatedOutcome, ctx: ChatContext
  * night"), when-words ("yesterday night", "9pm"), or nothing (then the
  * question "when?" with its options).
  */
+/** The hefsek confirmation says "clean days start" in one sentence. The website keeps its own wording. */
+function smsRecordVars(kind: RecordKind, parts: { entry: string; details: string }): Vars {
+  if (kind !== 'hefsek') return parts;
+  return { ...parts, details: parts.details.replace('Clean days from ', 'Clean days start ').replace('. Mikvah ', ', mikvah ') };
+}
+
+const WEEKDAYS: Record<string, number> = {
+  sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, weds: 3, wednesday: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6, shabbos: 6, shabbat: 6,
+};
+
+/** "Tuesday" or "Tuesday night": the most recent such day, not after today. */
+function weekdaySpec(tokens: readonly string[]): { dow: number; night: boolean } | null {
+  const t = whenTokens(tokens);
+  let dow: number | null = null;
+  let night = false;
+  for (const w of t) {
+    if (Object.hasOwn(WEEKDAYS, w)) {
+      if (dow !== null) return null;
+      dow = WEEKDAYS[w] as number;
+    } else if (w === 'night' || w === 'tonight') night = true;
+    else if (w === 'day' || w === 'last' || w === 'this') continue;
+    else return null;
+  }
+  return dow === null ? null : { dow, night };
+}
+
 function record(r: Reply, kind: RecordKind, tokens: readonly string[], ctx: ChatContext = {}): void {
   if (!r.me.canUpdate) {
     r.say('refuse.read_only');
@@ -420,6 +447,16 @@ function record(r: Reply, kind: RecordKind, tokens: readonly string[], ctx: Chat
     r.say('refuse.no_place');
     return;
   }
+  // "went to the mikvah" with no night: the mikvah night that has begun.
+  if (kind === 'mikvah' && whenTokens(tokens).length === 0) {
+    recordNow(r, 'mikvah', { tonight: isNight(r) }, ctx);
+    return;
+  }
+  // "hefsek done" / "did hefsek": today.
+  if (kind === 'hefsek' && whenTokens(tokens).length === 0 && tokens.some(t => /^(done|did)$/i.test(t.replace(/[^a-z]/gi, '')))) {
+    recordNow(r, 'hefsek', { yesterday: false }, ctx);
+    return;
+  }
   const outcome = readWhen(r, kind, tokens, ctx);
   if (outcome === 'unread') askWhen(r, kind, ctx);
 }
@@ -427,6 +464,23 @@ function record(r: Reply, kind: RecordKind, tokens: readonly string[], ctx: Chat
 /** Records from words, if they say when. 'unread' when they do not (nothing is changed). */
 function readWhen(r: Reply, kind: RecordKind, tokens: readonly string[], ctx: ChatContext): 'done' | 'unread' {
   const t = whenTokens(tokens);
+  const weekday = weekdaySpec(t);
+  if (weekday) {
+    const where = whereOf(r.input.data);
+    if (!where) {
+      r.say('refuse.no_place');
+      return 'done';
+    }
+    const today = localAbs(r.input.now, where.place.timeZone);
+    const abs = today - ((dayOfWeek(today) - weekday.dow + 7) % 7);
+    const c = absToCivil(abs);
+    const dated = parseDated(kind, kind === 'hefsek' || kind === 'mikvah' ? [`${c.m}/${c.d}/${c.y}`] : [`${c.m}/${c.d}/${c.y}`, weekday.night ? 'night' : 'day']);
+    if (dated.kind === 'ok') {
+      if (!r.me.canUpdate) r.say('refuse.read_only');
+      else saveDated(r, kind, recordDated(r.input.data, dated, r.input.now), ctx);
+      return 'done';
+    }
+  }
   if (looksLikeDate(t[0], t[1])) {
     const p = parseDated(kind, t);
     if (p.kind === 'error') {
@@ -614,10 +668,25 @@ function eraseAsk(r: Reply, id: string): void {
 // ---------- setup ----------
 
 function startSetup(r: Reply, first: boolean): void {
+  if (first && !r.me.optedOut) {
+    if (r.me.verifiedAt === null) r.me.verifiedAt = r.input.now;
+    if (r.me.consentAt === null) {
+      r.me.consentAt = r.input.now;
+      r.changed = true;
+    }
+  }
   const place = r.input.data.app.place;
   if (place) r.say('setup.start_place', { place: foldToGsm(place.name) });
   else r.say(first ? 'setup.start' : 'setup.again');
-  r.ask({ setup: true }, 'zip');
+  r.ask({ setup: true, ...(first ? { walk: true } : {}) }, 'zip');
+}
+
+/** After a zip is saved or skipped: where sunset times come from, and, the first time, how to use texting. */
+function guide(r: Reply, walk: boolean): void {
+  const place = r.input.data.app.place;
+  if (place) r.say('setup.ready', { place: foldToGsm(place.name) });
+  else r.say('setup.ready_skip');
+  if (walk) r.say('setup.guide');
 }
 
 function setupCustoms(r: Reply): void {
@@ -634,21 +703,21 @@ function finishSetup(r: Reply): void {
 
 // ---------- location ----------
 
-function setPlace(r: Reply, place: Place, setup: boolean): void {
+function setPlace(r: Reply, place: Place, setup: boolean, walk = false): void {
   r.input.data.app.place = { name: place.name, latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, elevation: place.elevation };
   r.input.data.sync.dirty = true;
   r.changed = true;
-  r.say('location.set', { place: foldToGsm(place.name) });
-  if (setup) setupCustoms(r);
+  if (setup) guide(r, walk);
+  else r.say('location.set', { place: foldToGsm(place.name) });
 }
 
-function zipAnswer(r: Reply, setup: boolean, postal: string): void {
+function zipAnswer(r: Reply, setup: boolean, postal: string, walk = false): void {
   const place = r.input.lookupPostal(postal);
   if (!place) {
-    r.say('location.unknown', { code: postal }, setup ? ['skip_place', 'web', 'menu'] : ['web', 'menu']).ask(setup ? { setup: true } : {}, 'zip');
+    r.say('location.unknown', { code: postal }, setup ? ['skip_place', 'web', 'menu'] : ['web', 'menu']).ask(setup ? { setup: true, ...(walk ? { walk: true } : {}) } : {}, 'zip');
     return;
   }
-  setPlace(r, place, setup);
+  setPlace(r, place, setup, walk);
 }
 
 function location(r: Reply, rest: readonly string[]): void {
@@ -724,7 +793,9 @@ function customAnswer(r: Reply, ctx: ChatContext, id: string): void {
 }
 
 function customsList(r: Reply, rest: readonly string[]): void {
-  if (rest.some(w => w.toLowerCase() === 'all')) askCustom(r, 0, true, false);
+  const words = new Set(rest.map(w => w.toLowerCase()));
+  if (words.has('all') || words.has('answer')) askCustom(r, 0, true, false);
+  else if (words.has('web') || words.has('site')) r.say('customs.web');
   else r.say('customs.page1');
 }
 
@@ -756,7 +827,7 @@ function vesatot(r: Reply, rest: readonly string[]): void {
 function reminders(r: Reply, rest: readonly string[]): void {
   const words = new Set(rest.map(w => w.toLowerCase()));
   if (words.has('on')) return remindersOn(r);
-  if (words.has('off')) return remindersOff(r);
+  if (words.has('off') || words.has('pause')) return remindersOff(r);
   if (words.has('kinds')) return kinds(r);
   if (words.has('times') || words.has('time')) {
     r.say('website.only');
@@ -1206,6 +1277,15 @@ function act(r: Reply, action: string, rest: readonly string[]): void {
       return record(r, 'hefsek', rest);
     case 'immersion':
       return record(r, 'mikvah', rest);
+    case 'bedikah':
+      r.say('bedikah.noted');
+      return;
+    case 'thanks':
+      r.say('courtesy.ok');
+      return;
+    case 'guide':
+      r.say('help.quick');
+      return;
     case 'status':
       return status(r);
     case 'undo':
@@ -1297,7 +1377,7 @@ function choose(r: Reply, chat: ChatState, id: string, rest: readonly string[]):
       return hefsekDone(r, ctx);
     case 'skip_place':
     case 'keep_place':
-      return setupCustoms(r);
+      return guide(r, ctx.walk === true);
     case 'keep_customs':
     case 'customs_later':
       return setupRecent(r);
@@ -1392,7 +1472,7 @@ export function converse(input: ConverseInput): ConverseOutput {
     const place =
       Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? input.nearestPostal(latitude, longitude) : null;
     if (!place) r.say('location.none_near');
-    else if (chat?.expect === 'zip') setPlace(r, place, chat.ctx.setup === true);
+    else if (chat?.expect === 'zip') setPlace(r, place, chat.ctx.setup === true, chat.ctx.walk === true);
     else {
       const current = input.data.app.place;
       r.say('location.confirm', { place: foldToGsm(place.name), current: current ? foldToGsm(current.name) : 'none' }).ask({ action: { type: 'place', place } });
@@ -1406,7 +1486,7 @@ export function converse(input: ConverseInput): ConverseOutput {
     return r.done();
   }
   if (raw.trim() === '?') {
-    r.say('menu.main');
+    r.say('help.quick');
     return r.done();
   }
   const words = wordsOf(raw);
@@ -1417,6 +1497,20 @@ export function converse(input: ConverseInput): ConverseOutput {
     return r.done();
   }
   const lists = generalWords(r.texts);
+
+  if (chat?.ctx.action?.type === 'delete_account') {
+    const said = words.join(' ');
+    if (said === 'DELETE') {
+      confirmAnswer(r, chat.ctx, 'yes');
+      return r.done();
+    }
+    if (said === 'NO') {
+      r.say('confirm.no');
+      return r.done();
+    }
+    r.say('delete.ask').ask({ action: chat.ctx.action });
+    return r.done();
+  }
 
   // The clean days, or the time, the last message asked for; numbers that are neither are asked for again.
   if (chat?.expect === 'days') {
@@ -1446,7 +1540,7 @@ export function converse(input: ConverseInput): ConverseOutput {
   if (chat?.expect === 'zip') {
     const postal = postalOf(raw);
     if (postal !== null) {
-      zipAnswer(r, chat.ctx.setup === true, postal);
+      zipAnswer(r, chat.ctx.setup === true, postal, chat.ctx.walk === true);
       return r.done();
     }
   }
@@ -1476,6 +1570,38 @@ export function converse(input: ConverseInput): ConverseOutput {
     }
   }
 
+  // Still in the zip step of setup: a typo keeps her place. A real request (add a phone, the menu, the website) is answered.
+  if (chat?.expect === 'zip' && chat.ctx.setup === true) {
+    const during = matchGeneral(raw, lists);
+    const allowed = new Set(['add', 'phones', 'web', 'menu', 'more', 'reminders', 'guide', 'thanks', 'status', 'help']);
+    if (!during || during === 'ambiguous' || !allowed.has(during.id)) {
+      r.say('setup.zip_again').ask({ setup: true, ...(chat.ctx.walk ? { walk: true } : {}) }, 'zip');
+      return r.done();
+    }
+  }
+
+  const joined = words.join(' ');
+  if (!chat?.expect && !chat?.ctx.action && isCourtesy(joined)) {
+    r.say('courtesy.ok');
+    return r.done();
+  }
+  if (wantsStatus(heardWords(raw, lists))) {
+    status(r);
+    return r.done();
+  }
+  if (joined === 'DONE' || joined === 'CHECKED') {
+    r.say('bedikah.noted');
+    return r.done();
+  }
+  if (joined === 'PLAIN' || joined === 'DISCREET') {
+    setWording(r, joined === 'PLAIN' ? 'plain' : 'discreet');
+    return r.done();
+  }
+  if (joined === 'LINK' || joined === 'SITE') {
+    act(r, 'web', []);
+    return r.done();
+  }
+
   // The general words.
   const g = matchGeneral(raw, lists);
   if (g && g !== 'ambiguous') {
@@ -1483,8 +1609,35 @@ export function converse(input: ConverseInput): ConverseOutput {
     act(r, g.id === 'menu' && words.includes('MORE') ? 'more' : g.id, g.rest);
     return r.done();
   }
+  // A pending question keeps her place: an unclear reply asks it again.
+  if (chat?.expect === 'date' && chat.ctx.kind) {
+    askWhen(r, chat.ctx.kind, chat.ctx);
+    return r.done();
+  }
+  if (chat?.expect === 'days') {
+    askDays(r, 'reminders.days_bad');
+    return r.done();
+  }
+  if (chat?.expect === 'time') {
+    r.say('reminders.rest_eve_bad').ask({}, 'time');
+    return r.done();
+  }
   notUnderstood(r);
   return r.done();
+}
+
+const COURTESY = new Set(['THANKS', 'THANK YOU', 'THANK', 'TY', 'OK', 'OKAY', 'GREAT', 'GOT IT', 'SOUNDS GOOD', 'COOL', 'PERFECT']);
+
+function isCourtesy(joined: string): boolean {
+  if (COURTESY.has(joined)) return true;
+  const parts = joined.split(' ');
+  return parts.length > 0 && parts.every(w => COURTESY.has(w) || w === 'YOU' || w === 'SO' || w === 'MUCH');
+}
+
+/** "when's my mikvah", "when do I go to the mikvah", "next". */
+function wantsStatus(words: readonly string[]): boolean {
+  if (words.length === 1 && words[0] === 'NEXT') return true;
+  return words.includes('WHEN') && words.includes('MIKVAH');
 }
 
 /**
@@ -1507,6 +1660,13 @@ export function begin(input: BeginInput, mode: 'setup' | 'joined'): ConverseOutp
     r.say('setup.joined', { others: with_ });
   }
   return r.done();
+}
+
+/** JOIN, yes, ok, start, "sign me up": a bare sign-up, with or without punctuation. */
+const JOIN_BARE = new Set(['JOIN', 'YES', 'OK', 'OKAY', 'YEP', 'YUP', 'SURE', 'START', 'SIGN ME UP', 'SIGN UP']);
+
+export function isBareJoin(text: string): boolean {
+  return JOIN_BARE.has(wordsOf(text).join(' '));
 }
 
 /** The invitation word in "JOIN <word>", as typed; null for anything else (including JOIN alone). */
@@ -1538,7 +1698,7 @@ export function greet(input: GreetInput): GreetOutput {
     if (input.inviteValid === true) return { action: 'create', out: [], invite: word_ };
     return { ...reply('signup.bad_word'), invite: word_ };
   }
-  if (wordsOf(text).join(' ') === 'JOIN') {
+  if (isBareJoin(text)) {
     if (input.signup === 'open') return { action: 'create', out: [] };
     if (input.signup === 'invite') return reply('signup.invite');
     return { action: 'ignore', out: [] };

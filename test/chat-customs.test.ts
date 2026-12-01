@@ -120,12 +120,12 @@ describe('the customs as texted', () => {
         for (const bad of ['Z', '7', 'maybe', '']) {
           const out = p.send(bad);
           expect(out.changed, bad).toBe(false);
-          expect(out.out[0]!.body, bad).toBe('Not understood; nothing was changed.');
+          expect(out.out[0]!.body, bad).toBe('Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".');
           expect(p.options()).toEqual(['PERIOD', 'HEFSEK', 'STATUS', 'MORE']);
           open(p, c.key);
         }
         expect(data.halachic).toEqual(before);
-        expect(p.say('KEEP')).toBe('Nothing was changed.');
+        expect(p.say('KEEP')).toBe('Okay, left as it is.');
         expect(data.halachic).toEqual(before);
       });
     });
@@ -193,7 +193,7 @@ describe('the customs as texted', () => {
     expect(p.say('pause vesatot')).toBe('Pause vestos? No onos perishah are shown while they are paused.');
     expect(p.options()).toEqual(['YES', 'NO']);
     expect(data.halachic.vesatot).toBe('active');
-    expect(p.say('NO')).toBe('Nothing was changed.');
+    expect(p.say('NO')).toBe('Okay, left as it is.');
     expect(data.halachic.vesatot).toBe('active');
     p.say('PAUSE VESATOT');
     expect(p.say('YES')).toBe('Changed: vestos are paused.');
