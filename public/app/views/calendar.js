@@ -1,16 +1,16 @@
 /*
- * The home screen's month, drawn from S.grid (src/app/grid.ts), and the small
- * popup of a day. The month pages by Hebrew month or by civil month, as the
+ * The home screen's month, drawn from S.grid (src/app/grid.ts), and the panel
+ * of a day. The month pages by Hebrew month or by civil month, as the
  * Dates setting has it (dates.js):
  *   hebrew  Hebrew months; the large number is the Hebrew day, the small one the civil day
  *   civil   civil months; the civil day only
  *   both    civil months; the large number is the civil day, the small one the Hebrew day
- * Each day: its numbers, today outlined, Shabbat and Yom Tov shaded, the days
- * of a niddah period (from the day it began through its mikvah night) tinted,
+ * Each day: its numbers, today's in a filled circle, Shabbat and Yom Tov shaded, the days
+ * of a niddah period (from the day it began through its mikvah night) tinted as one band,
  * and the marks of marks.js (with a word beside each from about 700 px).
  * Under the month: "Tap a day" / "Choose a day" and "Key" (the legend, in a sheet).
  *
- * Tapping a day opens a small popup beside it (daypop.js): what is expected
+ * Tapping a day opens its panel (daypop.js; a sheet along the bottom on a phone, beside the day on a wide screen): what is expected
  * that day, what is recorded on it with Edit and Delete, and what can be added.
  * Arrow keys move between days, across months.
  */
@@ -21,7 +21,7 @@ import { addDays, fmtDate, refresh, region, term, weekdayOf } from './shared.js'
 import { clearNotice, notice } from './record.js';
 import { datesMode, spokenDate } from './dates.js';
 import { openSheet } from './sheet.js';
-import { dayPopup, placePopup } from './daypop.js';
+import { dayPopup, placePopup, popClosed } from './daypop.js';
 
 const WEEKDAYS = [
   ['Sun', 'Sunday'],
@@ -252,7 +252,17 @@ function monthGrid(i, page, mode) {
           {
             type: 'button',
             id: 'day-' + date,
-            class: 'day' + (day.rest ? ' rest' : '') + (isToday ? ' today' : '') + (selected ? ' selected' : '') + (cal.pop === date ? ' shown' : '') + (date > S.grid.today ? ' future' : '') + (niddah ? ' niddah' : ''),
+            class:
+              'day' +
+              (day.rest ? ' rest' : '') +
+              (isToday ? ' today' : '') +
+              (selected ? ' selected' : '') +
+              (cal.pop === date ? ' shown' : '') +
+              (date > S.grid.today ? ' future' : '') +
+              (niddah ? ' niddah' : '') +
+              // where a stretch of niddah days begins and ends on its row (the band is rounded there)
+              (niddah && (weekdayOf(date) === 0 || !i.niddah.has(addDays(date, -1))) ? ' nid-start' : '') +
+              (niddah && (weekdayOf(date) === 6 || !i.niddah.has(addDays(date, 1))) ? ' nid-end' : ''),
             tabindex: selected ? '0' : '-1',
             'aria-haspopup': 'dialog',
             'aria-expanded': String(cal.pop === date),
@@ -294,6 +304,7 @@ function select(date, focus) {
   if (!i.days.has(date)) return;
   cal.selected = date;
   cal.page = p.of.get(date);
+  if (cal.pop) popClosed();
   cal.pop = null;
   refresh('cal');
   if (focus) focusId('day-' + date);
@@ -323,6 +334,7 @@ export function closePop(keepFocus, quiet) {
   if (!cal.pop) return;
   const date = cal.pop;
   cal.pop = null;
+  popClosed();
   if (quiet) return;
   refresh('cal');
   if (!keepFocus) focusId('day-' + date);
@@ -382,6 +394,7 @@ function goPage(key) {
   const page = p.list.find(x => x.key === key);
   if (!page) return;
   cal.page = key;
+  if (cal.pop) popClosed();
   cal.pop = null;
   clearNotice('day');
   const days = page.cells.filter(c => c.day);
@@ -410,6 +423,20 @@ if (typeof window !== 'undefined') {
 }
 
 // ---------- the home calendar ----------
+
+/**
+ * Where now is in the seven clean days (after sunset, the day that begins tonight), from the calendar's events:
+ * { day: 1..7, total: 7 } on a clean day, otherwise null.
+ */
+export function cleanProgress() {
+  if (!S.grid) return null;
+  const i = index();
+  // after sunset the Hebrew day that begins tonight is the one the status line speaks of
+  const date = S.today && S.today.part === 'night' ? addDays(S.grid.today, 1) : S.grid.today;
+  const e = (i.starting.get(date) || []).find(x => x.kind === 'clean_day');
+  const n = e ? cleanDayNumber(e) : null;
+  return n ? { day: n, total: 7 } : null;
+}
 
 const touch = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
@@ -452,11 +479,13 @@ export function homeCalendar() {
         monthGrid(i, page, mode),
         said ? h('div', { class: 'cal-said', id: 'cal-said' }, said) : null,
         h('p', { class: 'cal-hint' }, h('span', { id: 'cal-hint' }, touch() ? 'Tap a day' : 'Choose a day'), button({ label: 'Key', size: 'sm', variant: 'link', attrs: { id: 'cal-key', 'aria-haspopup': 'dialog' }, onclick: openKey })),
+        pop ? h('div', { class: 'pop-scrim', 'aria-hidden': 'true' }) : null,
         pop
           ? dayPopup({
               date: pop,
               events: i.starting.get(pop) || [],
               niddah: i.niddah.has(pop),
+              rest: Boolean(i.days.get(pop) && i.days.get(pop).rest),
               close: closePop,
             })
           : null,

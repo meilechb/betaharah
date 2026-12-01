@@ -16,7 +16,7 @@ code; it is the only other document you need.
 | `public/app/auth.css` | Styles for the sign-in views and the guided setup. | Sign-up agent |
 | `public/app/views/today.js`, `log.js`, `customs.js`, `shared.js` | The pages: the home (`viewHome`), Coming up, Texting and Try a text (`today.js`), the Log, Customs; and pieces two pages use (`alertsBlock`, `termsToggle`, `saveApp`). | Dashboard agent |
 | `public/app/views/calendar.js` | The home's month: pages by Hebrew or civil month, the tinted niddah days, the marks, the keyboard, "Key" (the legend in a sheet), and where a day's popup opens. | Dashboard agent |
-| `public/app/views/daypop.js` | The small popup of a day: what is expected, what is recorded (Edit, Delete), what can be added, the likeliest first. | Dashboard agent |
+| `public/app/views/daypop.js` | The panel of a day (a sheet along the bottom on a phone, beside the day on a wide screen): its dates and tags, what is worked out, what is recorded (Edit, Delete), what can be recorded as tiles, the likeliest first. | Dashboard agent |
 | `public/app/views/dates.js` | How the page writes a date: the Dates setting (`datesMode()`), "Today" / "Monday night" (`dayWord()`), the date as the setting has it (`dateText()`). | Dashboard agent |
 | `public/app/views/sheet.js` | `openSheet()`: a native modal dialog outside the root, a bottom sheet on a phone (the menu, the Key). | Dashboard agent |
 | `public/app/views/record.js` | Recording, in one place: `recordNow(body, button, where, before)` for one-tap entries (a day's popup), `notice(where)` for the server's confirmation with Undo or its refusal, `openRecord(preset, openerId)` and `recordPage()` for the full form (`#record`), `recordCard()` for "Add a past entry" on the Log. | Dashboard agent |
@@ -126,11 +126,17 @@ The signed-in home is the calendar and nothing else.
    (`#menu-button`). With alerts (`S.alerts`) the button carries their count
    (`.menu-count`, and "Menu, 1 alert" as its name). No date line, no tabs, no
    banner.
-2. **The status line** (`viewHome` in `today.js`): `S.status.headline`, then,
-   smaller, `S.status.detail`. Plain text, no card, no buttons.
-3. **The month** (`homeCalendar` in `calendar.js`) fills the rest of the
-   screen: the title in the middle with previous and next beside it, "Today"
-   only when another month is shown; large cells; under the month one quiet
+2. **The status card** (`viewHome` in `today.js`, `#status-line`):
+   `S.status.headline`, then, smaller, `S.status.detail`, in a card with a
+   coloured edge. During the seven clean days it also shows seven numbered
+   steps, the days past filled and the current one ringed (`cleanProgress()`
+   in `calendar.js`; after sunset it counts the day that begins that night,
+   as the headline does). The steps are hidden from screen readers: the
+   headline says the same. No buttons.
+3. **The month** (`homeCalendar` in `calendar.js`), in a card, fills the rest of the
+   screen: the title in the middle with round previous and next buttons beside it, "Today"
+   only when another month is shown; borderless cells, today's number in a
+   filled circle, Shabbat and Yom Tov sunken with the number in bold; under the month one quiet
    line, "Tap a day" (touch screens) or "Choose a day", and "Key", which opens
    the legend (`legend()` in `marks.js`) in a sheet (`sheet.js`).
    - The Dates setting (`S.app.dates`, read by `datesMode()` in `dates.js`):
@@ -144,7 +150,9 @@ The signed-in home is the calendar and nothing else.
      `monthStart`; the year is `hebrewYear` or worked out from the civil year.
    - The days of a niddah period (from the day it began through the date of
      its mikvah night) are tinted (`.day.niddah`: the flow colour mixed into
-     the surface, and a bar along the bottom); their label says "Niddah day".
+     the surface, and a line along the bottom). The days of a row touch, so a
+     stretch reads as one band, rounded where it begins and ends on that row
+     (`.nid-start`, `.nid-end`); their label says "Niddah day".
    - Inside the cells the marks of `marks.js`; from 700 px a word beside each
      ("Period", "Hefsek", "Clean 3", "Mikvah", "Onah", through the terms).
    - Arrow keys move between days and across months; Page Up and Page Down
@@ -152,28 +160,39 @@ The signed-in home is the calendar and nothing else.
    - Without a location the home is the one sentence "Nothing can be
      calculated until a location is chosen." and a button to Settings,
      Location.
-4. **The popup of a day** (`daypop.js`): tapping or choosing a day (Enter or
-   Space) opens a small popup beside it, under the day or above it when there
-   is no room below, always inside the screen. It closes on Escape, a tap
-   outside, or tapping the day again; the focus goes back to the day. Up and
-   Down move between its buttons. Top to bottom:
-   - the day in plain words and its date as the setting has it ("Tuesday
+4. **The panel of a day** (`daypop.js`, `#day-pop`): tapping or choosing a day (Enter or
+   Space) opens it. Below 700 px it is a sheet along the bottom of the screen
+   (at most 85% of its height, scrolling inside) over a dimmed page
+   (`.pop-scrim`); from 700 px a 360 px panel beside the day, under it or
+   above it when there is no room below, always inside the screen. It slides
+   in once when it opens, not on each redraw. It closes on Escape, a tap
+   outside (on a phone, the dimmed page), its Close button, or tapping the
+   day again; the focus goes back to the day. Up and Down move between its
+   buttons. Top to bottom:
+   - a heading: the day in plain words and its date as the setting has it ("Tuesday
      14 Kislev", "Yesterday Nov 23 · 13 Kislev"; `dateText()` and `dayWord()`
      in `dates.js`; a night is "Monday night", its Hebrew date "eve of ...");
-   - one short line of what is expected that day (the titles of the events
-     that are worked out, not recorded);
-   - what is recorded on that day, one row each ("Stain, by day") with Edit
-     and Delete. Delete asks once in the popup. Edit changes the date and day
+     under it the other calendar's date (the civil date when the setting is
+     Hebrew, the Hebrew date when it is civil); then a tag "Niddah day" and a
+     tag for Shabbos or Yom Tov where they apply;
+   - "On this day" ("Expected" for a future day), `#pop-expected`: the events
+     that are worked out, not recorded, one row each with its mark, its title,
+     its label (`stateTag()`) and the first line of the server's description;
+   - "Recorded": what is recorded on that day, one row each ("Stain, by day") with Edit
+     and Delete. Delete asks once in the panel. Edit changes the date and day
      or night in place: the entry is recorded again with
      `POST /api/entries` (its note kept) and the old one removed with
      `DELETE /api/entries/:id`;
-   - for today or an earlier day, what can be added, the likeliest first:
-     "Hefsek taharah done" on a day it can be done (a niddah period with no
-     hefsek taharah recorded, from the last day of the customs' wait), then
-     "A period began" (today: now; an earlier day: "By day" / "At night"),
-     then "More" (the full form, `#record`, preset to that date). A future day
-     has nothing to add. One tap records; the popup closes and the server's
-     sentence with Undo is shown under the month (`notice('day')`).
+   - "Record", for today or an earlier day: tiles, two to a row, each with an
+     icon, the likeliest first: "Hefsek taharah done" on a day it can be done
+     (a niddah period with no hefsek taharah recorded, from the last day of
+     the customs' wait; the one filled tile), then "A period began" (today:
+     now; an earlier day: "When did the period begin?" with "By day" /
+     "At night" and Back), then "Immersion done" on a mikvah night not yet
+     recorded, then "Other entry" (`#pop-more`: the full form, `#record`,
+     preset to that date). A future day has nothing to add. One tap records;
+     the panel closes and the server's sentence with Undo is shown under the
+     month (`notice('day')`).
 5. **Everything else is behind Menu**: a sheet on a phone, a list under the
    button on a wide screen (`openMenu()` in `main.js`, a native `<dialog>`, so
    it keeps the focus and closes on Escape). One or two words each: Calendar,

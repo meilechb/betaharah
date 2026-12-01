@@ -1,29 +1,41 @@
 /*
- * The small popup of a day on the home calendar, beside the day it belongs to.
+ * The panel of a day on the home calendar: beside the day it belongs to on a
+ * wide screen, a sheet along the bottom of the screen on a phone.
  *
- *   - one short line at the top: what is expected that day (worked out, not recorded);
+ *   - the day in words and its date, the other calendar's date under it, and
+ *     a tag for a niddah day and for Shabbos or Yom Tov;
+ *   - what is worked out for that day (not recorded), one row each with its
+ *     mark, its label and the first line of the server's description;
  *   - what is recorded on that day, one row each, with Edit and Delete
  *     (Delete asks once, in the popup; Edit changes the date and day or night
  *     in place: the entry is recorded again and the old one removed);
  *   - for today or an earlier day, what can be added, the likeliest first:
  *     the hefsek taharah on a day it can be done, then "A period began" (by day
- *     or at night, asked only for a day before today), then "More" (the full form).
+ *     or at night, asked only for a day before today), then the immersion on its
+ *     mikvah night, then "Other entry" (the full form).
  *     A future day has nothing to add.
  * One tap records; the popup closes and the server's sentence (with Undo) is
  * shown under the month. Up and Down move between the popup's buttons.
  */
-import { api, button, h } from '../lib.js';
+import { api, button, h, icon, tag } from '../lib.js';
 import { S, adopt, render, t } from '../store.js';
-import { entryMark, isDone, isNight, plainTitle, wasRecorded } from './marks.js';
-import { addDays, attempt, today } from './shared.js';
+import { describe, entryMark, isDone, isNight, mark, plainTitle, stateTag, wasRecorded } from './marks.js';
+import { addDays, attempt, fmtDate, today } from './shared.js';
 import { openRecord, recordNow } from './record.js';
-import { dateText, dayWord, spokenDate } from './dates.js';
+import { dateText, datesMode, dayWord, hebrewText, spokenDate } from './dates.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const timed = kind => kind === 'flow' || kind === 'stain' || kind === 'broken';
 
 /** What the popup is doing: asking day or night for a period ('ask'), editing or deleting an entry. */
 let ui = { date: null, ask: false, edit: null, del: null, error: '' };
+/** Whether the panel was just opened (it slides in once, not on every redraw). */
+let opening = false;
+
+/** The panel was closed: the next one opened slides in, with nothing asked or edited. */
+export function popClosed() {
+  ui = fresh(null);
+}
 const fresh = date => ({ date, ask: false, edit: null, del: null, error: '' });
 
 // ---------- the entries recorded on a date ----------
@@ -118,7 +130,25 @@ function saveEdit(e, btn) {
 function expectedLine(events) {
   const shown = events.filter(e => !wasRecorded(e));
   if (shown.length === 0) return null;
-  return h('p', { class: 'pop-expected', id: 'pop-expected' }, shown.map(plainTitle).join(' · '));
+  return h(
+    'ul',
+    { class: 'pop-expected', id: 'pop-expected' },
+    shown.map(e => {
+      const desc = describe(e, { noAssumption: true, brief: true }).split('\n').filter(Boolean)[0] || '';
+      const state = stateTag(e);
+      return h(
+        'li',
+        { class: 'pop-ev pop-ev-' + e.kind },
+        mark(e),
+        h('span', { class: 'pop-ev-text' }, h('span', { class: 'pop-ev-title' }, plainTitle(e), state ? ' ' : null, state), desc ? h('span', { class: 'pop-ev-desc' }, desc) : null),
+      );
+    }),
+  );
+}
+
+/** A section of the panel: a small heading, then its content. */
+function section(title, id, ...children) {
+  return h('section', { class: 'pop-sec', 'aria-labelledby': id + '-h' }, h('h3', { class: 'pop-sec-title', id: id + '-h' }, title), ...children);
 }
 
 function entryRow(e, close) {
@@ -185,7 +215,6 @@ function entryRow(e, close) {
       button({
         label: 'Edit',
         size: 'sm',
-        variant: 'link',
         attrs: { id: 'pop-edit-' + e.id, 'aria-label': 'Edit ' + label.toLowerCase() },
         onclick: () => {
           const p = entryPart(e);
@@ -199,7 +228,7 @@ function entryRow(e, close) {
       button({
         label: 'Delete',
         size: 'sm',
-        variant: 'link',
+        className: 'pop-del',
         attrs: { id: 'pop-delete-' + e.id, 'aria-label': 'Delete ' + label.toLowerCase() },
         onclick: () => {
           ui.del = e.id;
@@ -227,7 +256,8 @@ function addItems(date, events, entries, niddah, close) {
     items.push(
       button({
         label: cap(t('{hefsek} done')),
-        className: 'pop-item',
+        icon: 'check',
+        className: 'pop-item pop-tile tile-hefsek',
         attrs: { id: 'pop-add-hefsek' },
         onclick: ev => recordNow({ kind: 'hefsek', date }, ev.currentTarget, 'day', () => close(true, true)),
       }),
@@ -240,22 +270,41 @@ function addItems(date, events, entries, niddah, close) {
       items.push(
         h(
           'div',
-          { class: 'pop-ask', role: 'group', 'aria-label': 'A period began' },
-          flowParts.map(p =>
-            button({
-              label: p === 'day' ? 'By day' : 'At night',
-              className: 'pop-item',
-              attrs: { id: 'pop-add-flow-' + p },
-              onclick: ev => recordNow({ kind: 'flow', date, part: p }, ev.currentTarget, 'day', () => close(true, true)),
-            }),
+          { class: 'pop-ask', role: 'group', 'aria-labelledby': 'pop-ask-q' },
+          h('p', { class: 'pop-ask-q', id: 'pop-ask-q' }, 'When did the period begin?'),
+          h(
+            'div',
+            { class: 'pop-ask-row' },
+            flowParts.map(p =>
+              button({
+                label: p === 'day' ? 'By day' : 'At night',
+                icon: p === 'day' ? 'sun' : 'moon',
+                className: 'pop-item pop-tile',
+                attrs: { id: 'pop-add-flow-' + p },
+                onclick: ev => recordNow({ kind: 'flow', date, part: p }, ev.currentTarget, 'day', () => close(true, true)),
+              }),
+            ),
           ),
+          button({
+            label: 'Back',
+            variant: 'link',
+            size: 'sm',
+            className: 'pop-ask-back',
+            attrs: { id: 'pop-ask-back' },
+            onclick: () => {
+              ui.ask = false;
+              render();
+              document.getElementById('pop-add-flow')?.focus();
+            },
+          }),
         ),
       );
     } else {
       items.push(
         button({
           label: 'A period began',
-          className: 'pop-item',
+          icon: 'droplet',
+          className: 'pop-item pop-tile tile-flow',
           attrs: { id: 'pop-add-flow' },
           onclick: ev => {
             // Today: now. An earlier day: by day or at night.
@@ -271,7 +320,20 @@ function addItems(date, events, entries, niddah, close) {
       );
     }
   }
-  items.push(button({ label: 'More', variant: 'link', className: 'pop-item pop-more', attrs: { id: 'pop-more' }, onclick: () => openRecord({ mode: 'other', date }, 'day-' + date) }));
+  // the immersion, on its mikvah night (recording it is optional)
+  const mikvah = events.find(e => e.kind === 'mikvah' && !isDone(e));
+  if (mikvah && !ui.ask && !entries.some(e => e.kind === 'mikvah')) {
+    items.push(
+      button({
+        label: cap(t('{immersion} done')),
+        icon: 'moon',
+        className: 'pop-item pop-tile tile-mikvah',
+        attrs: { id: 'pop-add-mikvah' },
+        onclick: ev => recordNow({ kind: 'mikvah', date }, ev.currentTarget, 'day', () => close(true, true)),
+      }),
+    );
+  }
+  if (!ui.ask) items.push(button({ label: 'Other entry', icon: 'plus', className: 'pop-item pop-tile pop-more', attrs: { id: 'pop-more' }, onclick: () => openRecord({ mode: 'other', date }, 'day-' + date) }));
   return items;
 }
 
@@ -287,32 +349,69 @@ function onPopKey(e) {
   next.focus();
 }
 
-/** The popup of a date. ctx: { date, events, niddah, close(keepFocus) } */
+/** The other calendar's date, under the heading: the civil date when the setting is Hebrew, and the reverse. */
+function otherDate(date) {
+  const mode = datesMode();
+  if (mode === 'civil') return hebrewText(date);
+  if (mode === 'hebrew') return fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return fmtDate(date, { weekday: 'long' });
+}
+
+/** The popup of a date. ctx: { date, events, niddah, rest, close(keepFocus) } */
 export function dayPopup(ctx) {
-  const { date, events, niddah, close } = ctx;
-  if (ui.date !== date) ui = fresh(date);
+  const { date, events, niddah, rest, close } = ctx;
+  if (ui.date !== date) {
+    ui = fresh(date);
+    opening = true;
+  }
   const past = date <= today();
   const entries = entriesOn(date);
   const adds = past ? addItems(date, events, entries, niddah, close) : [];
   const expected = expectedLine(events);
+  const other = otherDate(date);
+  const tags = [niddah ? tag(cap(t('{niddah} day')), 'bad') : null, rest ? tag(t('{shabbat} or {yom_tov}')) : null].filter(Boolean);
   return h(
     'div',
-    { class: 'day-pop', id: 'day-pop', role: 'dialog', 'aria-label': spokenDate(date), tabindex: '-1', onkeydown: onPopKey },
-    h('p', { class: 'pop-date' }, h('strong', {}, dayWord(date, false)), ' ', h('span', { lang: S.terms === 'he' ? 'he' : null }, dateText(date, false))),
-    expected,
-    entries.length ? h('ul', { class: 'pop-entries', id: 'pop-entries' }, entries.map(e => entryRow(e, close))) : null,
-    ui.error ? h('p', { class: 'error pop-error', role: 'alert' }, ui.error) : null,
-    adds.length ? h('div', { class: 'pop-adds', id: 'pop-adds' }, adds) : null,
-    !expected && !entries.length && !adds.length ? h('p', { class: 'pop-expected muted' }, 'Nothing expected.') : null,
+    { class: 'day-pop' + (niddah ? ' is-niddah' : ''), id: 'day-pop', role: 'dialog', 'aria-label': spokenDate(date), tabindex: '-1', onkeydown: onPopKey },
+    h('div', { class: 'pop-grip', 'aria-hidden': 'true' }),
+    h(
+      'div',
+      { class: 'pop-head' },
+      h('p', { class: 'pop-date' }, h('strong', {}, dayWord(date, false)), ' ', h('span', { lang: S.terms === 'he' ? 'he' : null }, dateText(date, false))),
+      other ? h('p', { class: 'pop-other', lang: datesMode() === 'civil' && S.terms === 'he' ? 'he' : null }, other) : null,
+      tags.length ? h('p', { class: 'pop-tags' }, tags) : null,
+    ),
+    h(
+      'div',
+      { class: 'pop-body' },
+      expected ? section(past ? 'On this day' : 'Expected', 'pop-sec-expected', expected) : null,
+      entries.length ? section('Recorded', 'pop-sec-recorded', h('ul', { class: 'pop-entries', id: 'pop-entries' }, entries.map(e => entryRow(e, close)))) : null,
+      ui.error ? h('p', { class: 'error pop-error', role: 'alert' }, icon('alert', { size: 'sm' }), h('span', {}, ui.error)) : null,
+      adds.length ? section('Record', 'pop-sec-add', h('div', { class: 'pop-adds', id: 'pop-adds' }, adds)) : null,
+      !expected && !entries.length && !adds.length ? h('p', { class: 'pop-nothing muted' }, 'Nothing expected.') : null,
+    ),
+    button({ label: 'Close', icon: 'close', iconOnly: true, size: 'sm', variant: 'link', className: 'pop-close', attrs: { id: 'pop-close' }, onclick: () => close() }),
   );
 }
+
+/** Whether the popup is drawn as a sheet along the bottom of the screen (a phone). */
+const asSheet = () => window.matchMedia('(max-width: 699px)').matches;
 
 /** Puts the popup beside its day, inside the month and the screen: under the day, or above it when there is no room below. */
 export function placePopup(date) {
   const pop = document.getElementById('day-pop');
   const day = document.getElementById('day-' + date);
+  if (pop && asSheet()) {
+    pop.style.left = '';
+    pop.style.top = '';
+    pop.classList.add('placed', 'sheet');
+    if (opening) pop.classList.add('anim');
+    opening = false;
+    return;
+  }
   const box = pop ? pop.offsetParent : null;
   if (!pop || !day || !box) return;
+  pop.classList.remove('sheet');
   const b = box.getBoundingClientRect();
   const d = day.getBoundingClientRect();
   const w = pop.offsetWidth;
@@ -326,6 +425,8 @@ export function placePopup(date) {
   pop.style.left = Math.round(left) + 'px';
   pop.style.top = Math.round(top) + 'px';
   pop.classList.add('placed');
+  if (opening) pop.classList.add('anim');
+  opening = false;
   // keep it on screen when it opened near the bottom
   const r = pop.getBoundingClientRect();
   if (r.bottom > window.innerHeight) window.scrollBy(0, r.bottom - window.innerHeight + 8);

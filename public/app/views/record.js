@@ -3,7 +3,7 @@
  *   - one tap: the items of a day's popup on the calendar (recordNow);
  *   - the full form, for any kind, any date, a clock time, a note and the
  *     vesatot switch: its own page (#record, recordPage), opened from a day's
- *     popup ("More", openRecord); on the Log it is "Add a past entry" (recordCard).
+ *     panel ("Other entry", openRecord); on the Log it is "Add a past entry" (recordCard).
  * The server's confirmation is shown where the entry was recorded from, with
  * Undo; a refusal is shown beside the button or in the form (notice()).
  */

@@ -97,6 +97,11 @@ const problems = [];
   const tab = async (name, p) => {
     const q = p || page;
     const id = PAGE_IDS[name];
+    // an open day's sheet covers the page on a phone: it is closed first
+    if (await q.locator('#day-pop').count()) {
+      await q.keyboard.press('Escape');
+      await q.waitForSelector('#day-pop', { state: 'detached' });
+    }
     await q.click('#menu-button');
     await q.waitForSelector('dialog#menu[open]');
     await q.click('dialog#menu #menu-' + id);

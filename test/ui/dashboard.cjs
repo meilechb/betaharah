@@ -94,6 +94,11 @@ const H = { 'x-betaharah': '1' };
   };
   /** The popup inside the screen. */
   const popInside = async label => {
+    // measured once it has finished sliding in
+    await page.waitForFunction(() => {
+      const el = document.getElementById('day-pop');
+      return el && el.getAnimations().every(a => a.playState !== 'running');
+    });
     const r = await page.$eval('#day-pop', el => {
       const b = el.getBoundingClientRect();
       return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: window.innerWidth, h: window.innerHeight };
@@ -161,7 +166,7 @@ const H = { 'x-betaharah': '1' };
     if (await page.locator('.status-line button, .status-line a').count()) throw new Error('a button in the status line');
     for (const sel of ['.upcoming-card', '#up-steps', '#cal-legend', '.legend-groups', '#record-panel', '.record-form', '#text-card', '.demo-card', '#demo-text', '.onboarding', '.alert', '#day-pop', '.today-box'])
       if (await page.locator('#root ' + sel).count()) throw new Error(sel + ' is on the home screen');
-    const kids = await page.$$eval('main.page-today .home > *', els => els.map(e => e.className));
+    const kids = await page.$$eval('main.page-today .home > *', els => els.map(e => e.classList[0]));
     if (kids.join('|') !== 'status-line|cal-wrap') throw new Error('home holds: ' + kids.join(', '));
     if ((await page.textContent('#cal-hint')).trim() !== 'Choose a day') throw new Error('hint: ' + (await page.textContent('#cal-hint')));
     await page.waitForSelector('#cal-key:text-is("Key")');
@@ -252,10 +257,10 @@ const H = { 'x-betaharah': '1' };
     await page.keyboard.press('Escape');
     await page.waitForSelector('#day-pop', { state: 'detached' });
     if ((await page.evaluate(() => document.activeElement.id)) !== 'day-' + target.startDate) throw new Error('the focus did not go back to the day');
-    // tapping the day again closes it; so does a tap outside
+    // tapping the day again closes it (on a phone the tap lands on the dimmed page over it); so does a tap outside
     await page.click('#day-' + target.startDate);
     await page.waitForSelector('#day-pop.placed');
-    await page.click('#day-' + target.startDate);
+    await page.click('#day-' + target.startDate, { force: true });
     await page.waitForSelector('#day-pop', { state: 'detached' });
     await page.click('#day-' + target.startDate);
     await page.waitForSelector('#day-pop.placed');
@@ -746,7 +751,7 @@ const H = { 'x-betaharah': '1' };
         await openDay(yesterday);
         const day = await page.locator('#day-' + yesterday).boundingBox();
         const pop = await page.locator('#day-pop').boundingBox();
-        if (pop.width > 320) throw new Error('the popup is ' + pop.width + ' px wide');
+        if (pop.width > 380) throw new Error('the popup is ' + pop.width + ' px wide');
         if (Math.abs(pop.y - (day.y + day.height)) > 12 && Math.abs(pop.y + pop.height - day.y) > 12) throw new Error('the popup is not next to its day');
         await popInside();
         if ((await page.locator('table.month .cw:visible').count()) === 0) throw new Error('no words beside the marks at 1280 px');
