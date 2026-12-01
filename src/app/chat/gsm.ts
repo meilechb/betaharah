@@ -68,3 +68,31 @@ export function guard(text: string): string {
   }
   return t;
 }
+
+// ---------- Hebrew dates: the day of the month in Hebrew letters ----------
+
+/** Two UCS-2 segments (67 characters each once a text is split). */
+export const MAX_UCS2_CHARS = 134;
+
+const HEBREW_MONTH_NAMES = 'Tishrei|Cheshvan|Kislev|Teves|Shvat|Adar II|Adar I|Adar|Nisan|Iyar|Sivan|Tammuz|Av|Elul';
+const HEBREW_DATE = new RegExp(`\\b([1-9]|[12][0-9]|30) (${HEBREW_MONTH_NAMES})\\b`, 'g');
+const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+const TENS = ['', 'י', 'כ', 'ל'];
+
+/** 18 -> "י״ח", 15 -> "ט״ו", 5 -> "ה׳". Days of a Hebrew month only (1 to 30). */
+export function hebrewDayNumber(n: number): string {
+  let letters = TENS[Math.floor(n / 10)]! + ONES[n % 10]!;
+  if (n === 15) letters = 'טו';
+  if (n === 16) letters = 'טז';
+  return letters.length === 1 ? `${letters}׳` : `${letters.slice(0, -1)}״${letters.slice(-1)}`;
+}
+
+/** "18 Cheshvan" -> "י״ח Cheshvan" throughout a text. */
+export function hebrewDays(text: string): string {
+  return text.replace(HEBREW_DATE, (_, d: string, month: string) => `${hebrewDayNumber(Number(d))} ${month}`);
+}
+
+/** Whether a text is GSM-7 apart from the Hebrew letters of hebrewDays(). */
+export function isGsmOrHebrewDays(text: string): boolean {
+  return isGsmBasic(text.replace(/[א-ת׳״]/g, ''));
+}
