@@ -655,8 +655,9 @@ export function createApp(deps: Deps = realDeps): Hono<Ctx> {
    * The test account only: a text "sent" from this session's phone, handled
    * exactly as a real received text is (STOP, START, HELP, and every text
    * the conversation engine reads: see docs/TEXTING.md). Nothing is sent:
-   * `replies` are the texts that would have gone back (at most two, each
-   * with its RCS buttons), and `reply` is the first of them or null. Both
+   * `replies` are the texts that would have gone back (at most two, or three
+   * for the first-time walkthrough, each with its RCS buttons), and `reply`
+   * is the first of them or null. Both
    * directions are recorded as simulated.
    */
   app.post('/api/demo/text', async c => {

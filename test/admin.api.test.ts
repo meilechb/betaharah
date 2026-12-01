@@ -632,7 +632,9 @@ describe('invitation words and the text simulator', () => {
     const joined = await say('JOIN');
     expect(joined.outcome).toBe('created');
     expect(typeof joined.householdId).toBe('string');
-    expect((await say('08701')).replies.map((r: any) => r.text)[0]).toContain('Lakewood, NJ 08701');
+    const placed = await say('08701');
+    expect(placed.replies).toHaveLength(3);
+    expect(placed.replies[0].text).toContain('Lakewood (08701)');
     expect((await say('period Nov 19 day')).replies[0].text).toMatch(/^Got it/);
     const menu = await say('MENU');
     expect(menu.replies[0].text).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');

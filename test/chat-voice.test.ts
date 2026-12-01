@@ -8,11 +8,15 @@ import { newHousehold } from '../src/app/model';
 import { at, household, ME, NOW, phone, Phone, texts } from './chat-fixtures';
 import { inboundKind } from '../src/app/service';
 
-const GUIDE =
-  'Log: "period", "started last night", "got my period Tuesday", "hefsek today", "went to the mikvah". "status" or "when\'s my mikvah?". "undo" if needed. Reminders: hefsek, bedikos, booking, mikvah night, onah. "done" or "reminders". Customs start stricter. betaharah.com or text "web". "?" anytime.';
+const READY = 'Got it, Lakewood (08701). You\'re all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.';
+const SKIPPED = 'You\'re all set and reminders are on (text your zip code anytime for exact sunset times). Text "reminders off" anytime, or STOP to unsubscribe.';
+const HOW =
+  'Here\'s how to use it - just text me in plain English:\n- Period: "period", "started last night", or "got my period Tuesday"\n- Hefsek: "hefsek today"\n- Mikvah: "went to the mikvah"\n- Dates: "status" or "when\'s my mikvah?"\n- Undo a mistake: "undo"';
+const MORE =
+  'I\'ll text you discreet reminders for hefsek, bedikos, booking the mikvah, mikvah night, and onah. Reply "done" or text "reminders" to change them.\n\nWe start with the stricter customs. You can customize them or see your full calendar at betaharah.com (or text "web" for a sign-in link). Text "help" anytime.';
 
 describe('onboarding', () => {
-  it('joins on the filed disclosure, then teaches her in two texts', () => {
+  it('joins on the filed disclosure, then teaches her in three texts', () => {
     expect(greet({ text: 'hello?', signup: 'open', inviteValid: null }).out.map(m => m.text).join(' | ')).toBe(
       'Betaharah: a mikvah calendar by text. Msg frequency varies. Msg&data rates may apply. Reply STOP to stop, HELP for help. Terms: betaharah.com/terms\nReply: JOIN',
     );
@@ -32,7 +36,7 @@ describe('onboarding', () => {
     p.chat = started.chat;
     expect(p.say('asdf')).toBe('I still need a zip code for sunset times, like 08701. Or text skip.');
     expect(p.chat?.expect).toBe('zip');
-    expect(texts(p.send('08701'))).toBe(`Lakewood, NJ 08701. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe. | ${GUIDE}`);
+    expect(p.send('08701').out.map(m => m.text)).toEqual([READY, HOW, MORE]);
     expect(p.say('skip')).not.toMatch(/zip code/);
   });
 
@@ -41,11 +45,9 @@ describe('onboarding', () => {
     data.phones.push({ ...phone(ME), verifiedAt: NOW, consentAt: NOW });
     const p = new Phone(data, NOW);
     p.chat = begin({ data, from: ME, now: NOW }, 'setup').chat;
-    const skipped = texts(p.send('skip'));
-    expect(skipped.startsWith('No zip saved yet.')).toBe(true);
-    expect(skipped.endsWith(GUIDE)).toBe(true);
+    expect(p.send('skip').out.map(m => m.text)).toEqual([SKIPPED, HOW, MORE]);
     p.say('setup');
-    expect(texts(p.send('keep'))).not.toContain('Log: "period"');
+    expect(p.send('08701').out.map(m => m.text)).toEqual([READY]);
   });
 });
 
@@ -67,7 +69,7 @@ describe('plain English, typos, and a question that waits', () => {
   it('reads typos and everyday words, and never says the old robotic lines', () => {
     const p = fresh();
     expect(p.say('peroid today')).toMatch(/^Got it\. Hefsek from /);
-    expect(p.say('hefsk today')).toMatch(/^Got it\. Clean days start /);
+    expect(p.say('hefsk today')).toMatch(/^Got it\. That's a bit early, so clean days start /);
     expect(p.say("when's my mikvah")).toMatch(/Mikvah /);
     expect(p.say('staus')).toMatch(/Mikvah |Day |Clean days |Hefsek /);
     expect(p.say('went to the mikvah')).toMatch(/^Mazel tov, you're tehorah|^Not yet|^Nothing is open|^A hefsek comes first/);
@@ -129,11 +131,11 @@ describe('a Tuesday evening, message by message', () => {
     const p = new Phone(data, now);
     p.chat = started.chat;
     expect(texts(started)).toBe("Welcome to Betaharah. What's your zip code? It's just for sunset times. A Canadian postal code is fine too, or text skip.");
-    expect(texts(p.send('08701'))).toBe(
-      'Lakewood, NJ 08701. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe. | ' + GUIDE,
-    );
+    expect(p.send('08701').out.map(m => m.text)).toEqual([READY, HOW, MORE]);
     expect(texts(p.send('started last night'))).toBe('Got it. Hefsek from Shabbos.');
     expect(texts(p.send('status'))).toBe('Hefsek from Shabbos, before sunset at 4:32 PM.');
+    expect(texts(p.send('hefsek today'))).toBe("Got it. That's a bit early, so clean days start Sun and mikvah is Sat night, Dec 5 after 5:16 PM.");
+    expect(texts(p.send('undo'))).toBe('Done, I took that off.');
     expect(texts(p.send('thanks'))).toBe('Anytime.');
     expect(texts(p.send('asdf'))).toBe('Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".');
     expect(texts(p.send('undo'))).toBe('Done, I took that off.');

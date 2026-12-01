@@ -165,7 +165,7 @@ describe('the reminders', () => {
       const r = texts(dates, localAt(2026, 11, 26, 18));
       expect(r.find(x => x.kind === 'bedikah_morning')!.text).toMatch(/^Day 1\. Bedikah this morning/);
       expect(r.find(x => x.kind === 'mikvah')!.text).toMatch(/^Mikvah tonight, after 5:1\d PM\.$/);
-      expect(r.find(x => x.kind === 'mikvah_book')!.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
+      expect(r.find(x => x.kind === 'mikvah_book')!.text).toMatch(/^Mikvah Thu night - don't forget to book\.$/);
     }
   });
 
@@ -181,7 +181,7 @@ describe('the reminders', () => {
     // each text is GSM-7 and one segment in every setting
     for (const dates of DATE_STYLES) {
       for (const r of buildReminders(fourNights, late, { ...CTX, dates })) {
-        expect(r.text).toMatch(/^[A-Za-z0-9 .,:;()\-/]+$/);
+        expect(r.text).toMatch(/^[A-Za-z0-9 .,:;()\-/'']+$/);
         expect(r.text.length).toBeLessThanOrEqual(160);
       }
     }

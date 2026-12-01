@@ -77,11 +77,11 @@ describe('the setup conversation', () => {
     const p = started();
     expect(p.say('99999')).toBe('No place was found for 99999. Places outside the US and Canada are set on the website.');
     expect(p.options()).toEqual(['SKIP', 'WEB LINK', 'MENU']);
-    expect(p.say('h3w 1a1')).toMatch(/^Cote-Saint-Luc, QC H3W\. Reminders are on\./);
+    expect(p.say('h3w 1a1')).toMatch(/^Got it, Cote-Saint-Luc \(H3W\)\. You're all set/);
   });
   it('SKIP leaves the location for later and explains how to text', () => {
     const p = started();
-    expect(p.say('skip')).toMatch(/^No zip saved yet\./);
+    expect(p.say('skip')).toMatch(/^You're all set and reminders are on \(text your zip code/);
     expect(p.data.app.place).toBeNull();
     expect(p.data.phones[0]!.consentAt).toBe(NOW);
   });
@@ -89,12 +89,12 @@ describe('the setup conversation', () => {
     const p = started();
     expect(p.say('hello')).toMatch(/^I still need a zip code/);
     expect(p.chat?.expect).toBe('zip');
-    expect(p.say('08701')).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
+    expect(p.say('08701')).toMatch(/^Got it, Lakewood \(08701\)\. You're all set/);
   });
   it('RCS: a shared location answers the ZIP question', () => {
     const p = started();
     const l = PLACES['60645']!;
-    expect(p.send('', { location: { latitude: l.latitude, longitude: l.longitude } }).out[0]!.body).toMatch(/^Chicago, IL 60645\. Reminders are on\./);
+    expect(p.send('', { location: { latitude: l.latitude, longitude: l.longitude } }).out[0]!.body).toMatch(/^Got it, Chicago \(60645\)\. You're all set/);
   });
   it('does not ask the customs or when the last period began', () => {
     const p = started();
@@ -109,7 +109,7 @@ describe('the setup conversation', () => {
     p.send('08701');
     expect(p.say('setup')).toBe('The location is Lakewood, NJ 08701. Text a new zip to change it, or skip to keep it.');
     expect(p.options()).toEqual(['KEEP', 'SKIP']);
-    expect(p.say('keep')).toBe('Lakewood, NJ 08701. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.');
+    expect(p.say('keep')).toBe('Got it, Lakewood (08701). You\'re all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.');
   });
 });
 

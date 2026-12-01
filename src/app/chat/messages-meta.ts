@@ -143,6 +143,7 @@ const BY_CATEGORY: Record<CategoryId, Record<string, Entry>> = {
     'setup.ready': ['Zip saved, reminders on', 'The zip code was saved during setup.'],
     'setup.ready_skip': ['Zip skipped', 'Setup skipped the zip code.', { variantOf: 'setup.ready', variant: 'Skipped' }],
     'setup.guide': ['How texting works', 'Right after the zip code, for a new phone.'],
+    'setup.guide_more': ['Reminders and the site', 'Right after the how-to, for a new phone.'],
     'setup.customs': ['Setup step 2: customs', 'Setup, after the location.'],
     'setup.recent': ['Setup step 3: last period', 'Setup, after the customs.'],
     'setup.recent_hefsek': ['Setup: hefsek done?', 'Setup, after the last period was given.'],

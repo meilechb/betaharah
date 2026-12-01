@@ -30,8 +30,10 @@ describe('from the first text to a finished setup', () => {
 
     expect(p.say('hello')).toMatch(/^I still need a zip code/);
     const ready = lines(p.send('08701'));
-    expect(ready[0]).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
-    expect(ready[1]).toMatch(/^Log: "period"/);
+    expect(ready).toHaveLength(3);
+    expect(ready[0]).toMatch(/^Got it, Lakewood \(08701\)\. You're all set/);
+    expect(ready[1]).toMatch(/^Here's how to use it/);
+    expect(ready[2]).toMatch(/^I'll text you discreet reminders/);
     expect(p.data.entries).toHaveLength(0);
     expect(p.data.halachicConfirmedAt).toBeNull();
 
@@ -41,7 +43,7 @@ describe('from the first text to a finished setup', () => {
     expect(p.say('period')).toBe('When did it start? Tonight, last night, or another day?');
     expect(p.say('last night')).toMatch(/^Got it\. Hefsek from /);
     expect(p.say('status')).toMatch(/^Hefsek from /);
-    expect(p.say('hefsk today')).toMatch(/^Got it\. Clean days start /);
+    expect(p.say('hefsk today')).toMatch(/^Got it\. That's a bit early, so clean days start /);
     expect(p.say("when's my mikvah?")).toMatch(/^Mikvah |^Day |^Clean days /);
     expect(p.say('asdf')).toMatch(/^Not sure I caught that/);
     expect(p.data.entries.length).toBeGreaterThan(0);

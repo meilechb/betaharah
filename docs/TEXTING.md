@@ -32,7 +32,8 @@ text them any time.
   `SETTINGS` (reminders, location, customs, calendar, terms, dates) and `ACCOUNT`
   (phones, the sign-in link, setup, deleting the account).
 - Each text fits one SMS segment (160 GSM-7 characters) where it can, and
-  never more than two (306). At most two texts go back for one received.
+  never more than two (306). At most two texts go back for one received,
+  except the first-time walkthrough, which is three.
 - Dates are written as the household chooses (DATES, or Settings on the
   website): Hebrew (the default), civil, or both, always in English
   letters, from the same helpers as the website (`src/engine/dates.ts`).
@@ -149,8 +150,16 @@ asks when her last period began.
 
 ```
 > 08701
-< Lakewood, NJ 08701. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.
-< Log: "period", "started last night", "got my period Tuesday", "hefsek today", "went to the mikvah". "status" or "when's my mikvah?". "undo" if needed. Reminders: hefsek, bedikos, booking, mikvah night, onah. "done" or "reminders". Customs start stricter. betaharah.com or text "web". "?" anytime.
+< Got it, Lakewood (08701). You're all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.
+< Here's how to use it - just text me in plain English:
+  - Period: "period", "started last night", or "got my period Tuesday"
+  - Hefsek: "hefsek today"
+  - Mikvah: "went to the mikvah"
+  - Dates: "status" or "when's my mikvah?"
+  - Undo a mistake: "undo"
+< I'll text you discreet reminders for hefsek, bedikos, booking the mikvah, mikvah night, and onah. Reply "done" or text "reminders" to change them.
+
+  We start with the stricter customs. You can customize them or see your full calendar at betaharah.com (or text "web" for a sign-in link). Text "help" anytime.
 ```
 
 `skip` leaves the zip for later and still sends the walkthrough. `setup`

@@ -1583,7 +1583,7 @@ describe('reminders', () => {
     world.clock.now = at(11, 27, 9, 1);
     await run();
     await run();
-    expect(reminders(WIFE).filter(t => t.includes('Do not forget to book'))).toEqual([expect.stringMatching(/^Mikvah Thu night\. Do not forget to book\.$/)]);
+    expect(reminders(WIFE).filter(t => t.includes("don't forget to book"))).toEqual([expect.stringMatching(/^Mikvah Thu night - don't forget to book\.$/)]);
     // the mikvah night and the morning after: no question, no prompt
     world.clock.now = at(12, 3, 16);
     await run();

@@ -2,7 +2,8 @@
  * Thousands of random and adversarial texts against random states (random
  * options of any message of the registry, with any context). Each must
  * never throw, never produce a text that is not GSM-7 or is longer than two
- * segments, never produce more than two texts or more than six options, and
+ * segments, never produce more than three texts (the first-time walkthrough)
+ * or more than six options, and
  * never change the entries unless the text names something to record, UNDO,
  * or answers a question that records or erases.
  */
@@ -142,7 +143,7 @@ describe('random and adversarial texts against random states', () => {
       } catch (e) {
         throw new Error(`threw on ${label}: ${String(e)}`);
       }
-      expect(out.out.length, label).toBeLessThanOrEqual(2);
+      expect(out.out.length, label).toBeLessThanOrEqual(3);
       for (const m of out.out) {
         expect(isGsmBasic(m.text), `${label} -> ${m.text}`).toBe(true);
         expect(m.text.length, `${label} -> ${m.text}`).toBeLessThanOrEqual(MAX_TEXT_CHARS);

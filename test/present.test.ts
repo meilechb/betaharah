@@ -144,7 +144,7 @@ describe('reminders', () => {
     const book = r.filter(x => x.kind === 'mikvah_book');
     expect(book).toHaveLength(1);
     expect(book[0]!.key).toBe(`mikvah_book:f:${SUN + 4}`);
-    expect(book[0]!.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
+    expect(book[0]!.text).toMatch(/^Mikvah Thu night - don't forget to book\.$/);
     expect(localDateTime(book[0]!.at, TZ)).toMatchObject({ m: 11, d: 27, hh: 9, mi: 0 });
     // nothing asks whether she immersed
     for (const x of r) expect(x.text).not.toMatch(/Reply 4|immersed|recorded/);
@@ -159,10 +159,10 @@ describe('reminders', () => {
     expect(plain).toHaveLength(1);
     expect(localDateTime(plain[0]!.at, TZ)).toMatchObject({ m: 11, d: 29, hh: 10, mi: 30 });
     const discreet = buildReminders(tl, { ...opts, style: 'discreet' }, late).find(x => x.kind === 'mikvah_book')!;
-    expect(discreet.text).toMatch(/^Mikvah Thu night\. Do not forget to book\.$/);
+    expect(discreet.text).toMatch(/^Mikvah Thu night - don't forget to book\.$/);
     expect(discreet.key).toBe(plain[0]!.key);
     for (const text of [plain[0]!.text, discreet.text]) {
-      expect(text).toMatch(/^[A-Za-z0-9 .,:]+$/);
+      expect(text).toMatch(/^[A-Za-z0-9 .,:'-]+$/);
       expect(text.length).toBeLessThan(70);
     }
   });

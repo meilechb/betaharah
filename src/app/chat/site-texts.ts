@@ -152,8 +152,9 @@ export interface RenderedText {
  * The texts for a reply made of one or more messages: their bodies joined,
  * with the options of the last. Normally one text; two when the bodies with
  * the options line do not fit two segments, each then ending with the same
- * options. GSM-7 and at most two segments each (the guard is a last resort
- * the tests keep unused).
+ * options. A message marked alone is its own text, and a reply may then be
+ * three (the first-time walkthrough). GSM-7 and at most two segments each
+ * (the guard is a last resort the tests keep unused).
  */
 export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedText[] {
   if (pieces.length === 0) return [];
@@ -164,14 +165,19 @@ export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedTex
   const line = lastDef.filed || lastDef.noLine ? '' : optionsLine(texts, labels);
   const room = MAX_TEXT_CHARS - (line ? line.length + 1 : 0);
   const groups: string[] = [];
+  let closed = false;
+  let separate = false;
   for (const p of pieces) {
     const body = renderBody(texts, p.key, p.vars).trim();
     if (body === '') continue;
+    const alone = messageDef(p.key).alone === true;
     const prev = groups[groups.length - 1];
-    if (prev !== undefined && prev.length + 1 + body.length <= room) groups[groups.length - 1] = `${prev} ${body}`;
+    if (!alone && !closed && prev !== undefined && prev.length + 1 + body.length <= room) groups[groups.length - 1] = `${prev} ${body}`;
     else groups.push(body);
+    closed = alone;
+    if (alone) separate = true;
   }
-  while (groups.length > 2) {
+  while (groups.length > (separate ? 3 : 2)) {
     const tail = groups.pop() as string;
     groups[groups.length - 1] = `${groups[groups.length - 1]} ${tail}`;
   }

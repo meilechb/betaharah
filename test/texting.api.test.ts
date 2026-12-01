@@ -221,8 +221,8 @@ async function webAccount(number: string, client = new Client()): Promise<Client
 async function textAccount(number: string): Promise<void> {
   expect(await sms(number, 'JOIN')).toEqual([SETUP_START]);
   const placed = await sms(number, '08701');
-  expect(placed[0]).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
-  expect(placed.length).toBeGreaterThanOrEqual(1);
+  expect(placed[0]).toMatch(/^Got it, Lakewood \(08701\)\. You're all set/);
+  expect(placed).toHaveLength(3);
 }
 
 // ---------------------------------------------------------------------------
@@ -248,8 +248,11 @@ describe('the whole life of an account, by text message alone', () => {
     // The zip code, then the walkthrough. No customs questions and no "when did it begin".
     expect(await sms(WIFE, '99999')).toEqual([tx({ key: 'location.unknown', vars: { code: '99999' }, offer: ['skip_place', 'web', 'menu'] })]);
     const placed = await sms(WIFE, '08701');
-    expect(placed[0]).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
-    expect(placed[1]).toMatch(/^Log: "period"/);
+    expect(placed.map(t => t.split('\n')[0])).toEqual([
+      "Got it, Lakewood (08701). You're all set and reminders are on. Text \"reminders off\" anytime, or STOP to unsubscribe.",
+      "Here's how to use it - just text me in plain English:",
+      "I'll text you discreet reminders for hefsek, bedikos, booking the mikvah, mikvah night, and onah. Reply \"done\" or text \"reminders\" to change them.",
+    ]);
     h = (await householdOf(WIFE))!;
     expect(h.data.app.place).toMatchObject({ name: 'Lakewood, NJ 08701', timeZone: TZ });
     expect(h.data.halachicConfirmedAt).toBeNull();
@@ -372,7 +375,10 @@ describe('the same conversation over RCS', () => {
     // A shared location answers the ZIP question with the nearest ZIP code.
     const near = nearestPostal(40.0821, -74.2097)!;
     const located = await rcs(WIFE, { location: { latitude: 40.0821, longitude: -74.2097 } });
-    expect(located[0]!.text).toMatch(new RegExp(`^${near.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\. Reminders are on`));
+    expect(located).toHaveLength(3);
+    expect(located[0]!.text).toMatch(/^Got it, Lakewood \(08701\)\. You're all set/);
+    expect(located[1]!.text).toMatch(/^Here's how to use it/);
+    expect(located[2]!.text).toMatch(/^I'll text you discreet reminders/);
     expect((await householdOf(WIFE))!.data.app.place).toMatchObject({ name: near.name, latitude: near.latitude });
 
     // the options are answered by buttons and by words alike
@@ -764,7 +770,7 @@ describe('what can be read in the database', () => {
     await createInvitationWord(env, { word, now: START });
     await sms(HUSBAND, 'hello'); // a stranger: counters only
     expect(await sms(WIFE, `JOIN ${word}`)).toEqual([SETUP_START]);
-    expect(await sms(WIFE, '08701')).toHaveLength(2); // the place, then how texting works
+    expect(await sms(WIFE, '08701')).toHaveLength(3); // the place, then the two walkthrough texts
     expect((await sms(WIFE, 'CUSTOMS ALL'))[0]).toMatch(/^Custom 1 of 12/); // a pending custom question
     const code = codeIn((await sms(WIFE, 'ADD'))[0]!);
     const web = (await sms(WIFE, 'WEB'))[0]!;
@@ -824,7 +830,11 @@ describe('the operator\'s simulator', () => {
     const h = (await householdOf(FICTIONAL))!;
     expect(h.id).toBe(joined.householdId);
     expect(h.data.demo).toBe(true);
-    expect((await say('08701')).replies[0]!.text).toMatch(/^Lakewood, NJ 08701\. Reminders are on\./);
+    expect((await say('08701')).replies.map(r => r.text.split('\n')[0])).toEqual([
+      "Got it, Lakewood (08701). You're all set and reminders are on. Text \"reminders off\" anytime, or STOP to unsubscribe.",
+      "Here's how to use it - just text me in plain English:",
+      "I'll text you discreet reminders for hefsek, bedikos, booking the mikvah, mikvah night, and onah. Reply \"done\" or text \"reminders\" to change them.",
+    ]);
     expect((await say('period Nov 19 day')).replies[0]!.text).toMatch(/^Got it\. Hefsek from today\./);
     expect((await say('REMINDERS ON')).replies[0]!.text).toBe(tx('reminders.already_on'));
     // a second made-up phone joins with a code

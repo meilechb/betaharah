@@ -30,7 +30,8 @@
  *
  * Rules the code keeps (and the tests check): nothing is guessed (a text
  * not understood changes nothing); every change is confirmed; GSM-7 only,
- * at most two segments per text and two texts per message; erasing an
+ * at most two segments per text and two texts per message (three for the
+ * first-time walkthrough); erasing an
  * entry, removing a phone, leaving, deleting the account, replacing or
  * removing the calendar link and pausing vesatot each need YES; nothing is
  * sent to a number that has not texted in.
@@ -411,10 +412,19 @@ function saveDated(r: Reply, kind: RecordKind, o: DatedOutcome, ctx: ChatContext
  * night"), when-words ("yesterday night", "9pm"), or nothing (then the
  * question "when?" with its options).
  */
-/** The hefsek confirmation says "clean days start" in one sentence. The website keeps its own wording. */
+/**
+ * The hefsek confirmation, in one sentence. An early hefsek says so once,
+ * instead of adding a second sentence that repeats the day. The website
+ * keeps its own wording.
+ */
 function smsRecordVars(kind: RecordKind, parts: { entry: string; details: string }): Vars {
   if (kind !== 'hefsek') return parts;
-  return { ...parts, details: parts.details.replace('Clean days from ', 'Clean days start ').replace('. Mikvah ', ', mikvah ') };
+  let details = parts.details.replace('Clean days from ', 'Clean days start ').replace('. Mikvah ', ', mikvah ');
+  const early = ' It was before the wait ended.';
+  if (details.endsWith(early)) {
+    details = details.slice(0, -early.length).replace('Clean days start ', "That's a bit early, so clean days start ").replace(', mikvah ', ' and mikvah is ');
+  }
+  return { ...parts, details };
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -681,12 +691,23 @@ function startSetup(r: Reply, first: boolean): void {
   r.ask({ setup: true, ...(first ? { walk: true } : {}) }, 'zip');
 }
 
+/** "Lakewood, NJ 08701" as "Lakewood (08701)", for the first confirmation. */
+function sunsetPlace(name: string): string {
+  const clean = foldToGsm(name);
+  const city = clean.split(',')[0]?.trim() || clean;
+  const postal = /\b(\d{5}|[A-Z]\d[A-Z])\b/.exec(clean);
+  return postal ? `${city} (${postal[1]})` : city;
+}
+
 /** After a zip is saved or skipped: where sunset times come from, and, the first time, how to use texting. */
 function guide(r: Reply, walk: boolean): void {
   const place = r.input.data.app.place;
-  if (place) r.say('setup.ready', { place: foldToGsm(place.name) });
+  if (place) r.say('setup.ready', { where: sunsetPlace(place.name) });
   else r.say('setup.ready_skip');
-  if (walk) r.say('setup.guide');
+  if (walk) {
+    r.say('setup.guide');
+    r.say('setup.guide_more');
+  }
 }
 
 function setupCustoms(r: Reply): void {

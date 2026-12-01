@@ -55,6 +55,8 @@ export interface MessageDef {
    * "Reply:" line; the options are still kept for a reply and for RCS buttons.
    */
   noLine?: true;
+  /** Sent as its own text. It is not joined to the message before or after it. */
+  alone?: true;
 }
 
 // ---------- the general words ----------
@@ -136,7 +138,7 @@ const MESSAGES_LIST: MessageDef[] = [];
  * Adds a message. `vars` maps each placeholder to its example; a name
  * ending in "?" may be left out or empty.
  */
-function add(key: string, group: Group, when: string, body: string, options: Opt[], vars: Record<string, string> = {}, extra: { filed?: true; noLine?: true } = {}): void {
+function add(key: string, group: Group, when: string, body: string, options: Opt[], vars: Record<string, string> = {}, extra: { filed?: true; noLine?: true; alone?: true } = {}): void {
   MESSAGES_LIST.push({
     key,
     group,
@@ -223,16 +225,25 @@ add('setup.start', 'Sign-up', 'Right after JOIN: setup, step 1.', "Welcome to Be
 add('setup.again', 'Sign-up', 'SETUP, when no location is set.', "What's your zip code? It's just for sunset times. Or text skip.", [['skip_place', 'SKIP']], {}, { noLine: true });
 add('setup.start_place', 'Sign-up', 'SETUP, when a location is set: step 1.', 'The location is {place}. Text a new zip to change it, or skip to keep it.', [['keep_place', 'KEEP'], ['skip_place', 'SKIP']], { place: 'Lakewood, NJ 08701' }, { noLine: true });
 add('setup.zip_again', 'Sign-up', 'A reply during setup that is not a zip code.', 'I still need a zip code for sunset times, like 08701. Or text skip.', [['skip_place', 'SKIP']], {}, { noLine: true });
-add('setup.ready', 'Sign-up', 'The zip code was saved during setup.', '{place}. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.', [], { place: 'Lakewood, NJ 08701' }, { noLine: true });
-add('setup.ready_skip', 'Sign-up', 'Setup skipped the zip code.', 'No zip saved yet. Text one whenever you want sunset times. Reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.', [], {}, { noLine: true });
+add('setup.ready', 'Sign-up', 'The zip code was saved during setup.', 'Got it, {where}. You\'re all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.', [], { where: 'Lakewood (08701)' }, { noLine: true, alone: true });
+add('setup.ready_skip', 'Sign-up', 'Setup skipped the zip code.', 'You\'re all set and reminders are on (text your zip code anytime for exact sunset times). Text "reminders off" anytime, or STOP to unsubscribe.', [], {}, { noLine: true, alone: true });
 add(
   'setup.guide',
   'Sign-up',
-  'Right after the zip code, for a new phone: how texting works.',
-  'Log: "period", "started last night", "got my period Tuesday", "hefsek today", "went to the mikvah". "status" or "when\'s my mikvah?". "undo" if needed. Reminders: hefsek, bedikos, booking, mikvah night, onah. "done" or "reminders". Customs start stricter. betaharah.com or text "web". "?" anytime.',
+  'Right after the zip code, for a new phone: how to log.',
+  'Here\'s how to use it - just text me in plain English:\n- Period: "period", "started last night", or "got my period Tuesday"\n- Hefsek: "hefsek today"\n- Mikvah: "went to the mikvah"\n- Dates: "status" or "when\'s my mikvah?"\n- Undo a mistake: "undo"',
   [],
   {},
-  { noLine: true },
+  { noLine: true, alone: true },
+);
+add(
+  'setup.guide_more',
+  'Sign-up',
+  'Right after the how-to, for a new phone: reminders, customs, and the website.',
+  'I\'ll text you discreet reminders for hefsek, bedikos, booking the mikvah, mikvah night, and onah. Reply "done" or text "reminders" to change them.\n\nWe start with the stricter customs. You can customize them or see your full calendar at betaharah.com (or text "web" for a sign-in link). Text "help" anytime.',
+  [],
+  {},
+  { noLine: true, alone: true },
 );
 add('setup.customs', 'Sign-up', 'Setup, step 2: the customs.', 'Customs. Until they are chosen, the stricter option of each is used.', [
   ['keep_customs', 'KEEP FOR NOW'],
