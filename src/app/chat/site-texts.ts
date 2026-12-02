@@ -20,7 +20,7 @@
  * option matches. No guessing.
  */
 import { DEFAULT_WORDS, GENERAL_ACTIONS, MAIN, MESSAGE_BY_KEY, MESSAGES, messageDef, OPTION_FAMILY, type MessageDef } from './messages';
-import { foldToGsm, isGsmBasic, MAX_TEXT_CHARS, repairs, segments } from './gsm';
+import { foldToGsm, hebrewDays, isGsmBasic, isGsmOrHebrewDays, MAX_TEXT_CHARS, MAX_UCS2_CHARS, repairs, segments } from './gsm';
 import { CATEGORIES, TEXT_SETS, textMeta } from './messages-meta';
 import { ValidationError } from '../settings';
 
@@ -158,6 +158,15 @@ export interface RenderedText {
  */
 export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedText[] {
   if (pieces.length === 0) return [];
+  // The day of a Hebrew date in Hebrew letters ("י״ח Cheshvan"), in the values filled in only (never in
+  // the wording, which may show what to type). Hebrew letters make a text UCS-2, 70 characters to a
+  // segment instead of 160, so they are used only when every text then still fits in two segments.
+  const hebrew = composeWith(texts, pieces, hebrewDays);
+  if (hebrew.every(t => [...t.text].length <= MAX_UCS2_CHARS || isGsmBasic(t.text))) return hebrew;
+  return composeWith(texts, pieces, v => v);
+}
+
+function composeWith(texts: SiteTexts, pieces: readonly Piece[], value: (v: string) => string): RenderedText[] {
   const last = pieces[pieces.length - 1] as Piece;
   const lastDef = messageDef(last.key);
   const options = lastDef.filed ? [] : optionsOf(texts, last.key, last.offer);
@@ -168,7 +177,8 @@ export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedTex
   let closed = false;
   let separate = false;
   for (const p of pieces) {
-    const body = renderBody(texts, p.key, p.vars).trim();
+    const vars = p.vars ? Object.fromEntries(Object.entries(p.vars).map(([k, v]) => [k, value(v)])) : p.vars;
+    const body = renderBody(texts, p.key, vars).trim();
     if (body === '') continue;
     const alone = messageDef(p.key).alone === true;
     const prev = groups[groups.length - 1];
@@ -189,7 +199,7 @@ export function compose(texts: SiteTexts, pieces: readonly Piece[]): RenderedTex
 
 function guardBody(text: string, room: number): string {
   let t = text;
-  if (!isGsmBasic(t)) {
+  if (!isGsmOrHebrewDays(t)) {
     repairs.folded++;
     t = foldToGsm(t);
   }

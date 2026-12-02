@@ -1546,7 +1546,7 @@ describe('reminders', () => {
     // DONE, written in words, an hour later
     world.clock.now = at(11, 26, 15, 40);
     await text(WIFE, 'Done.', 'ev-done');
-    expect(reminders(WIFE).at(-1)).toMatch(/^Got it\. Clean days start tomorrow, mikvah Thu night, eve of 24 Kislev after 5:1\d PM\.$/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Got it\. Clean days start tomorrow, mikvah Thu night, eve of כ״ד Kislev after 5:1\d PM\.$/);
     const s = await c.state();
     expect(s.entries.map((e: any) => e.kind)).toEqual(['hefsek', 'flow']);
     // the next reminder (a clean day) offers STATUS, which answers with the status
@@ -1799,7 +1799,7 @@ describe('reminders', () => {
     world.clock.now = at(11, 27, 13, 1);
     await run();
     expect(reminders(WIFE).filter(t => t.startsWith('Before'))).toEqual([
-      expect.stringMatching(/^Before Shabbos\. Tomorrow: day 1, bedikah morning and before 4:3\d PM\. Fri night, eve of 25 Kislev: book the mikvah\.$/),
+      expect.stringMatching(/^Before Shabbos\. Tomorrow: day 1, bedikah morning and before 4:3\d PM\. Fri night, eve of כ״ה Kislev: book the mikvah\.$/),
     ]);
   });
 

@@ -35,8 +35,14 @@ text them any time.
   never more than two (306). At most two texts go back for one received,
   except the first-time walkthrough, which is three.
 - Dates are written as the household chooses (DATES, or Settings on the
-  website): Hebrew (the default), civil, or both, always in English
-  letters, from the same helpers as the website (`src/engine/dates.ts`).
+  website): Hebrew (the default), civil, or both, from the same helpers as
+  the website (`src/engine/dates.ts`). The day of a Hebrew date is written
+  in Hebrew letters and the month in English letters (`י״ח Cheshvan`), so
+  that it is not mistaken for a civil date. Hebrew letters make a text
+  UCS-2 (70 characters to a segment instead of 160), so a reply whose
+  letters would take it past two segments keeps digits (`18 Cheshvan`).
+  Only the dates filled in are changed, never the wording of a text (which
+  may show what to type, like `E.g. 3 Adar II`).
   A time is named in plain words first: `today`, `tonight`, `tomorrow`,
   `tomorrow night`, `yesterday`, `last night`, a weekday alone within the
   coming six days (`Thu`, `Shabbos`, `Mon night`); otherwise the weekday and

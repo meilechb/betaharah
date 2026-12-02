@@ -298,8 +298,8 @@ describe('the whole life of an account, by text message alone', () => {
     expect(await count('join_codes')).toBe(0); // used up
 
     // Both record.
-    expect((await sms(HUSBAND, 'hefsek today'))[0]).toMatch(/^Got it\. Clean days start tomorrow, mikvah Mon night, eve of 21 Kislev after/);
-    expect((await sms(WIFE, 'HISTORY'))[0]).toBe('Latest: first: hefsek today; second: flow Thu, 9 Kislev by day. Erase one?\nReply: FIRST, SECOND, MENU');
+    expect((await sms(HUSBAND, 'hefsek today'))[0]).toMatch(/^Got it\. Clean days start tomorrow, mikvah Mon night, eve of כ״א Kislev after/);
+    expect((await sms(WIFE, 'HISTORY'))[0]).toBe('Latest: first: hefsek today; second: flow Thu, ט׳ Kislev by day. Erase one?\nReply: FIRST, SECOND, MENU');
     expect((await sms(HUSBAND, 'PHONES'))[0]).toBe(
       'Phones: first ending 0102 (reminders on); second ending 0101 (this phone, reminders off).\nReply: ADD, REMOVE, LEAVE, MENU',
     );

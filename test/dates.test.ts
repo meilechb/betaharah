@@ -287,7 +287,7 @@ describe('DATES by text', () => {
     const p = new Phone(data);
     expect(p.say('dates')).toBe('Dates in texts, the calendar and on the website: Hebrew.');
     expect(p.options()).toEqual(['HEBREW', 'CIVIL', 'BOTH']);
-    expect(p.say('both')).toBe('Changed: dates are Hebrew and civil, e.g. Tue, Nov 24 (14 Kislev).');
+    expect(p.say('both')).toBe('Changed: dates are Hebrew and civil, e.g. Tue, Nov 24 (י״ד Kislev).');
     expect(data.app.dates).toBe('both');
     expect(p.say('dates both')).toBe('Dates are already Hebrew and civil. Nothing was changed.');
     expect(p.say('dates civil')).toBe('Changed: dates are civil, e.g. Tue, Nov 24.');
@@ -297,13 +297,13 @@ describe('DATES by text', () => {
     p.say('settings');
     expect(p.options()).toContain('DATES');
     expect(p.say('dates')).toBe('Dates in texts, the calendar and on the website: civil.');
-    expect(p.say('hebrew')).toBe('Changed: dates are Hebrew, e.g. Tue, 14 Kislev.');
+    expect(p.say('hebrew')).toBe('Changed: dates are Hebrew, e.g. Tue, י״ד Kislev.');
     expect(data.app.dates).toBe('hebrew');
     // a date in a reply follows it
     expect(p.say('period 11/22 day')).toMatch(/^Got it\./);
   });
 
-  it('a reply with dates fits one SMS in every setting', () => {
+  it('a reply with dates fits one SMS in every setting, or two segments when its days are in Hebrew letters', () => {
     for (const dates of DATE_STYLES) {
       const data = household();
       data.app.dates = dates;
@@ -311,8 +311,14 @@ describe('DATES by text', () => {
       p.say('period 11/22 day');
       for (const out of [p.send('hefsek 11/26'), p.send('status'), p.send('history')]) {
         for (const m of out.out) {
-          expect(m.text).toMatch(/^[A-Za-z0-9 .,:;()\-/?\n']+$/);
-          expect(m.text.length, m.text).toBeLessThanOrEqual(160);
+          if (/[\u05d0-\u05ea]/.test(m.text)) {
+            expect(dates, m.text).not.toBe('civil');
+            expect(m.text).toMatch(/^[A-Za-z0-9 .,:;()\-/?\n'\u05d0-\u05ea\u05f3\u05f4]+$/);
+            expect([...m.text].length, m.text).toBeLessThanOrEqual(134);
+          } else {
+            expect(m.text).toMatch(/^[A-Za-z0-9 .,:;()\-/?\n']+$/);
+            expect(m.text.length, m.text).toBeLessThanOrEqual(160);
+          }
         }
       }
     }

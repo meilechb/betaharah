@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isGsmBasic, MAX_TEXT_CHARS, SEGMENT_CHARS } from '../src/app/chat/gsm';
+import { hebrewDayNumber, hebrewDays, isGsmBasic, isGsmOrHebrewDays, MAX_TEXT_CHARS, MAX_UCS2_CHARS, SEGMENT_CHARS } from '../src/app/chat/gsm';
 import { dateExamples, DEFAULT_WORDS, GENERAL_ACTIONS, MESSAGES, MESSAGE_BY_KEY } from '../src/app/chat/messages';
 import { DATE_STYLES } from '../src/engine/dates';
 import { checkMessage, checkWords, compose, exampleLength, exampleVars, NO_TEXTS, optionsOf, parseSiteTexts, renderBody, TextsError } from '../src/app/chat/site-texts';
@@ -30,6 +30,9 @@ const fails = (fn: () => void): TextsError => {
   throw new Error('did not fail');
 };
 
+/** GSM-7 within two segments, or GSM-7 but for the Hebrew letters of dates within two UCS-2 segments. */
+const fitsTwoSegments = (text: string): boolean => (isGsmBasic(text) ? text.length <= MAX_TEXT_CHARS : isGsmOrHebrewDays(text) && [...text].length <= MAX_UCS2_CHARS);
+
 describe('the registry', () => {
   it('has unique keys, a known group, a "when" line, and at most six options with unique ids', () => {
     expect(new Set(MESSAGES.map(m => m.key)).size).toBe(MESSAGES.length);
@@ -41,13 +44,13 @@ describe('the registry', () => {
     }
   });
 
-  it('every default text is GSM-7 and fits two segments with its example values and all its options', () => {
+  it('every default text is GSM-7 (but for the Hebrew letters of a date) and fits two segments with its example values and all its options', () => {
     const report: string[] = [];
     for (const m of MESSAGES) {
       const length = exampleLength(NO_TEXTS, m.key);
       const rendered = compose(NO_TEXTS, [{ key: m.key, vars: exampleVars(m) }]);
       expect(rendered, m.key).toHaveLength(1);
-      expect(isGsmBasic(rendered[0]!.text), m.key).toBe(true);
+      expect(fitsTwoSegments(rendered[0]!.text), m.key).toBe(true);
       expect(length, m.key).toBeLessThanOrEqual(MAX_TEXT_CHARS);
       if (length > SEGMENT_CHARS) report.push(`${m.key} ${length}`);
     }
@@ -55,7 +58,7 @@ describe('the registry', () => {
     expect(report.length).toBeLessThan(MESSAGES.length / 4);
   });
 
-  it('in each setting of the dates, every default text with dates is GSM-7, fits as before, and has no Hebrew script', () => {
+  it('in each setting of the dates, every default text with dates fits two segments, with Hebrew letters only for the day of a Hebrew date', () => {
     const hebrew = dateExamples('hebrew');
     const lengths: Record<string, Record<string, number>> = {};
     for (const style of DATE_STYLES) {
@@ -74,20 +77,14 @@ describe('the registry', () => {
         const rendered = compose(NO_TEXTS, [{ key: m.key, vars }]);
         expect(rendered, `${m.key} ${style}`).toHaveLength(1);
         const text = rendered[0]!.text;
-        expect(isGsmBasic(text), `${m.key} ${style}`).toBe(true);
-        expect(text, `${m.key} ${style}`).not.toMatch(/[\u0590-\u05FF]/);
+        expect(fitsTwoSegments(text), `${m.key} ${style}`).toBe(true);
+        // Hebrew letters only as the day before a Hebrew month ("י״ח Cheshvan"); none in civil dates.
+        const withoutDays = text.replace(/[\u05d0-\u05ea]+[\u05f3\u05f4]?[\u05d0-\u05ea]? (?=Tishrei|Cheshvan|Kislev|Teves|Shvat|Adar|Nisan|Iyar|Sivan|Tammuz|Av|Elul)/g, '');
+        expect(withoutDays, `${m.key} ${style}`).not.toMatch(/[\u0590-\u05FF]/);
+        if (style === 'civil' && m.key !== 'dates.changed') expect(text, `${m.key} ${style}`).not.toMatch(/[\u0590-\u05FF]/);
         (lengths[m.key] ??= {})[style] = text.length;
       }
     }
-    // A text that fits one segment in the default setting fits one in each; none is over two.
-    const over: string[] = [];
-    for (const [key, byStyle] of Object.entries(lengths)) {
-      for (const [style, n] of Object.entries(byStyle)) {
-        expect(n, `${key} ${style}`).toBeLessThanOrEqual(MAX_TEXT_CHARS);
-        if ((byStyle.hebrew as number) <= SEGMENT_CHARS && n > SEGMENT_CHARS) over.push(`${key} ${style} ${n}`);
-      }
-    }
-    expect(over).toEqual([]);
     expect(Object.keys(lengths).length).toBeGreaterThan(20);
   });
 
@@ -273,5 +270,24 @@ describe('the one text before Shabbat or Yom Tov', () => {
   it('is in the operator wording, line by line', () => {
     const t = parseSiteTexts({ messages: { 'reminder.rest': { body: 'For {rest}:' }, 'reminder.rest.hefsek': { body: '{day} hefsek by {sunset}.' } } });
     expect(restOut(t, { rest: 'Shabbat', style: 'plain', items: [WORST[0]!] }, NOW).outs[0]!.body).toBe('For Shabbat: Tomorrow hefsek by 7:42 PM.');
+  });
+});
+
+describe('Hebrew dates in texts: the day in Hebrew letters', () => {
+  it('writes the days of a Hebrew month as letters', () => {
+    expect([1, 5, 9, 10, 11, 15, 16, 18, 20, 29, 30].map(hebrewDayNumber)).toEqual(['א׳', 'ה׳', 'ט׳', 'י׳', 'י״א', 'ט״ו', 'ט״ז', 'י״ח', 'כ׳', 'כ״ט', 'ל׳']);
+    expect(hebrewDays('Mikvah Mon night, eve of 18 Cheshvan. Day 3 of 7, Nov 18.')).toBe('Mikvah Mon night, eve of י״ח Cheshvan. Day 3 of 7, Nov 18.');
+    expect(hebrewDays('15 Adar I, 1 Adar II, 30 Av, 31 Av')).toBe('ט״ו Adar I, א׳ Adar II, ל׳ Av, 31 Av');
+  });
+  it('only in the dates filled in, never in the wording (which may show what to type)', () => {
+    const t = compose(NO_TEXTS, [{ key: 'date.adar' }])[0]!.text;
+    expect(t).toContain('E.g. 3 Adar II.');
+    const read = compose(NO_TEXTS, [{ key: 'date.read_as', vars: { date: 'Wed, 3 Cheshvan 5787' } }])[0]!.text;
+    expect(read).toContain('ג׳ Cheshvan 5787');
+  });
+  it('keeps digits when the letters would make the reply longer than two segments', () => {
+    const vars = exampleVars(MESSAGES.find(m => m.key === 'history.list')!);
+    const t = compose(NO_TEXTS, [{ key: 'history.list', vars }])[0]!.text;
+    expect(isGsmBasic(t)).toBe(true);
   });
 });
