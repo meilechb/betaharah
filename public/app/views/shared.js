@@ -316,3 +316,21 @@ export function today() {
 
 /** A term with a capital first letter: term('hefsek') -> 'Hefsek taharah'. */
 export const term = key => cap(t('{' + key + '}'));
+
+// ---------- the day's times ----------
+
+/**
+ * A date's two times, from the month grid: when the day begins (sunrise:
+ * the day onah runs from sunrise to sunset, Chavas Daas 184:5) and sunset
+ * (the night onah, and the next Hebrew date, begin). Shown on the chosen day
+ * and in the log dialog. Null when the grid has no times for the date (no
+ * location, or a date outside the grid).
+ *   dayTimes('2026-12-03', 'sel-times')
+ */
+export function dayTimes(date, id) {
+  const day = S.grid && S.grid.days.find(d => d.date === date);
+  if (!day || !(day.sunrise || day.sunset)) return null;
+  const item = (glyph, name, note, time) =>
+    h('div', { class: 'zt-item' }, h('dt', {}, h('span', { class: 'zt-glyph', 'aria-hidden': 'true' }, glyph), name, note ? h('span', { class: 'zt-note' }, ' (' + note + ')') : null), h('dd', {}, time || '—'));
+  return h('dl', { class: 'zmanim', id: id || null }, item('☀', 'Day begins', 'sunrise', day.sunrise), item('☾', term('sunset'), null, day.sunset));
+}

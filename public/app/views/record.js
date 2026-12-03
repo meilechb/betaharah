@@ -351,7 +351,7 @@ function formBody() {
 export function recordPage() {
   const answered = (done && done.where === 'status') || (refused && refused.where === 'status');
   if ((!rec.open || rec.where !== 'status') && !answered) rec = { ...blank(), open: true, where: 'status' };
-  return h('div', { class: 'narrow record-page' }, notice('status'), recordPanel());
+  return h('div', { class: 'narrow record-page pg' }, notice('status'), recordPanel());
 }
 
 /** The full form, open only after something asked for it. */

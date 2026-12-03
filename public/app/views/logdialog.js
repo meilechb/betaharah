@@ -1,6 +1,7 @@
 /*
  * The log dialog: what is recorded on the date (each with Delete), what can
- * be logged, a date and a time, and Save.
+ * be logged, a date and a time, the date's sunrise (when the day begins)
+ * and sunset, and Save.
  *
  * Opened by the header's Log button or by choosing today or an earlier day
  * on the calendar. Every option is offered on every date; the date decides
@@ -18,7 +19,7 @@
  */
 import { api, h, icon } from '../lib.js';
 import { S, t, adopt, render as redrawPage } from '../store.js';
-import { addDays, fmtDate } from './shared.js';
+import { addDays, dayTimes, fmtDate } from './shared.js';
 import { isDone, isNight } from './marks.js';
 import { announce } from './record.js';
 
@@ -255,7 +256,7 @@ function content() {
   );
   const said = st.message ? h('p', { class: 'log-error', role: 'alert', id: 'log-error' }, st.message) : null;
   const save = h('button', { type: 'submit', class: 'log-save', id: 'log-save' }, 'Save');
-  return [recordedList(), options, when, said, save].filter(Boolean);
+  return [recordedList(), options, when, dayTimes(st.date, 'log-times'), said, save].filter(Boolean);
 }
 
 async function submit(e) {
