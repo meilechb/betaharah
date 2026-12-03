@@ -309,12 +309,12 @@ const problems = [];
 
   // ===================== the dashboard =====================
 
-  await step('home: the status line, then the month, and nothing else; the onot of separation are in Coming up', async () => {
+  await step('home: the month, its key, the chosen day and now, and nothing else; the onot of separation are in Coming up', async () => {
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('phase ' + st.status.phase);
     if ((await page.textContent('#status-headline')).trim() !== 'Tehorah') throw new Error('headline');
-    const order = await page.evaluate(() => ['.status-line', 'table.month', '#cal-legend'].map(s => document.querySelector(s)).map(el => (el ? el.getBoundingClientRect().top + scrollY : -1)));
-    if (order.some(x => x < 0) || !(order[0] < order[1] && order[1] < order[2])) throw new Error('order on a phone: ' + order.join(', '));
+    const order = await page.evaluate(() => ['table.month', '#cal-legend', '#chosen-day', '.status-line'].map(s => document.querySelector(s)).map(el => (el ? el.getBoundingClientRect().top + scrollY : -1)));
+    if (order.some(x => x < 0) || !(order[0] < order[1] && order[1] < order[2] && order[2] < order[3])) throw new Error('order on a phone: ' + order.join(', '));
     if (await page.locator('#record-panel, .upcoming-card, #text-card, .onboarding, nav.tabs, #next-step').count()) throw new Error('more than the calendar on the home screen');
     await noSideways();
     await shot('20-today-390');
@@ -351,11 +351,12 @@ const problems = [];
     if (!label.includes('Today')) throw new Error('today is not labelled');
   });
 
-  await step('the log dialog of today: today\'s date; while tehorah the period first, no hefsek taharah; a mikvah night is "after" nightfall', async () => {
+  await step('the log dialog of today: today\'s date; while tehorah the period first, the hefsek taharah not first and not bold, no immersion; a mikvah night is "after" nightfall', async () => {
     await openDay((await state()).grid.today);
     if ((await page.inputValue('#log-date')) !== (await state()).grid.today) throw new Error('the date is not today');
     if ((await page.$eval('#log-dialog .log-opt', b => b.id)) !== 'log-opt-flow') throw new Error('the first option is not the period');
-    if (await page.locator('#log-opt-hefsek, #log-opt-mikvah').count()) throw new Error('the hefsek taharah or an immersion offered while tehorah');
+    if (await page.locator('#log-opt-mikvah').count()) throw new Error('an immersion offered');
+    if (await page.locator('#log-opt-hefsek.likely').count()) throw new Error('the hefsek taharah made likely while tehorah');
     const st = await state();
     const m = st.upcoming.find(u => u.kind === 'mikvah');
     if (m && !/after \d/.test(m.when)) throw new Error('mikvah when: ' + m.when);
@@ -566,13 +567,13 @@ const problems = [];
     await shot(name);
   };
 
-  await step('walk: tehorah, the log dialog of today offers the period and a stain', async () => {
+  await step('walk: tehorah, the log dialog of today offers the period first, then a stain, the hefsek taharah and a broken count', async () => {
     await removeAll();
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('not tehorah');
     await pickDay(st.grid.today);
     const opts = await page.$$eval('#log-dialog .log-opt', els => els.map(e => e.id));
-    if (opts.join() !== 'log-opt-flow,log-opt-stain') throw new Error('options ' + opts.join());
+    if (opts.join() !== 'log-opt-flow,log-opt-stain,log-opt-hefsek,log-opt-broken') throw new Error('options ' + opts.join());
     await page.keyboard.press('Escape');
     await page.waitForSelector('#log-dialog', { state: 'detached' });
     await walkShot('50-walk-tehorah');

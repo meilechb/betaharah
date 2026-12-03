@@ -23,6 +23,7 @@ import { viewSettings } from './views/settings/index.js';
 import { recordPage } from './views/record.js';
 import { openSheet } from './views/sheet.js';
 import { openLog } from './views/logdialog.js';
+import { viewSwitch } from './views/calendar.js';
 import { captureFocus, captureOpen, hasUnsavedChanges, mayLeave, restoreFocus, restoreOpen, signOut } from './views/shared.js';
 
 /**
@@ -83,9 +84,11 @@ function header() {
     h(
       'div',
       { class: 'brand-row' },
-      h('h1', {}, h('a', { class: 'brand', id: 'home-link', href: '#today', onclick: e => (e.preventDefault(), go('today')) }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), 'Betaharah')),
+      h('h1', {}, h('a', { class: 'brand', id: 'home-link', href: '#today', onclick: e => (e.preventDefault(), go('today')) }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), h('span', { class: 'brand-word' }, 'Betaharah'))),
       S.demo ? h('span', { class: 'tag info demo-tag', id: 'demo-tag' }, 'Test account') : null,
     ),
+    // Calendar | Timeline, on the home page
+    tab === 'today' && S.status && S.grid ? viewSwitch() : null,
     h(
       'div',
       { class: 'top-actions' },
@@ -97,6 +100,14 @@ function header() {
             h('span', { class: 'log-word' }, 'Log'),
           )
         : null,
+      // on a wide screen, the pages used most, beside Menu
+      h(
+        'nav',
+        { class: 'top-links', 'aria-label': 'Pages' },
+        [['log', 'History'], ['customs', 'Customs'], ['settings', 'Settings']].map(([id, label]) =>
+          h('a', { href: '#' + id, id: 'top-' + id, class: tab === id ? 'on' : null, 'aria-current': tab === id ? 'page' : null, onclick: e => (e.preventDefault(), go(id)) }, label),
+        ),
+      ),
     h(
       'button',
       {
@@ -108,7 +119,7 @@ function header() {
         onclick: openMenu,
       },
       menuIcon(),
-      h('span', {}, 'Menu'),
+      h('span', { class: 'menu-word' }, 'Menu'),
       n ? h('span', { class: 'menu-count', 'aria-hidden': 'true' }, String(n)) : null,
     ),
     ),

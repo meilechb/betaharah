@@ -1,22 +1,24 @@
 /*
- * The log dialog: what can be logged, a date and a time, and Save.
+ * The log dialog: what is recorded on the date (each with Delete), what can
+ * be logged, a date and a time, and Save.
  *
- * Opened by the header's Log button (every option, for now) or by choosing
- * today or an earlier day on the calendar (the options that day can have).
- * The likeliest option for that day comes first, in bold: the hefsek taharah
- * from the first day it can be done until it is logged; a period on a day
- * an onah falls. Nothing is chosen until it is tapped: every row is the same
- * plain tint until then, and the chosen one takes its colour. Mikvah night is
+ * Opened by the header's Log button or by choosing today or an earlier day
+ * on the calendar. Every option is offered on every date; the date decides
+ * their order, and the likeliest is first in bold: the hefsek taharah from
+ * the first day it can be done until it is logged; a period on a day an onah
+ * falls. Nothing is chosen until it is tapped: every row is the same plain
+ * tint until then, and the chosen one takes its colour. Mikvah night is
  * never logged: it follows from the hefsek taharah and the seven clean days.
  *
  * A sheet along the bottom on a phone, a small window on a wide screen
  * (a native modal <dialog>, outside the page's root). Save records the entry
  * (POST /api/entries); the dialog closes and the server's sentence, with
- * Undo, is shown under the month.
+ * Undo, is shown under the month. Delete (DELETE /api/entries/:id) asks once,
+ * in the row, and the dialog stays open.
  */
 import { api, h, icon } from '../lib.js';
-import { S, t } from '../store.js';
-import { addDays } from './shared.js';
+import { S, t, adopt, render as redrawPage } from '../store.js';
+import { addDays, fmtDate } from './shared.js';
 import { isDone, isNight } from './marks.js';
 import { announce } from './record.js';
 
@@ -74,18 +76,20 @@ export function optionsFor(date, all) {
   const earliest = flow ? addDays(flow.startDate, wait - 1 + (isNight(flow) ? 1 : 0)) : null;
   const clean = events.some(e => e.kind === 'clean_day' && e.startDate === date);
   const onah = events.some(e => e.kind === 'onah' && (e.startDate === date || e.endDate === date));
-  let kinds;
+  // every option is always offered; the day only decides which comes first, and which is bold
+  let order;
   let likely = null;
   if (niddah && !hefsekDone && earliest && date >= earliest) {
-    kinds = ['hefsek', 'stain', 'flow'];
+    order = ['hefsek', 'stain', 'flow', 'broken'];
     likely = 'hefsek';
-  } else if (clean) kinds = ['broken', 'stain', 'flow'];
+  } else if (niddah && !hefsekDone) order = ['flow', 'stain', 'hefsek', 'broken'];
+  else if (clean) order = ['broken', 'stain', 'flow', 'hefsek'];
   else if (onah) {
-    kinds = ['flow', 'stain'];
+    order = ['flow', 'stain', 'hefsek', 'broken'];
     likely = 'flow';
-  } else kinds = ['flow', 'stain'];
-  if (all) kinds = [...new Set([...(likely ? [likely] : []), 'flow', 'stain', 'hefsek', 'broken'])];
-  return { kinds, likely };
+  } else order = ['flow', 'stain', 'hefsek', 'broken'];
+  if (all) order = [...new Set([...(likely ? [likely] : []), 'flow', 'stain', 'hefsek', 'broken'])];
+  return { kinds: order, likely };
 }
 
 // ---------- the dialog ----------
@@ -104,6 +108,71 @@ function choose(kind) {
   st.error = '';
   draw();
   document.getElementById('log-opt-' + kind)?.focus();
+}
+
+/** What is recorded on the dialog's date, each with Delete (asked once, in the row). */
+function recordedList() {
+  const list = (S.entries || []).filter(e => e.date === st.date && e.kind !== 'mikvah');
+  if (!list.length) return null;
+  return h(
+    'ul',
+    { class: 'log-recorded', id: 'log-recorded', 'aria-label': 'Recorded' },
+    list.map(e => {
+      const asking = st.del === e.id;
+      const part = e.part === 'night' ? ' ☾' : e.part === 'day' ? ' ☀' : '';
+      return h(
+        'li',
+        { class: 'log-rec k-' + e.kind + (asking ? ' asking' : '') },
+        h('span', { class: 'log-ic', 'aria-hidden': 'true' }, glyph(e.kind)),
+        h('span', { class: 'log-rec-what' }, asking ? 'Delete ' + label(e.kind).toLowerCase() + '?' : label(e.kind) + part),
+        asking
+          ? h(
+              'span',
+              { class: 'log-rec-acts' },
+              h('button', { type: 'button', class: 'log-rec-yes', id: 'log-del-yes', onclick: ev => remove(e, ev.currentTarget) }, 'Delete'),
+              h('button', { type: 'button', class: 'log-rec-no', id: 'log-del-no', onclick: () => ((st.del = null), draw(), document.getElementById('log-del-' + e.id)?.focus()) }, 'Keep'),
+            )
+          : h(
+              'button',
+              { type: 'button', class: 'log-rec-del', id: 'log-del-' + e.id, 'aria-label': 'Delete ' + label(e.kind).toLowerCase(), onclick: () => ((st.del = e.id), draw(), document.getElementById('log-del-no')?.focus()) },
+              icon('trash'),
+            ),
+      );
+    }),
+  );
+}
+
+async function remove(e, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const result = await api('DELETE', '/api/entries/' + encodeURIComponent(e.id));
+    if (result && result.state) adopt(result.state);
+    st.del = null;
+    st.message = '';
+    draw();
+    redrawPage();
+    (document.querySelector('#log-recorded .log-rec-del') || document.getElementById('log-opt-' + (st.likely || st.kinds[0])))?.focus();
+  } catch (err) {
+    st.del = null;
+    st.message = (err && err.message) || 'Could not delete.';
+    draw();
+  }
+}
+
+/** '19:40' -> '7:40 PM'. */
+function clock(time) {
+  if (!time) return '';
+  const [hh, mm] = time.split(':').map(Number);
+  return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (hh < 12 ? 'AM' : 'PM');
+}
+
+/** A native picker under the words it shows: a tap anywhere on the field opens it. */
+function openPicker(e) {
+  try {
+    if (e.target.showPicker) e.target.showPicker();
+  } catch (err) {
+    /* the browser opens its own */
+  }
 }
 
 function content() {
@@ -143,9 +212,11 @@ function content() {
       { class: 'log-field log-date' },
       icon('calendar'),
       h('span', { class: 'visually-hidden' }, 'Date'),
+      h('span', { class: 'log-shown', 'aria-hidden': 'true' }, st.date ? fmtDate(st.date, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date'),
       h('input', {
         type: 'date',
         id: 'log-date',
+        onclick: openPicker,
         value: st.date,
         max: today,
         min: S.grid ? S.grid.days[0].date : null,
@@ -161,9 +232,11 @@ function content() {
       'label',
       { class: 'log-field log-time' + (timeNeeded ? '' : ' off') + (st.error === 'time' ? ' invalid' : '') },
       h('span', { class: 'visually-hidden' }, 'Time'),
+      h('span', { class: 'log-shown' + (st.time ? '' : ' empty'), id: 'log-time-shown', 'aria-hidden': 'true' }, st.time ? clock(st.time) : 'Time'),
       h('input', {
         type: 'time',
         id: 'log-time',
+        onclick: openPicker,
         value: st.time,
         disabled: !timeNeeded,
         'aria-invalid': st.error === 'time' ? 'true' : null,
@@ -171,13 +244,18 @@ function content() {
           st.time = e.target.value;
           st.timeTouched = true;
           if (st.error === 'time') st.error = '';
+          const shown = document.getElementById('log-time-shown');
+          if (shown) {
+            shown.textContent = st.time ? clock(st.time) : 'Time';
+            shown.classList.toggle('empty', !st.time);
+          }
         },
       }),
     ),
   );
   const said = st.message ? h('p', { class: 'log-error', role: 'alert', id: 'log-error' }, st.message) : null;
   const save = h('button', { type: 'submit', class: 'log-save', id: 'log-save' }, 'Save');
-  return [options, when, said, save].filter(Boolean);
+  return [recordedList(), options, when, said, save].filter(Boolean);
 }
 
 async function submit(e) {
@@ -237,7 +315,20 @@ export function openLog(o) {
   const dlg = h(
     'dialog',
     { class: 'log-dialog', id: 'log-dialog', 'aria-label': 'Log' },
-    h('form', { class: 'log-body', method: 'dialog', novalidate: true, onsubmit: submit }),
+    h('span', { class: 'log-grip', 'aria-hidden': 'true' }),
+    h('form', {
+      class: 'log-body',
+      method: 'dialog',
+      novalidate: true,
+      tabindex: '-1',
+      onsubmit: submit,
+      // from the dialog itself, Down goes to the first option and Up to the last
+      onkeydown: e => {
+        if (e.target !== e.currentTarget || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+        e.preventDefault();
+        document.getElementById('log-opt-' + st.kinds[e.key === 'ArrowDown' ? 0 : st.kinds.length - 1])?.focus();
+      },
+    }),
   );
   dlg.addEventListener('click', e => {
     if (e.target === dlg) dlg.close();
@@ -253,5 +344,6 @@ export function openLog(o) {
   document.body.append(dlg);
   draw();
   dlg.showModal();
-  document.getElementById('log-opt-' + (likely || kinds[0]))?.focus();
+  // nothing looks chosen until it is tapped: the focus starts on the dialog itself
+  dlg.querySelector('.log-body')?.focus();
 }

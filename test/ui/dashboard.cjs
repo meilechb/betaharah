@@ -169,7 +169,7 @@ const H = { 'x-betaharah': '1' };
 
   // ----- the home screen -----
 
-  await step('home: the header with Log and Menu, the status line, the month and its key', async () => {
+  await step('home: the header with the switch, Log and Menu; the month and its key; beside it now and the chosen day', async () => {
     if (await page.locator('nav.tabs, .demo-banner, .date-line').count()) throw new Error('tabs, the banner or the date line are still there');
     if ((await page.textContent('#demo-tag')).trim() !== 'Test account') throw new Error('no "Test account" tag');
     if ((await page.textContent('#menu-button')).trim() !== 'Menu') throw new Error('Menu: ' + (await page.textContent('#menu-button')));
@@ -180,8 +180,11 @@ const H = { 'x-betaharah': '1' };
     for (const sel of ['.upcoming-card', '#up-steps', '.legend-groups', '#record-panel', '.record-form', '#text-card', '.demo-card', '#demo-text', '.onboarding', '.alert', '#day-pop', '#log-dialog', '.today-box'])
       if (await page.locator(sel).count()) throw new Error(sel + ' is on the home screen');
     const kids = await page.$$eval('main.page-today .home > *', els => els.map(e => e.classList[0]));
-    if (kids.join('|') !== 'status-line|cal-wrap') throw new Error('home holds: ' + kids.join(', '));
-    if ((await page.locator('#cal-legend li').count()) !== 8) throw new Error('the key under the month');
+    if (kids.join('|') !== 'cal-wrap') throw new Error('home holds: ' + kids.join(', '));
+    if ((await page.locator('#cal-legend li').count()) !== 9) throw new Error('the key under the month');
+    if (!(await page.locator('header #view-calendar').count())) throw new Error('the switch is not in the header');
+    if (!(await page.locator('.cal-side #chosen-day').count())) throw new Error('no chosen day');
+    if (!(await page.locator('.cal-side #status-line').count())) throw new Error('now is not beside the month');
     const words = await page.evaluate(() => document.getElementById('root').innerText.split(/\s+/).filter(x => /[A-Za-z]/.test(x)).length);
     console.log('     words on the home screen:', words);
     if (words > 80) throw new Error(words + ' words on the home screen');
@@ -351,6 +354,47 @@ const H = { 'x-betaharah': '1' };
     if (await page.locator('#cal-today').count()) throw new Error('"Today" still shown');
   });
 
+  await step('timeline: the switch; the days that matter with their day and night; a quiet stretch is one line; a row opens the log dialog; the choice is kept', async () => {
+    await closeLog();
+    await showMonthOf(today);
+    if ((await page.getAttribute('#view-calendar', 'aria-pressed')) !== 'true') throw new Error('the calendar is not the first view');
+    await page.click('#view-timeline');
+    await page.waitForSelector('#timeline');
+    if (await page.locator('#cal-title').count()) throw new Error('the month is still shown');
+    if ((await page.getAttribute('#view-timeline', 'aria-pressed')) !== 'true') throw new Error('the switch does not show Timeline');
+    // today is a row, with the half it is now ringed
+    await page.waitForSelector(`#tl-${today}[aria-current="date"]`);
+    if ((await page.locator(`#tl-${today} .tl-half.now`).count()) !== 1) throw new Error('the half of now is not ringed');
+    // every event from the start of the period on is in its half of its row
+    const flow = s0.grid.events.filter(e => e.kind === 'flow' && e.startDate <= today).pop();
+    const shown = s0.grid.events.filter(e => e.startDate >= flow.startDate && e.kind !== 'clean_day');
+    for (const e of shown) {
+      if (!(await page.locator('#tl-' + e.startDate).count())) throw new Error('no row for ' + e.startDate + ' (' + e.kind + ')');
+      const [side, tint] = halfOf(e);
+      if (!(await page.getAttribute(`#tl-${e.startDate} .tl-half.${side}`, 'class')).includes(tint)) throw new Error(e.startDate + ': ' + e.kind + ' not in the ' + side);
+    }
+    if ((await page.locator('#timeline .tl-quiet').count()) === 0) throw new Error('no quiet stretch as one line');
+    if ((await page.textContent('#timeline')).includes('Nothing')) throw new Error('words for an empty stretch');
+    await noSideways('timeline');
+    await page.screenshot({ path: out + '/dash-timeline-390.png', fullPage: true });
+    // a row of an earlier day opens the log dialog for it; a later day's row opens nothing
+    await page.click('#tl-' + flow.startDate);
+    await page.waitForSelector('#log-dialog[open]');
+    if ((await page.inputValue('#log-date')) !== flow.startDate) throw new Error('the dialog is not for that day');
+    await closeLog();
+    const later = await page.$$eval('#timeline .tl-row.future', els => els.map(e => e.id));
+    if (later.length) {
+      await page.click('#' + later[0]);
+      await page.waitForTimeout(300);
+      if (await page.locator('#log-dialog').count()) throw new Error('a later day opened the dialog');
+    }
+    // kept after a reload; back to the calendar
+    await openHome().catch(() => undefined);
+    await page.waitForSelector('#timeline');
+    await page.click('#view-calendar');
+    await page.waitForSelector('#cal-title');
+  });
+
   await step('the recorded hefsek taharah has a tick; mikvah night is in the night half', async () => {
     const inMonth = new Set(hm.map(x => x.date));
     const hefsek = s0.grid.events.find(e => e.kind === 'hefsek' && e.title.includes('✓') && inMonth.has(e.startDate));
@@ -365,7 +409,7 @@ const H = { 'x-betaharah': '1' };
   await step('an earlier clean day: nothing chosen until a tap; the chosen row takes its colour; Save records with the time; Undo removes it', async () => {
     await openDay(yesterday);
     const opts = await logOptions();
-    if (opts.join() !== 'broken,stain,flow') throw new Error('options in the clean days: ' + opts.join());
+    if (opts.join() !== 'broken,stain,flow,hefsek') throw new Error('options in the clean days: ' + opts.join());
     if (await page.locator('#log-dialog .log-opt.likely').count()) throw new Error('an option made likely in the clean days');
     if ((await page.inputValue('#log-time')) !== '') throw new Error('a time filled in for an earlier day');
     const plain = await page.$eval('#log-opt-flow', el => getComputedStyle(el).backgroundColor);
@@ -394,6 +438,32 @@ const H = { 'x-betaharah': '1' };
     await page.waitForSelector('#cal-said .rec-done:has-text("Removed")');
     if ((await state()).entryCount !== before) throw new Error('Undo did not remove it');
     if ((await page.textContent('#status-headline')) !== headline) throw new Error('the page did not go back');
+  });
+
+  await step('every option on every day (hefsek too); an entry on a day is listed in its dialog and can be deleted there', async () => {
+    await openHome();
+    await openDay(today);
+    const all = (await logOptions()).slice().sort().join();
+    if (all !== 'broken,flow,hefsek,stain') throw new Error('options today: ' + all);
+    await closeLog();
+    // log a stain yesterday, then delete it from the dialog
+    await openDay(yesterday);
+    const before = await page.locator('#log-recorded li').count();
+    await page.click('#log-opt-stain');
+    await page.fill('#log-time', '10:15');
+    await page.click('#log-save');
+    await page.waitForSelector('#log-dialog', { state: 'detached' });
+    await openDay(yesterday);
+    if ((await page.locator('#log-recorded li').count()) !== before + 1) throw new Error('the stain is not listed in the dialog');
+    const id = await page.$$eval('#log-recorded .log-rec.k-stain .log-rec-del', els => els[els.length - 1].id);
+    await page.click('#' + id);
+    if (!/Delete stain\?/i.test(await page.textContent('#log-recorded'))) throw new Error('Delete is not asked');
+    await page.click('#log-del-no');
+    if (!(await page.locator('#' + id).count())) throw new Error('Keep did not keep it');
+    await page.click('#' + id);
+    await page.click('#log-del-yes');
+    await page.waitForFunction(n => document.querySelectorAll('#log-recorded li').length === n, before);
+    await closeLog();
   });
 
   await step('the full form: its own page; no immersion; an entry for another time with a note', async () => {

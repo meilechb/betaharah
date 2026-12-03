@@ -122,23 +122,34 @@ The signed-in home is the calendar and nothing else. Wording on it is kept to
 the fewest words: the people using it know what every term means.
 
 1. **Header, one row** (`header()` in `main.js`): the mark and name at the left
-   (a link home, `#home-link`), "Test account" beside the name on the
-   operator's test account (`#demo-tag`, shortened with an ellipsis when the
-   row is full), and at the right **Log** (`#log-button`: a round + on a
-   phone, "+ Log" from 520 px; it opens the log dialog with every option) and
-   **Menu** (`#menu-button`). With alerts (`S.alerts`) Menu carries their count
-   (`.menu-count`, and "Menu, 1 alert" as its name). No date line, no tabs, no
-   banner.
-2. **The status card** (`viewHome` in `today.js`, `#status-line`):
-   `S.status.headline`, then, smaller, `S.status.detail`. During the seven
-   clean days it also shows seven numbered steps (`cleanProgress()` in
-   `calendar.js`; after sunset it counts the day that begins that night). No
-   buttons.
-3. **The month** (`homeCalendar` in `calendar.js`), in a card: the title in
-   the middle with previous and next beside it, "Today" only when another
-   month is shown; then a **lined grid** (a line between every day and every
-   week, a shaded row of weekday names ending in Shabbos); under it the key
-   (`#cal-legend`: one swatch per tint, and "☀☾ Day · night").
+   (a link home, `#home-link`; below 380 px the mark alone). "Test account"
+   beside the name on the operator's test account (`#demo-tag`) from 900 px.
+   On the home page, **Calendar | Timeline** (`viewSwitch()` in
+   `calendar.js`, `#view-calendar`, `#view-timeline`; the choice is kept in
+   this browser). At the right **Log** (`#log-button`: a round + below 900 px,
+   "+ Log" from 900 px; it opens the log dialog with every option), from
+   900 px the links History, Customs and Settings (`.top-links`), and
+   **Menu** (`#menu-button`, three lines; its name "Menu"). With alerts
+   (`S.alerts`) Menu carries their count (`.menu-count`, and "Menu, 1 alert"
+   as its name). No date line, no tabs, no banner.
+2. **The home** (`homeCalendar` in `calendar.js`, `.cal-wrap`): on a phone, the
+   month, its key, the chosen day and Now, one under the other; from 900 px
+   the month at the left and a 320 px column at the right with Now and then
+   the chosen day.
+   - **Now** (`#status-line`): "Now", then `S.status.headline` and, smaller,
+     `S.status.detail`. No buttons.
+   - **The chosen day** (`#chosen-day`): its civil date and its Hebrew date,
+     then two cards, its day (`#sel-day`) and its night (`#sel-night`):
+     "☀ Day · sunrise – sunset" or "☾ Night · from sunset", and what falls in
+     it, tinted as on the month. Choosing a day on the month changes it; it
+     starts on today. The timeline shows Now only.
+3. **The month**: the title at the left with the civil span beside it, then
+   "Today" (only when another month is shown), previous and next (on a
+   phone: previous, the title in the middle, next). Then a **lined grid** (a
+   line between every day and every week, a shaded row of weekday names
+   ending in Shabbos, rounded corners); under it the key (`#cal-legend`:
+   "Left: day · right: night", one swatch per tint, and Today). The chosen
+   day has a dark edge inside it.
    - Each day (`button.day`, `#day-<date>`) has two parts:
      - **a strip** (`.num`): the civil day at the left (`.cd`), the Hebrew day
        at the right in Hebrew letters (`.hd`, whatever the terms setting; with
@@ -170,20 +181,28 @@ the fewest words: the people using it know what every term means.
      Location.
 4. **The log dialog** (`logdialog.js`, `openLog()`, `#log-dialog`, a native
    modal `<dialog>`): a sheet along the bottom on a phone, a 400 px window from
-   640 px. No heading and no text: top to bottom,
+   640 px (a grip at the top of the sheet). No heading and no text: top to
+   bottom,
+   - **what is recorded on that date** (`#log-recorded`, only when there is
+     something): one row each, its icon and its name, with a bin
+     (`#log-del-<id>`). The bin asks in the row, "Delete stain?", with
+     **Delete** (`#log-del-yes`, `DELETE /api/entries/:id`) and **Keep**
+     (`#log-del-no`). The month and the dialog are redrawn at once;
    - **the options** (`.log-opt`, `#log-opt-<kind>`, one column, every row
-     the same size): from the Log button all four (period, stain, hefsek,
-     bedikah not clean); from a day only what that day can have
-     (`optionsFor()`): the hefsek taharah from the first day it can be done
-     until it is logged; "bedikah not clean" in the clean days; the period
-     and a stain always. Mikvah night is never an option: it follows from the
-     hefsek taharah and the seven clean days. Every row is the same plain
-     tint, with its icon in its colour, until it is tapped; the chosen row
-     (`.on`) takes its colour. The likeliest option for the day comes first
-     in bold (`.likely`): the hefsek taharah on a day it can be done, the
-     period on a day of an onah. Nothing is chosen until a tap. Up and Down
-     move between the rows;
-   - **date and time** in one row, 70 : 30 (`#log-date`, no later than today;
+     the same size): all four on every date (period, stain, hefsek, bedikah
+     not clean). The date only decides their order (`optionsFor()`): the
+     hefsek taharah first from the first day it can be done until it is
+     logged; "bedikah not clean" first in the clean days; the period first
+     otherwise. Mikvah night is never an option: it follows from the hefsek
+     taharah and the seven clean days. Every row is the same plain tint, with
+     its icon in its colour, until it is tapped; the chosen row (`.on`) takes
+     its colour. The likeliest option for the day is also bold (`.likely`):
+     the hefsek taharah on a day it can be done, the period on a day of an
+     onah. Nothing is chosen until a tap, and the focus starts on the dialog
+     itself; Down goes to the first row, and Up and Down move between rows;
+   - **date and time** in one row, 70 : 30, shown as words ("Thu, Dec 3",
+     "4:37 PM") with the browser's own picker over them, unseen, so a tap
+     anywhere on the field opens it (`#log-date`, no later than today;
      `#log-time`, now when the date is today, empty for an earlier day; not
      used for a hefsek taharah);
    - **Save** (`#log-save`), the one solid button. It records with
