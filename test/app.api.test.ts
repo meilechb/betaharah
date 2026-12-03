@@ -926,12 +926,14 @@ describe('one account never sees another', () => {
     expect((await b.state()).phones[0].name).toBe('');
   });
 
-  it('a number that has an account cannot be added to another, even with its code', async () => {
+  it('a number that has an account is not added to another with its code; a merge is offered instead, and nothing changes until it is done', async () => {
     world.clock.now += 2 * MINUTE;
     expect((await a.post('/api/phones/code', { number: OTHER })).status).toBe(200);
     const r = await a.post('/api/phones/verify', { number: OTHER, code: lastCode(OTHER) });
-    expect(r.status).toBe(400);
-    expect(r.json.error).toContain('already belongs to another account');
+    expect(r.status).toBe(409);
+    expect(typeof r.json.merge).toBe('string');
+    // the offer is good only for the account that proved the phone
+    expect((await b.get(`/api/merge?token=${encodeURIComponent(r.json.merge)}`)).status).toBe(400);
     expect((await a.state()).phones.map((p: any) => p.number)).toEqual([HUSBAND]);
     expect((await b.state()).entries.map((e: any) => e.note)).toEqual(['note of B']); // B is untouched and still signed in
   });
@@ -2991,5 +2993,149 @@ describe('Sign in with Google', () => {
     expect(gone.status, JSON.stringify(gone.json)).toBe(200);
     expect(await count('households')).toBe(0);
     expect(await count('google_ids')).toBe(0);
+  });
+});
+
+describe('merging two accounts', () => {
+  async function googleAccount(client = new Client('203.0.113.70')): Promise<Client> {
+    const start = await client.get('/api/auth/google/start');
+    const state = new URL(start.res.headers.get('location') as string).searchParams.get('state') as string;
+    const back = await client.get(`/api/auth/google/callback?code=login-code&state=${encodeURIComponent(state)}`);
+    expect(back.res.headers.get('location')).toBe('/app/');
+    expect((await client.put('/api/app', appSettings())).status).toBe(200);
+    expect((await client.put('/api/halachic', BASIC)).status).toBe(200);
+    return client;
+  }
+
+  /** From `client`, adds a phone that is on another account; returns the merge offer. */
+  async function offer(client: Client, number: string): Promise<string> {
+    world.clock.now += 2 * MINUTE;
+    expect((await client.post('/api/phones/code', { number })).status).toBe(200);
+    const r = await client.post('/api/phones/verify', { number, code: lastCode(number) });
+    expect(r.status, JSON.stringify(r.json)).toBe(409);
+    return r.json.merge as string;
+  }
+
+  const notes = async (c: Client): Promise<string[]> => (await c.state()).entries.map((e: any) => e.note).sort();
+
+  it('a Google account takes in a phone account, keeping the phone account’s dates; the phone then signs in to it', async () => {
+    await site({ google: true });
+    const g = await googleAccount();
+    expect((await g.post('/api/entries', { kind: 'flow', date: '2026-11-01', part: 'day', note: 'on google' })).status).toBe(200);
+    const p = await account(HUSBAND, new Client('203.0.113.71'));
+    expect((await p.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'night', note: 'on phone' })).status).toBe(200);
+
+    const token = await offer(g, HUSBAND);
+    const preview = await g.get(`/api/merge?token=${encodeURIComponent(token)}`);
+    expect(preview.status).toBe(200);
+    expect(preview.json.this).toMatchObject({ entries: 1, firstEntry: '2026-11-01', googleEmail: 'ada@example.com', phones: [] });
+    expect(preview.json.other).toMatchObject({ entries: 1, firstEntry: '2026-11-22', googleEmail: null, phones: [{ number: HUSBAND, name: '' }] });
+    const copy = await g.get(`/api/merge/export?token=${encodeURIComponent(token)}`);
+    expect(copy.text).toContain('on phone');
+
+    const done = await g.post('/api/merge', { token, keep: 'other' });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    expect(done.json.merged).toBe(true);
+    expect(await count('households')).toBe(1);
+    expect(await notes(g)).toEqual(['on phone']);
+    const s = await g.state();
+    expect(s.phones.map((x: any) => x.number)).toEqual([HUSBAND]);
+    expect(s.account.googleEmail).toBe('ada@example.com');
+    // the phone's old session named the deleted account; it signs in again and finds the merged one
+    expect((await p.get('/api/state')).status).toBe(401);
+    world.clock.now += 2 * MINUTE;
+    const again = await signIn(HUSBAND, new Client('203.0.113.72'));
+    expect(await notes(again)).toEqual(['on phone']);
+    expect((await again.state()).account.googleEmail).toBe('ada@example.com');
+    // the offer is used up
+    expect((await g.post('/api/merge', { token, keep: 'other' })).status).toBe(400);
+    // nothing of either account is readable in the database
+    const db = await dump();
+    expect(db).not.toContain('on phone');
+    expect(db).not.toContain('ada@example.com');
+  });
+
+  it('combines the dates of both, counting an entry that is in both once, with the settings of the account chosen', async () => {
+    await site();
+    const a = await account(HUSBAND, new Client('203.0.113.73'));
+    const b = await account(OTHER, new Client('203.0.113.74'));
+    expect((await a.post('/api/entries', { kind: 'flow', date: '2026-10-25', part: 'day', note: 'A only' })).status).toBe(200);
+    expect((await a.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'night', note: 'both' })).status).toBe(200);
+    expect((await b.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'night', note: 'both, again' })).status).toBe(200);
+    expect((await b.put('/api/app', appSettings({ terms: 'he' }))).status).toBe(200);
+    const token = await offer(a, OTHER);
+    expect((await a.post('/api/merge', { token, keep: 'both' })).status).toBe(400); // whose settings: not said
+    const done = await a.post('/api/merge', { token, keep: 'both', settingsFrom: 'other' });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    const s = await a.state();
+    expect(s.entries).toHaveLength(2);
+    expect(s.app.terms).toBe('he');
+    expect(s.phones.map((x: any) => x.number).sort()).toEqual([HUSBAND, OTHER].sort());
+    expect(s.account.number).toBe(HUSBAND); // still signed in as before
+    expect(await count('households')).toBe(1);
+    expect(await count('phones')).toBe(2);
+  });
+
+  it('asks which phones to leave out when together there would be more than the limit, and never the phone signed in', async () => {
+    await site();
+    const a = await account(HUSBAND, new Client('203.0.113.75'));
+    await addPhone(a, WIFE);
+    await addPhone(a, '+17324440103');
+    const b = await account(OTHER, new Client('203.0.113.76'));
+    await addPhone(b, '+17324440104');
+    const token = await offer(a, OTHER);
+    const preview = await a.get(`/api/merge?token=${encodeURIComponent(token)}`);
+    expect(preview.json.maxPhones).toBe(4);
+    expect(preview.json.signedInWith).toBe(HUSBAND);
+    const full = await a.post('/api/merge', { token, keep: 'this' });
+    expect(full.status).toBe(400);
+    expect(full.json.error).toContain('at most 4');
+    expect((await a.post('/api/merge', { token, keep: 'this', dropPhones: [HUSBAND] })).status).toBe(400);
+    const done = await a.post('/api/merge', { token, keep: 'this', dropPhones: ['+17324440104'] });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    expect((await a.state()).phones).toHaveLength(4);
+    expect(await count('phones')).toBe(4);
+    // the phone left out has no account now, and is free to start one or be added again
+    world.clock.now += 2 * MINUTE;
+    const alone = await signIn('+17324440104', new Client('203.0.113.77'));
+    expect((await alone.state()).entries).toEqual([]);
+  });
+
+  it('a phone account that signs in with a Google account belonging to another account is offered the merge', async () => {
+    await site({ google: true });
+    const g = await googleAccount();
+    expect((await g.post('/api/entries', { kind: 'flow', date: '2026-11-22', part: 'night', note: 'on google' })).status).toBe(200);
+    const p = await account(HUSBAND, new Client('203.0.113.78'));
+    const start = await p.get('/api/auth/google/start');
+    const state = new URL(start.res.headers.get('location') as string).searchParams.get('state') as string;
+    const back = await p.get(`/api/auth/google/callback?code=login-code&state=${encodeURIComponent(state)}`);
+    const to = new URL(back.res.headers.get('location') as string, 'https://cal.example');
+    expect(to.pathname).toBe('/app/');
+    expect(to.hash).toBe('#settings/merge');
+    const token = to.searchParams.get('merge') as string;
+    expect(token).toBeTruthy();
+    expect(await count('households')).toBe(2); // nothing merged yet
+    const done = await p.post('/api/merge', { token, keep: 'other' });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    expect(await notes(p)).toEqual(['on google']);
+    expect((await p.state()).account.googleEmail).toBe('ada@example.com');
+    expect(await count('google_ids')).toBe(1);
+    // Google now opens the merged account
+    expect((await g.get('/api/state')).status).toBe(401);
+    const again = await googleAccount(new Client('203.0.113.79'));
+    expect((await again.state()).phones.map((x: any) => x.number)).toEqual([HUSBAND]);
+  });
+
+  it('keeps the Google Calendar connection of the other account when the kept one has none', async () => {
+    await site({ google: true });
+    const a = await account(HUSBAND, new Client('203.0.113.80'));
+    const b = await account(OTHER, new Client('203.0.113.81'));
+    const start = await b.get('/api/google/start');
+    const st = new URL(start.res.headers.get('location') as string).searchParams.get('state') as string;
+    expect((await b.get(`/api/google/callback?code=good-code&state=${encodeURIComponent(st)}`)).res.headers.get('location')).toContain('google=connected');
+    const token = await offer(a, OTHER);
+    expect((await a.post('/api/merge', { token, keep: 'this' })).status).toBe(200);
+    expect((await a.state()).calendar.google.connected).toBe(true);
+    expect(world.google.revoked).toEqual([]);
   });
 });

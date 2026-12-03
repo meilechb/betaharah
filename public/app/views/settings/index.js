@@ -24,6 +24,7 @@ import { languageSection } from './language.js';
 import { textingSection } from './texting.js';
 import { signInSection } from './signin.js';
 import { dataSection } from './data.js';
+import { mergeSection } from './merge.js';
 
 /**
  * Each section: { id, title, icon, summary(), flag(), view(rest) }.
@@ -105,7 +106,8 @@ export function viewSettings() {
   settle();
   const path = currentPath();
   const [id, ...rest] = path ? path.split('/') : [];
-  const section = SECTIONS.find(s => s.id === id) || null;
+  // Merging accounts is not in the list: it is opened by an offer (merge.js).
+  const section = SECTIONS.find(s => s.id === id) || (id === mergeSection.id ? mergeSection : null);
   const shown = section || SECTIONS[0];
   const view = h(
     'div',

@@ -374,6 +374,79 @@ export async function deleteHousehold(db: D1Database, id: string): Promise<void>
   ]);
 }
 
+/**
+ * Merges household `other` into household `self` (see merge.ts), in one
+ * transaction: `self` is saved with `data`, every phone and Google sign-in
+ * of `other` moves to `self` except those in `dropPhoneHashes` and
+ * `dropGoogleHashes` (which are deleted, from either household), and
+ * `other` is deleted with its codes and links.
+ *
+ * Returns false, with nothing changed, if either household was saved by
+ * someone else since it was loaded (the caller loads both again). D1 runs a
+ * batch as one transaction and undoes all of it when a statement fails
+ * (https://developers.cloudflare.com/d1/worker-api/d1-database/#batch); the
+ * first statement fails on purpose, by putting NULL in a NOT NULL column,
+ * when either version has moved on. An UPDATE that matches no row would not
+ * fail, so the version conditions cannot be left to the UPDATEs alone.
+ */
+export async function mergeHouseholds(
+  env: Env,
+  args: { self: Household; other: Household; data: HouseholdData; dropPhoneHashes: string[]; dropGoogleHashes: string[]; now: number },
+): Promise<boolean> {
+  const { self, other, now } = args;
+  const db = env.DB;
+  const guard = `merge-guard:${randomId()}`;
+  const encrypted = await encrypt(env.ENCRYPTION_KEY, JSON.stringify(args.data), context(self.id));
+  const statements = [
+    db
+      .prepare(
+        `INSERT INTO counters (key, value, expires_at) VALUES (?1,
+           CASE WHEN EXISTS (SELECT 1 FROM households WHERE id = ?2 AND version = ?3)
+                 AND EXISTS (SELECT 1 FROM households WHERE id = ?4 AND version = ?5) THEN 1 ELSE NULL END,
+           ?6)`,
+      )
+      .bind(guard, self.id, self.version, other.id, other.version, now + 60_000),
+  ];
+  for (const hash of args.dropPhoneHashes) {
+    statements.push(
+      db.prepare('DELETE FROM phones WHERE hash = ? AND household_id IN (?, ?)').bind(hash, self.id, other.id),
+      db.prepare('DELETE FROM codes WHERE phone_hash = ?').bind(hash),
+      db.prepare('DELETE FROM link_tokens WHERE phone_hash = ?').bind(hash),
+    );
+  }
+  for (const hash of args.dropGoogleHashes) {
+    statements.push(db.prepare('DELETE FROM google_ids WHERE hash = ? AND household_id IN (?, ?)').bind(hash, self.id, other.id));
+  }
+  statements.push(
+    db.prepare('UPDATE phones SET household_id = ? WHERE household_id = ?').bind(self.id, other.id),
+    db.prepare('UPDATE google_ids SET household_id = ? WHERE household_id = ?').bind(self.id, other.id),
+    db.prepare('DELETE FROM codes WHERE household_id = ?').bind(other.id),
+    db.prepare('DELETE FROM join_codes WHERE household_id = ?').bind(other.id),
+    db.prepare('DELETE FROM link_tokens WHERE household_id = ?').bind(other.id),
+    // Before self is saved: the calendar link's fingerprint is unique, and may move from other to self.
+    db.prepare('DELETE FROM households WHERE id = ?').bind(other.id),
+    db
+      .prepare('UPDATE households SET version = version + 1, data = ?, updated_at = ?, link_hash = ?, wake_at = ?, refresh_at = ? WHERE id = ? AND version = ?')
+      .bind(encrypted, now, await linkHash(env, args.data), nextWake(args.data), now, self.id, self.version),
+    db.prepare('DELETE FROM counters WHERE key = ?').bind(guard),
+  );
+  try {
+    await db.batch(statements);
+  } catch (e) {
+    if (e instanceof Error && /NOT NULL/i.test(e.message)) return false;
+    throw e;
+  }
+  self.version += 1;
+  self.data = args.data;
+  return true;
+}
+
+/** The fingerprints of the Google accounts that sign in to a household. */
+export async function googleIdsOf(db: D1Database, householdId: string): Promise<string[]> {
+  const { results } = await db.prepare('SELECT hash FROM google_ids WHERE household_id = ?').bind(householdId).all<{ hash: string }>();
+  return results.map(r => r.hash);
+}
+
 // ---------- phones (sign-in identities) ----------
 
 export interface PhoneRow {
