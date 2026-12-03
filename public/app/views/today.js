@@ -1,8 +1,9 @@
 /*
  * The home screen and the pages that used to stand beside it on Today.
  *
- *   viewHome()     the calendar and nothing else: one status line (the
- *                  server's headline and detail) and the month (calendar.js).
+ *   viewHome()     the calendar and nothing else: the status card (the
+ *                  server's headline and detail, and during the seven clean
+ *                  days the seven steps with today's marked) and the month (calendar.js).
  *                  Without a location: the one sentence and a button to
  *                  Settings, Location.
  *   viewComing()   "Coming up": the server's alerts, the "Getting started"
@@ -39,12 +40,6 @@ export function viewHome() {
   return h(
     'div',
     { class: 'home' },
-    h(
-      'p',
-      { class: 'status-line', id: 'status-line' },
-      h('span', { class: 'headline', id: 'status-headline' }, S.status.headline),
-      S.status.detail ? h('span', { class: 'detail', id: 'status-detail' }, S.status.detail) : null,
-    ),
     homeCalendar(),
   );
 }

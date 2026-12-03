@@ -23,6 +23,8 @@ import { viewSettings } from './views/settings/index.js';
 import { setMergeToken } from './views/settings/merge.js';
 import { recordPage } from './views/record.js';
 import { openSheet } from './views/sheet.js';
+import { openLog } from './views/logdialog.js';
+import { viewSwitch } from './views/calendar.js';
 import { captureFocus, captureOpen, hasUnsavedChanges, mayLeave, restoreFocus, restoreOpen, signOut } from './views/shared.js';
 
 /**
@@ -33,7 +35,7 @@ import { captureFocus, captureOpen, hasUnsavedChanges, mayLeave, restoreFocus, r
 const PAGES = [
   { id: 'today', label: 'Calendar', view: viewHome },
   { id: 'coming', label: 'Coming up', view: viewComing },
-  { id: 'log', label: 'Log', view: viewLog },
+  { id: 'log', label: 'History', view: viewLog },
   { id: 'customs', label: 'Customs', view: viewCustoms },
   { id: 'settings', label: 'Settings', view: viewSettings },
   { id: 'texting', label: 'Texting', view: viewTexting },
@@ -83,9 +85,30 @@ function header() {
     h(
       'div',
       { class: 'brand-row' },
-      h('h1', {}, h('a', { class: 'brand', id: 'home-link', href: '#today', onclick: e => (e.preventDefault(), go('today')) }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), 'Betaharah')),
+      h('h1', {}, h('a', { class: 'brand', id: 'home-link', href: '#today', onclick: e => (e.preventDefault(), go('today')) }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), h('span', { class: 'brand-word' }, 'Betaharah'))),
       S.demo ? h('span', { class: 'tag info demo-tag', id: 'demo-tag' }, 'Test account') : null,
     ),
+    // Calendar | Timeline, on the home page
+    tab === 'today' && S.status && S.grid ? viewSwitch() : null,
+    h(
+      'div',
+      { class: 'top-actions' },
+      S.status && S.grid
+        ? h(
+            'button',
+            { type: 'button', class: 'primary log-button', id: 'log-button', 'aria-haspopup': 'dialog', 'aria-label': 'Log', onclick: () => openLog({ all: true, opener: 'log-button' }) },
+            plusIcon(),
+            h('span', { class: 'log-word' }, 'Log'),
+          )
+        : null,
+      // on a wide screen, the pages used most, beside Menu
+      h(
+        'nav',
+        { class: 'top-links', 'aria-label': 'Pages' },
+        [['log', 'History'], ['customs', 'Customs'], ['settings', 'Settings']].map(([id, label]) =>
+          h('a', { href: '#' + id, id: 'top-' + id, class: tab === id ? 'on' : null, 'aria-current': tab === id ? 'page' : null, onclick: e => (e.preventDefault(), go(id)) }, label),
+        ),
+      ),
     h(
       'button',
       {
@@ -97,10 +120,25 @@ function header() {
         onclick: openMenu,
       },
       menuIcon(),
-      h('span', {}, 'Menu'),
+      h('span', { class: 'menu-word' }, 'Menu'),
       n ? h('span', { class: 'menu-count', 'aria-hidden': 'true' }, String(n)) : null,
     ),
+    ),
   );
+}
+
+/** A plus, for the Log button. */
+function plusIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M12 5v14M5 12h14');
+  svg.append(path);
+  return svg;
 }
 
 /** The menu: every page, Help and Sign out; a sheet on a phone, a list under the button on a wide screen. */

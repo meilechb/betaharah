@@ -1,9 +1,9 @@
 /*
  * Recording an entry, in three ways that share one request and one answer:
- *   - one tap: the items of a day's popup on the calendar (recordNow);
+ *   - the log dialog (logdialog.js), which records and then calls announce();
  *   - the full form, for any kind, any date, a clock time, a note and the
- *     vesatot switch: its own page (#record, recordPage), opened from a day's
- *     popup ("More", openRecord); on the Log it is "Add a past entry" (recordCard).
+ *     vesatot switch: its own page (#record, recordPage); on History it is
+ *     "Add a past entry" (recordCard).
  * The server's confirmation is shown where the entry was recorded from, with
  * Undo; a refusal is shown beside the button or in the form (notice()).
  */
@@ -13,7 +13,8 @@ import { entryMark } from './marks.js';
 import { attempt, longDate, refresh, region, today } from './shared.js';
 import { focusDay } from './calendar.js';
 
-const KINDS = ['flow', 'stain', 'hefsek', 'broken', 'mikvah'];
+// Mikvah night is never logged: it follows from the hefsek taharah and the seven clean days.
+const KINDS = ['flow', 'stain', 'hefsek', 'broken'];
 
 /** The form. where: where its confirmation is shown ('status' on Today, 'log' on the Log); opener: the id of the control that opened it. */
 const blank = () => ({ open: false, kind: null, mode: 'now', date: '', how: '', time: '', veset: true, note: '', error: '', fieldError: '', where: 'status', opener: null });
@@ -46,6 +47,11 @@ function kindHelp(kind) {
 const nowLabel = kind => (kind === 'hefsek' ? 'Today' : kind === 'mikvah' ? 'Tonight' : 'Now');
 
 // ---------- the answer: confirmation with Undo, or the refusal ----------
+
+/** An entry recorded elsewhere (the log dialog): its sentence, with Undo, is shown at this place. */
+export function announce(result, where) {
+  succeeded(result, where);
+}
 
 /** The entry was recorded: adopt the new state, and show the server's sentence where it was recorded from. */
 function succeeded(result, where, before) {
@@ -104,7 +110,7 @@ function undo(e) {
       document.getElementById('rec-done')?.focus();
     },
     fail: message => {
-      d.undoError = message + ' Remove it in the Log.';
+      d.undoError = message + ' Remove it in History.';
       render();
     },
   });
@@ -123,7 +129,7 @@ export function notice(where) {
       'span',
       { class: 'rec-done-actions' },
       done.id ? button({ label: 'Undo', variant: 'link', attrs: { id: 'rec-undo' }, onclick: undo }) : null,
-      where === 'log' ? null : button({ label: 'See in Log', variant: 'link', attrs: { id: 'rec-see-log' }, onclick: () => go('log') }),
+      where === 'log' ? null : button({ label: 'See in History', variant: 'link', attrs: { id: 'rec-see-log' }, onclick: () => go('log') }),
     ),
     done.undoError ? h('span', { class: 'error', role: 'alert' }, icon('alert', { size: 'sm' }), h('span', {}, done.undoError)) : null,
   );

@@ -2826,7 +2826,9 @@ describe('the month calendar on the dashboard', () => {
     const { grid } = s;
     expect(grid.events.length).toBeGreaterThan(8);
     for (const e of grid.events) {
-      expect(Object.keys(e).sort()).toEqual(['allDay', 'description', 'end', 'endDate', 'key', 'kind', 'light', 'projected', 'start', 'startDate', 'title']);
+      expect(Object.keys(e).sort()).toEqual(['allDay', 'description', 'end', 'endDate', 'key', 'kind', 'light', 'onahs', 'projected', 'start', 'startDate', 'title']);
+      // only an onah names which onot it is
+      if (e.kind !== 'onah') expect(e.onahs).toEqual([]);
       expect(e.startDate >= '2026-09-22' || e.endDate >= '2026-09-22').toBe(true);
       expect(e.startDate <= '2027-03-27').toBe(true);
       expect(e.endDate >= e.startDate).toBe(true);
@@ -2834,6 +2836,12 @@ describe('the month calendar on the dashboard', () => {
     // in order of start
     const starts = grid.events.map((e: any) => e.startDate);
     expect([...starts].sort()).toEqual(starts);
+
+    // an onah names which onot it is: one flow gives the onah beinonis and the vest hachodesh
+    const onot = grid.events.filter((e: any) => e.kind === 'onah' && !e.light);
+    expect(onot.length).toBeGreaterThan(0);
+    for (const o of onot) expect(o.onahs.length).toBeGreaterThan(0);
+    expect(new Set(onot.flatMap((o: any) => o.onahs))).toEqual(new Set(['onah beinonis', 'vest hachodesh']));
 
     const flow = grid.events.find((e: any) => e.kind === 'flow');
     expect(flow).toMatchObject({ title: 'Flow (night)', allDay: false, projected: false, light: false, startDate: '2026-11-22', endDate: '2026-11-23' });

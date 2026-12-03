@@ -1,27 +1,35 @@
 /*
- * The home screen's month, drawn from S.grid (src/app/grid.ts), and the small
- * popup of a day. The month pages by Hebrew month or by civil month, as the
- * Dates setting has it (dates.js):
- *   hebrew  Hebrew months; the large number is the Hebrew day, the small one the civil day
- *   civil   civil months; the civil day only
- *   both    civil months; the large number is the civil day, the small one the Hebrew day
- * Each day: its numbers, today outlined, Shabbat and Yom Tov shaded, the days
- * of a niddah period (from the day it began through its mikvah night) tinted,
- * and the marks of marks.js (with a word beside each from about 700 px).
- * Under the month: "Tap a day" / "Choose a day" and "Key" (the legend, in a sheet).
+ * The home screen's month, drawn from S.grid (src/app/grid.ts). The month
+ * pages by Hebrew month or by civil month, as the Dates setting has it
+ * (dates.js). A lined grid; in each day:
+ *   - a strip at the top: the civil day at the left, the Hebrew day at the
+ *     right in Hebrew letters (not in the civil setting); the strip is dark
+ *     on today and shaded on Shabbat and Yom Tov;
+ *   - under it two halves: the day at the left, the night that begins that
+ *     evening at the right. A half is tinted for what falls in it (a period,
+ *     a hefsek taharah, a clean day, mikvah night, an onah, Or Zarua), with a
+ *     word from about 700 px and a symbol below that; the empty halves of a
+ *     niddah day are tinted pink. A clean day is the night before and the day.
+ * Under the month: a key of the tints. Beside it on a wide screen (under
+ * it on a phone): the chosen day, with a card for its day and one for its
+ * night; and Now, the server's headline and detail.
  *
- * Tapping a day opens a small popup beside it (daypop.js): what is expected
- * that day, what is recorded on it with Edit and Delete, and what can be added.
- * Arrow keys move between days, across months.
+ * The header holds a switch, Calendar | Timeline (kept in this browser). The
+ * timeline lists the days that matter from the start of the current period:
+ * each row the date (civil at the left, Hebrew at the right), its day and its
+ * night, with the same tints, words and times; a stretch with nothing in it
+ * is one line with its dates. A row of today or earlier opens the log dialog.
+ *
+ * Choosing today or an earlier day opens the log dialog for it (logdialog.js);
+ * a later day opens nothing. Arrow keys move between days, across months.
  */
 import { button, h } from '../lib.js';
-import { S, currentTab, go, t } from '../store.js';
-import { cleanDayNumber, isNight, legend, mark, spoken } from './marks.js';
-import { addDays, fmtDate, refresh, region, term, weekdayOf } from './shared.js';
-import { clearNotice, notice } from './record.js';
+import { S, go, render, t } from '../store.js';
+import { cleanDayNumber, isDone, isNight, spoken } from './marks.js';
+import { addDays, fmtDate, refresh, region, weekdayOf } from './shared.js';
+import { notice } from './record.js';
 import { datesMode, spokenDate } from './dates.js';
-import { openSheet } from './sheet.js';
-import { dayPopup, placePopup } from './daypop.js';
+import { openLog } from './logdialog.js';
 
 const WEEKDAYS = [
   ['Sun', 'Sunday'],
@@ -35,7 +43,60 @@ const WEEKDAYS = [
 const KIND_ORDER = { flow: 0, hefsek: 1, clean_day: 2, mikvah: 3, onah: 4 };
 
 /** What is shown: the page (a month's key), the chosen day, and the day whose popup is open. */
-const cal = { page: null, selected: null, pop: null, grid: null, mode: null };
+const cal = { page: null, selected: null, grid: null, mode: null, view: savedView() };
+
+/** Calendar or Timeline, as this browser last had it. */
+function savedView() {
+  try {
+    return localStorage.getItem('betaharah.view') === 'timeline' ? 'timeline' : 'calendar';
+  } catch (e) {
+    return 'calendar';
+  }
+}
+function setView(view) {
+  cal.view = view;
+  try {
+    localStorage.setItem('betaharah.view', view);
+  } catch (e) {
+    /* not kept: it only remembers the choice */
+  }
+  render();
+  document.getElementById('view-' + view)?.focus();
+}
+
+/**
+ * The months the calendar pages by, as chosen on the calendar (kept in this
+ * browser); until one is chosen, the Dates setting. 'hebrew', or for English
+ * months 'both' (the Hebrew day as well) or 'civil' (when the setting has the
+ * civil day only).
+ */
+function monthsMode() {
+  const setting = datesMode();
+  let chosen = null;
+  try {
+    chosen = localStorage.getItem('betaharah.months');
+  } catch (e) {
+    chosen = null;
+  }
+  if (chosen === 'hebrew') return 'hebrew';
+  if (chosen === 'civil') return setting === 'civil' ? 'civil' : 'both';
+  return setting;
+}
+function setMonths(which) {
+  try {
+    localStorage.setItem('betaharah.months', which);
+  } catch (e) {
+    /* not kept: it only remembers the choice */
+  }
+  refresh('cal');
+  document.getElementById('months-' + which)?.focus();
+}
+/** Hebrew | English months. */
+function monthsSwitch() {
+  const now = monthsMode() === 'hebrew' ? 'hebrew' : 'civil';
+  const item = (which, label) => h('button', { type: 'button', id: 'months-' + which, class: 'view-opt', 'aria-pressed': String(now === which), onclick: () => setMonths(which) }, label);
+  return h('div', { class: 'view-switch months-switch', role: 'group', 'aria-label': 'Months' }, item('hebrew', 'Hebrew'), item('civil', 'English'));
+}
 
 let idx = { grid: null };
 
@@ -99,7 +160,7 @@ function index() {
   for (const list of starting.values()) list.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (isNight(a) ? 1 : 0) - (isNight(b) ? 1 : 0));
   const first = S.grid.days[0].date;
   const last = S.grid.days[S.grid.days.length - 1].date;
-  idx = { grid: S.grid, days, starting, niddah: niddahDays(S.grid.events, first, last), pages: {} };
+  idx = { grid: S.grid, days, starting, niddah: niddahDays(S.grid.events, first, last), halves: halvesOf(S.grid.events), pages: {} };
   return idx;
 }
 
@@ -177,7 +238,7 @@ function pagesFor(i, mode) {
 
 function ensureState() {
   const i = index();
-  const mode = datesMode();
+  const mode = monthsMode();
   const p = pagesFor(i, mode);
   // A new day (or a first visit) starts on today; a new setting shows the chosen day's month.
   if (cal.grid !== S.grid || cal.mode !== mode) {
@@ -191,158 +252,200 @@ function ensureState() {
 
 // ---------- the month ----------
 
-/** The word beside a mark, from about 700 px: "Period", "Hefsek", "Clean 3", "Mikvah", "Onah". */
-function cellWord(e) {
+const cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** Hebrew numerals for a day of the month: 14 -> י״ד, 1 -> א׳. */
+const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+const TENS = ['', 'י', 'כ', 'ל'];
+function gematria(n) {
+  let letters = n === 15 ? 'טו' : n === 16 ? 'טז' : TENS[Math.floor(n / 10)] + ONES[n % 10];
+  return letters.length === 1 ? letters + '׳' : letters.slice(0, -1) + '״' + letters.slice(-1);
+}
+const MONTHS_HE = { Nisan: 'ניסן', Iyar: 'אייר', Sivan: 'סיון', Tammuz: 'תמוז', Av: 'אב', Elul: 'אלול', Tishrei: 'תשרי', Cheshvan: 'חשון', Kislev: 'כסלו', Teves: 'טבת', Shvat: 'שבט', Adar: 'אדר', 'Adar I': 'אדר א׳', 'Adar II': 'אדר ב׳' };
+/** The Hebrew day in Hebrew letters, whatever the terms setting. */
+function hebrewDayLetters(day) {
+  const d = String(day.hebrewDay);
+  return /^\d+$/.test(d) ? gematria(Number(d)) : d;
+}
+const hebrewMonthLetters = day => MONTHS_HE[day.hebrewMonth] || day.hebrewMonth;
+
+/**
+ * What falls in each half of each date: { day, night }, each null or
+ * { kind, word, glyph, projected }. A clean day is the night before and the day.
+ * When two things fall in one half, the one that matters more is shown.
+ */
+const RANK = { period: 6, hefsek: 5, mikvah: 4, clean: 3, onah: 2, oz: 1 };
+/** An onah's letters on a phone: B onah beinonis, Ch vest hachodesh, Hf vest haflagah. */
+const ONAH_GLYPH = { beinonis: 'B', hachodesh: 'Ch', haflagah: 'Hf', בינונית: 'ב', החודש: 'ח', ההפלגה: 'ה' };
+function halvesOf(events) {
+  const map = new Map();
+  const at = date => {
+    if (!map.has(date)) map.set(date, { day: null, night: null });
+    return map.get(date);
+  };
+  const put = (date, half, m) => {
+    const slot = at(date);
+    if (!slot[half] || RANK[m.kind] > RANK[slot[half].kind]) slot[half] = m;
+  };
   const he = S.terms === 'he';
-  const firstWord = key => t('{' + key + '}').split(' ')[0];
-  switch (e.kind) {
-    case 'flow':
-      return 'Period';
-    case 'hefsek':
-      return cap(firstWord('hefsek'));
-    case 'clean_day':
-      return (he ? t('{clean_day}').split(' ').pop() : 'Clean') + ' ' + (cleanDayNumber(e) || '');
-    case 'mikvah':
-      return he ? t('{mikvah_night}') : 'Mikvah';
-    case 'onah':
-      return term('onah');
-    default:
-      return '';
+  for (const e of events) {
+    const night = isNight(e);
+    switch (e.kind) {
+      case 'flow':
+        put(e.startDate, night ? 'night' : 'day', { kind: 'period', word: 'Period', glyph: '●', projected: false });
+        break;
+      case 'hefsek':
+        put(e.startDate, 'day', { kind: 'hefsek', word: cap1(t('{hefsek}').split(' ')[0]) + (isDone(e) ? ' ✓' : ''), glyph: isDone(e) ? 'H✓' : 'H', projected: !isDone(e), when: !isDone(e) && e.end ? 'before ' + e.end : '' });
+        break;
+      case 'clean_day': {
+        const n = cleanDayNumber(e);
+        const m = { kind: 'clean', word: (he ? t('{clean_day}').split(' ').pop() : 'Clean') + ' ' + n, glyph: String(n), projected: Boolean(e.projected) };
+        put(e.startDate, 'day', m);
+        put(addDays(e.startDate, -1), 'night', m);
+        break;
+      }
+      case 'mikvah':
+        put(e.startDate, 'night', { kind: 'mikvah', word: he ? t('{mikvah_night}') : 'Mikvah', glyph: 'M', projected: Boolean(e.projected), when: e.start ? 'after ' + e.start : '' });
+        break;
+      case 'onah': {
+        // which onah, by its full name in the chosen form of the terms: "Onah beinonis" or "עונה בינונית"
+        const names = e.onahs || [];
+        const short = names.map(n => n.split(' ').pop());
+        const full = names.map(cap1);
+        const oz = cap1(t('{or_zarua}'));
+        const word = e.light ? oz + (full.length ? '\n' + full.join('\n') : '') : full.length ? full.join('\n') : cap1(t('{onah}'));
+        const long = e.light ? oz + (names.length ? (S.terms === 'he' ? ': ' : ' of ') + names.join(', ') : '') : names.length ? cap1(names.join(', ')) : cap1(t('{onah}'));
+        const glyph = e.light ? 'OZ' : short.length ? ONAH_GLYPH[short[0]] || short[0].charAt(0) : night ? '☾' : '☀';
+        put(e.startDate, night ? 'night' : 'day', { kind: e.light ? 'oz' : 'onah', word, long, glyph: glyph + (!e.light && short.length > 1 ? '+' : ''), projected: false, when: e.start && e.end ? e.start + ' – ' + e.end : '' });
+        break;
+      }
+      default:
+    }
   }
+  return map;
 }
 
 function dayLabel(date, day, events, niddah) {
   const parts = [spokenDate(date)];
-  if (niddah) parts.push(cap(t('{niddah} day')));
+  if (niddah) parts.push(cap1(t('{niddah} day')));
   if (day.rest) parts.push(t('{shabbat} or {yom_tov}'));
   for (const e of events) parts.push(spoken(e));
   if (events.length === 0) parts.push('Nothing marked');
   return parts.join('. ') + '.';
 }
 
-/** The big and small numbers of a day, as the setting has them. */
-function numbers(date, day, mode) {
-  const civilDay = String(Number(date.slice(8)));
-  const lang = S.terms === 'he' ? 'he' : null;
-  if (mode === 'hebrew') {
-    return [h('span', { class: 'cd', lang }, day.hebrewDay), h('span', { class: 'hd' }, civilDay === '1' ? shortMonth(date) + ' 1' : civilDay)];
-  }
-  if (mode === 'civil') return [h('span', { class: 'cd' }, civilDay)];
-  return [h('span', { class: 'cd' }, civilDay), h('span', { class: 'hd', lang }, day.hebrewDay, day.monthStart ? h('span', { class: 'hm' }, ' ' + day.hebrewMonth) : null)];
+/** One half of a day: its tint, and a word (wide screens) or a symbol (phones). */
+function half(side, m, niddah, now) {
+  const kind = m ? m.kind : niddah ? 'niddah' : 'none';
+  return h(
+    'span',
+    { class: 'half h-' + side + ' k-' + kind + (m && m.projected ? ' projected' : '') + (m && m.word.includes('\n') ? ' many' : '') + (now ? ' now' : ''), 'aria-hidden': 'true' },
+    m ? h('span', { class: 'hw' }, m.word) : null,
+    m ? h('span', { class: 'hg' }, m.glyph) : null,
+  );
+}
+
+/** One day of the month; other: a day of the month before or after, shown to fill its week. */
+function dayCell(i, date, day, mode, other) {
+  const nowHalf = S.today && S.today.part === 'night' ? 'night' : 'day';
+  const events = i.starting.get(date) || [];
+  const halves = i.halves.get(date) || { day: null, night: null };
+  const isToday = date === S.grid.today;
+  const future = date > S.grid.today;
+  const niddah = i.niddah.has(date);
+  const selected = date === cal.selected;
+  return h(
+    'td',
+    { class: other ? 'other' : null },
+    h(
+      'button',
+      {
+        type: 'button',
+        id: 'day-' + date,
+        class: 'day' + (other ? ' other' : '') + (day.rest ? ' rest' : '') + (isToday ? ' today' : '') + (selected ? ' selected' : '') + (future ? ' future' : '') + (niddah ? ' niddah' : ''),
+        tabindex: selected ? '0' : '-1',
+        'aria-haspopup': future ? null : 'dialog',
+        'aria-current': isToday ? 'date' : null,
+        'aria-label': dayLabel(date, day, events, niddah),
+        onclick: () => choose(date),
+      },
+      h(
+        'span',
+        { class: 'num' },
+        h('span', { class: 'cd' }, String(Number(date.slice(8)))),
+        mode === 'civil' ? null : h('span', { class: 'hd', lang: 'he' }, hebrewDayLetters(day), day.monthStart ? h('span', { class: 'hm' }, ' ' + hebrewMonthLetters(day)) : null),
+      ),
+      niddah && !halves.day && !halves.night
+        ? h('span', { class: 'halves' }, h('span', { class: 'half whole k-niddah' + (isToday ? ' now' : ''), 'aria-hidden': 'true' }))
+        : h('span', { class: 'halves' }, half('day', halves.day, niddah, isToday && nowHalf === 'day'), half('night', halves.night, niddah, isToday && nowHalf === 'night')),
+    ),
+  );
+}
+
+/** A day before or after the month, to fill its week: the day itself when the grid has it, otherwise an empty square. */
+function otherCell(i, date, mode) {
+  const day = i.days.get(date);
+  return day ? dayCell(i, date, day, mode, true) : h('td', { class: 'pad' });
 }
 
 function monthGrid(i, page, mode) {
   const cells = [];
-  for (let k = 0; k < weekdayOf(page.cells[0].date); k++) cells.push(h('td', { class: 'pad' }));
+  const first = page.cells[0].date;
+  const last = page.cells[page.cells.length - 1].date;
+  for (let k = weekdayOf(first); k > 0; k--) cells.push(otherCell(i, addDays(first, -k), mode));
   for (const { date, day } of page.cells) {
     if (!day) {
-      cells.push(h('td', { class: 'out' }, h('span', { class: 'day none', 'aria-hidden': 'true' }, mode === 'hebrew' ? null : h('span', { class: 'cd' }, String(Number(date.slice(8)))))));
+      cells.push(h('td', { class: 'out' }, h('span', { class: 'day none', 'aria-hidden': 'true' })));
       continue;
     }
-    const events = i.starting.get(date) || [];
-    const selected = date === cal.selected;
-    const isToday = date === S.grid.today;
-    const niddah = i.niddah.has(date);
-    cells.push(
-      h(
-        'td',
-        {},
-        h(
-          'button',
-          {
-            type: 'button',
-            id: 'day-' + date,
-            class: 'day' + (day.rest ? ' rest' : '') + (isToday ? ' today' : '') + (selected ? ' selected' : '') + (cal.pop === date ? ' shown' : '') + (date > S.grid.today ? ' future' : '') + (niddah ? ' niddah' : ''),
-            tabindex: selected ? '0' : '-1',
-            'aria-haspopup': 'dialog',
-            'aria-expanded': String(cal.pop === date),
-            'aria-current': isToday ? 'date' : null,
-            'aria-label': dayLabel(date, day, events, niddah),
-            onclick: () => toggleDay(date),
-          },
-          numbers(date, day, mode),
-          h(
-            'span',
-            { class: 'marks' },
-            events.map(e => h('span', { class: 'chip' }, mark(e), h('span', { class: 'cw' }, cellWord(e)))),
-          ),
-        ),
-      ),
-    );
+    cells.push(dayCell(i, date, day, mode, false));
   }
+  for (let k = 1; cells.length % 7 !== 0; k++) cells.push(otherCell(i, addDays(last, k), mode));
   while (cells.length % 7 !== 0) cells.push(h('td', { class: 'pad' }));
   const rows = [];
   for (let k = 0; k < cells.length; k += 7) rows.push(h('tr', {}, cells.slice(k, k + 7)));
   return h(
     'table',
-    { class: 'month' + (mode === 'hebrew' ? ' by-hebrew' : ''), 'aria-labelledby': 'cal-title', onkeydown: onKey },
-    h('thead', {}, h('tr', {}, WEEKDAYS.map(([short, long], k) => h('th', { scope: 'col', abbr: long, class: k === 6 ? 'sat' : null }, h('span', { 'aria-hidden': 'true' }, short), h('span', { class: 'visually-hidden' }, long))))),
+    { class: 'month', 'aria-labelledby': 'cal-title', onkeydown: onKey },
+    h('thead', {}, h('tr', {}, WEEKDAYS.map(([short, long], k) => h('th', { scope: 'col', abbr: long, class: k === 6 ? 'sat' : null }, h('span', { 'aria-hidden': 'true' }, k === 6 ? t('{shabbat}') : short), h('span', { class: 'visually-hidden' }, long))))),
     h('tbody', {}, rows),
   );
 }
 
-// ---------- choosing a day, the popup, moving ----------
+// ---------- choosing a day, moving ----------
 
 const focusId = id => {
   const el = document.getElementById(id);
   if (el) el.focus({ preventScroll: true });
 };
 
-/** Chooses a day (moves the focus there; the popup closes). */
-function select(date, focus) {
+/** Chooses a day (moves the focus there). stay: a day of the next or previous month shown on this page does not turn the page. */
+function select(date, focus, stay) {
   const { i, p } = ensureState();
   if (!i.days.has(date)) return;
   cal.selected = date;
-  cal.page = p.of.get(date);
-  cal.pop = null;
+  if (!(stay && document.getElementById('day-' + date))) cal.page = p.of.get(date);
   refresh('cal');
   if (focus) focusId('day-' + date);
 }
 
-/** Opens a day's popup; tapping the open day again closes it. */
-function toggleDay(date) {
-  if (cal.pop === date) {
-    closePop();
-    return;
-  }
-  const { i, p } = ensureState();
-  if (!i.days.has(date)) return;
-  clearNotice('day');
-  cal.selected = date;
-  cal.page = p.of.get(date);
-  cal.pop = date;
-  refresh('cal');
-  placePopup(date);
-  const first = document.querySelector('#day-pop button, #day-pop input');
-  if (first) first.focus({ preventScroll: true });
-  else focusId('day-pop');
+/** A day was tapped: it is chosen, and today or an earlier day opens the log dialog for it. */
+function choose(date) {
+  select(date, true, true);
+  if (date <= S.grid.today) openLog({ date, opener: 'day-' + date });
 }
 
-/** Closes the popup; the focus goes back to its day. */
-export function closePop(keepFocus, quiet) {
-  if (!cal.pop) return;
-  const date = cal.pop;
-  cal.pop = null;
-  if (quiet) return;
-  refresh('cal');
-  if (!keepFocus) focusId('day-' + date);
-}
-
-/** Shows a day on the calendar with its popup (from "Coming up"). */
+/** Shows a day on the calendar (from "Coming up"). */
 export async function showDate(date) {
   if (!S.grid) return;
   const { i, p } = ensureState();
   if (!i.days.has(date)) return;
   cal.selected = date;
   cal.page = p.of.get(date);
-  cal.pop = date;
+  cal.view = 'calendar';
   await go('today');
-  if (currentTab() === 'today') {
-    const first = document.querySelector('#day-pop button');
-    if (first) first.focus({ preventScroll: true });
-    else focusId('day-pop');
-    document.getElementById('day-' + date)?.scrollIntoView({ block: 'nearest' });
-  }
+  focusId('day-' + date);
+  document.getElementById('day-' + date)?.scrollIntoView({ block: 'nearest' });
 }
 
 /** Back from the full form: the focus goes to what opened it, or to the chosen day. */
@@ -382,85 +485,213 @@ function goPage(key) {
   const page = p.list.find(x => x.key === key);
   if (!page) return;
   cal.page = key;
-  cal.pop = null;
-  clearNotice('day');
   const days = page.cells.filter(c => c.day);
   cal.selected = days.some(c => c.date === S.grid.today) ? S.grid.today : days[0].date;
   refresh('cal');
 }
 
-if (typeof window !== 'undefined') {
-  // Escape, and a tap outside the popup and its day, close it.
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !cal.pop || currentTab() !== 'today' || document.querySelector('dialog[open]')) return;
-    if (!document.getElementById('day-pop')) return;
-    e.preventDefault();
-    closePop();
-  });
-  document.addEventListener('pointerdown', e => {
-    if (!cal.pop || currentTab() !== 'today' || document.querySelector('dialog[open]')) return;
-    const pop = document.getElementById('day-pop');
-    const day = document.getElementById('day-' + cal.pop);
-    if (!pop || pop.contains(e.target) || (day && day.contains(e.target))) return;
-    closePop(true);
-  });
-  window.addEventListener('resize', () => {
-    if (cal.pop) placePopup(cal.pop);
-  });
-}
-
 // ---------- the home calendar ----------
 
-const touch = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-
-function openKey() {
-  openSheet({ id: 'key-sheet', title: 'Key', className: 'key-sheet', opener: 'cal-key', body: () => legend() });
+/**
+ * Where now is in the seven clean days (after sunset, the day that begins tonight), from the calendar's events:
+ * { day: 1..7, total: 7 } on a clean day, otherwise null.
+ */
+export function cleanProgress() {
+  if (!S.grid) return null;
+  const i = index();
+  // after sunset the Hebrew day that begins tonight is the one the status line speaks of
+  const date = S.today && S.today.part === 'night' ? addDays(S.grid.today, 1) : S.grid.today;
+  const e = (i.starting.get(date) || []).find(x => x.kind === 'clean_day');
+  const n = e ? cleanDayNumber(e) : null;
+  return n ? { day: n, total: 7 } : null;
 }
 
-/** The month, the line under it, and the popup of a day. Call only when S.grid is set. */
+/** The key under the month: one swatch per tint. */
+function key() {
+  const items = [
+    ['period', 'Period'],
+    ['niddah', cap1(t('{niddah}'))],
+    ['hefsek', cap1(t('{hefsek}').split(' ')[0])],
+    ['clean', S.terms === 'he' ? t('{clean_days}') : 'Clean day'],
+    ['mikvah', S.terms === 'he' ? t('{mikvah_night}') : 'Mikvah night'],
+    ['onah', cap1(t('{onah}')) + (S.terms === 'he' ? ': ב בינונית · ח החודש · ה ההפלגה' : ': B beinonis · Ch hachodesh · Hf haflagah')],
+    ['oz', cap1(t('{or_zarua}'))],
+  ];
+  return h(
+    'ul',
+    { class: 'cal-key', id: 'cal-legend', 'aria-label': 'Key' },
+    h('li', { class: 'key-halves' }, h('span', { class: 'key-short' }, 'Left: day · right: night'), h('span', { class: 'key-long' }, 'Left half: the day · right half: the night that begins that evening')),
+    items.map(([k, label]) => h('li', {}, h('span', { class: 'sw k-' + k, 'aria-hidden': 'true' }), label)),
+    h('li', {}, h('span', { class: 'sw sw-today', 'aria-hidden': 'true' }), 'Today'),
+  );
+}
+
+// ---------- the timeline ----------
+
+/** "Tue, Dec 1". */
+const rowDate = date => fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
+
+/** One half in the timeline: its tint, its word and its time. */
+function cell(side, m, niddah, now) {
+  const kind = m ? m.kind : niddah ? 'niddah' : 'none';
+  return h(
+    'span',
+    { class: 'tl-half h-' + side + ' k-' + kind + (m && m.projected ? ' projected' : '') + (now ? ' now' : '') },
+    m ? h('span', { class: 'tl-word' }, (side === 'day' ? '☀ ' : '☾ ') + (m.long || m.word)) : niddah ? h('span', { class: 'tl-word' }, cap1(t('{niddah}'))) : null,
+    m && m.when ? h('span', { class: 'tl-when' }, m.when) : null,
+  );
+}
+
+/**
+ * The days that matter, from the start of the current period (or today)
+ * to the end of what the calendar works out: each with its day and its
+ * night; a stretch with nothing in it is one line with its dates.
+ */
+function timeline(i) {
+  const today = S.grid.today;
+  const days = S.grid.days;
+  const lastFlow = S.grid.events.filter(e => e.kind === 'flow' && e.startDate <= today).pop();
+  const from = lastFlow ? lastFlow.startDate : today;
+  const nowHalf = S.today && S.today.part === 'night' ? 'night' : 'day';
+  const rows = [];
+  let quiet = null;
+  const flush = () => {
+    if (!quiet) return;
+    const [a, b] = quiet;
+    rows.push(h('li', { class: 'tl-quiet' }, a === b ? rowDate(a) : rowDate(a) + ' – ' + rowDate(b)));
+    quiet = null;
+  };
+  for (const day of days) {
+    const date = day.date;
+    if (date < from) continue;
+    const halves = i.halves.get(date) || { day: null, night: null };
+    const niddah = i.niddah.has(date);
+    const isToday = date === today;
+    if (!halves.day && !halves.night && !niddah && !isToday) {
+      quiet = quiet ? [quiet[0], date] : [date, date];
+      continue;
+    }
+    flush();
+    const past = date <= today;
+    rows.push(
+      h(
+        'li',
+        {},
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'tl-row' + (isToday ? ' today' : '') + (past ? '' : ' future'),
+            id: 'tl-' + date,
+            'aria-haspopup': past ? 'dialog' : null,
+            'aria-current': isToday ? 'date' : null,
+            'aria-label': dayLabel(date, day, i.starting.get(date) || [], niddah),
+            onclick: () => {
+              if (past) openLog({ date, opener: 'tl-' + date });
+            },
+          },
+          h('span', { class: 'tl-date' }, h('span', { class: 'tl-civil' }, rowDate(date)), h('span', { class: 'tl-heb', lang: 'he' }, hebrewDayLetters(day) + ' ' + hebrewMonthLetters(day))),
+          cell('day', halves.day, niddah, isToday && nowHalf === 'day'),
+          cell('night', halves.night, niddah, isToday && nowHalf === 'night'),
+        ),
+      ),
+    );
+  }
+  // a quiet stretch at the end runs only to where the calendar stops: it is not shown
+  return h('ol', { class: 'timeline', id: 'timeline', 'aria-label': 'Timeline' }, rows);
+}
+
+/** Calendar or Timeline (in the header, on the home page). */
+export function viewSwitch() {
+  const item = (view, label) => h('button', { type: 'button', id: 'view-' + view, class: 'view-opt', 'aria-pressed': String(cal.view === view), onclick: () => setView(view) }, label);
+  return h('div', { class: 'view-switch', role: 'group', 'aria-label': 'View' }, item('calendar', 'Calendar'), item('timeline', 'Timeline'));
+}
+
+/** "Sunday, Dec 20". */
+const longDate = date => fmtDate(date, { weekday: 'long', month: 'short', day: 'numeric' });
+
+/** The chosen day: its dates, and a card for its day and one for its night. */
+function chosenDay(i) {
+  const date = cal.selected;
+  const day = i.days.get(date);
+  if (!day) return null;
+  const halves = i.halves.get(date) || { day: null, night: null };
+  const niddah = i.niddah.has(date);
+  const card = (side, m) => {
+    const kind = m ? m.kind : niddah ? 'niddah' : 'none';
+    const times = side === 'day' ? (day.sunrise && day.sunset ? day.sunrise + ' – ' + day.sunset : '') : day.sunset ? 'from ' + day.sunset : '';
+    const what = m ? (m.long || m.word) + (m.when ? ', ' + m.when : '') : niddah ? cap1(t('{niddah}')) : 'Nothing';
+    return h(
+      'div',
+      { class: 'sel-card k-' + kind + (m && m.projected ? ' projected' : ''), id: 'sel-' + side },
+      h('p', { class: 'sel-when' }, (side === 'day' ? '☀ Day' : '☾ Night') + (times ? ' · ' + times : '')),
+      h('p', { class: 'sel-what' }, what),
+    );
+  };
+  return h(
+    'section',
+    { class: 'side-card sel-day', id: 'chosen-day', 'aria-labelledby': 'sel-title' },
+    h(
+      'div',
+      { class: 'sel-head' },
+      h('h2', { id: 'sel-title' }, longDate(date)),
+      h('span', { class: 'sel-heb', lang: 'he', dir: 'rtl' }, hebrewDayLetters(day) + ' ' + hebrewMonthLetters(day)),
+    ),
+    h('div', { class: 'sel-cards' }, card('day', halves.day), card('night', halves.night)),
+  );
+}
+
+/** Now: the server's headline and its detail. */
+function nowCard() {
+  if (!S.status) return null;
+  const prog = cleanProgress();
+  return h(
+    'section',
+    { class: 'side-card now-card status-line' + (prog ? ' in-clean' : ''), id: 'status-line', 'aria-label': 'Now' },
+    h('p', { class: 'now-eyebrow' }, 'Now'),
+    h('p', { class: 'status-text' }, h('span', { class: 'headline', id: 'status-headline' }, S.status.headline), S.status.detail ? h('span', { class: 'detail', id: 'status-detail' }, S.status.detail) : null),
+  );
+}
+
+/** The month and its key, or the timeline; beside it (below it on a phone) the chosen day and now. Call only when S.grid is set. */
 export function homeCalendar() {
   return region('cal', () => {
     const { i, p } = ensureState();
-    const mode = datesMode();
+    const said = notice('day');
+    const aside = h('aside', { class: 'cal-side', 'aria-label': 'The chosen day' }, nowCard(), cal.view === 'timeline' ? null : chosenDay(i));
+    if (cal.view === 'timeline') {
+      return h('div', { class: 'cal-wrap' }, h('div', { class: 'cal-main tl-main' }, said ? h('div', { class: 'cal-said', id: 'cal-said' }, said) : null, timeline(i)), aside);
+    }
+    const mode = monthsMode();
     const at = p.list.findIndex(x => x.key === cal.page);
     const page = p.list[at];
     const prev = p.list[at - 1];
     const next = p.list[at + 1];
     const onToday = p.of.get(S.grid.today) === cal.page;
-    const pop = cal.pop && p.of.get(cal.pop) === cal.page ? cal.pop : null;
-    if (pop) queueMicrotask(() => placePopup(pop));
-    const said = notice('day');
     return h(
       'div',
       { class: 'cal-wrap' },
       h(
-        'div',
-        { class: 'cal-main' },
+        'section',
+        { class: 'cal-main', 'aria-labelledby': 'cal-title' },
         h(
           'div',
           { class: 'month-nav' },
-          button({ label: 'Previous month', icon: 'chevron-left', iconOnly: true, disabled: !prev, attrs: { id: 'cal-prev' }, onclick: () => goPage(prev.key) }),
           h(
             'div',
             { class: 'month-title' },
             h('h2', { id: 'cal-title', 'aria-live': 'polite', lang: mode === 'hebrew' && S.terms === 'he' ? 'he' : null }, page.title),
             page.sub ? h('p', { class: 'month-sub', id: 'cal-sub' }, page.sub) : null,
           ),
-          button({ label: 'Next month', icon: 'chevron-right', iconOnly: true, disabled: !next, attrs: { id: 'cal-next' }, onclick: () => goPage(next.key) }),
-          h('div', { class: 'today-slot' }, onToday ? null : button({ label: 'Today', size: 'sm', attrs: { id: 'cal-today' }, onclick: () => select(S.grid.today, true) })),
+          h('div', { class: 'today-slot' }, monthsSwitch(), onToday ? null : h('button', { type: 'button', class: 'cal-btn', id: 'cal-today', onclick: () => select(S.grid.today, true) }, 'Today')),
+          button({ label: 'Previous month', icon: 'chevron-left', iconOnly: true, disabled: !prev, className: 'cal-arrow', attrs: { id: 'cal-prev' }, onclick: () => goPage(prev.key) }),
+          button({ label: 'Next month', icon: 'chevron-right', iconOnly: true, disabled: !next, className: 'cal-arrow', attrs: { id: 'cal-next' }, onclick: () => goPage(next.key) }),
         ),
         monthGrid(i, page, mode),
         said ? h('div', { class: 'cal-said', id: 'cal-said' }, said) : null,
-        h('p', { class: 'cal-hint' }, h('span', { id: 'cal-hint' }, touch() ? 'Tap a day' : 'Choose a day'), button({ label: 'Key', size: 'sm', variant: 'link', attrs: { id: 'cal-key', 'aria-haspopup': 'dialog' }, onclick: openKey })),
-        pop
-          ? dayPopup({
-              date: pop,
-              events: i.starting.get(pop) || [],
-              niddah: i.niddah.has(pop),
-              close: closePop,
-            })
-          : null,
+        key(),
       ),
+      aside,
     );
   });
 }
