@@ -5,6 +5,7 @@
  * Owner: the sign-up agent. The setup's steps are in ./setup/.
  * The checklist items come from the server (S.setup: key, done, text, tab).
  */
+import { mergePending } from './views/settings/merge.js';
 import { button, card, h, icon, stepper } from './lib.js';
 import { S, currentTab, go, render } from './store.js';
 import { STEPS, currentStep, finish, flow, isDone, leave, next, screen, signedInWith, termsSwitch } from './setup/flow.js';
@@ -70,6 +71,8 @@ const VIEWS = {
 /** True while the guided setup should be on screen in place of the dashboard. */
 export function needsGuidedSetup() {
   if (!S) return false;
+  // An offer to merge another account comes first; the setup comes back afterwards if it is still needed.
+  if (mergePending()) return false;
   return flow.open || !S.account.welcomed;
 }
 

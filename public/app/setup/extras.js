@@ -3,7 +3,8 @@
  * reminders (optional), and the last screen.
  */
 import { alert, api, button, checkRow, copyField, h, icon, linkButton, pretty, withBusy } from '../lib.js';
-import { P, S, adopt, render, t } from '../store.js';
+import { P, S, adopt, go, render, t } from '../store.js';
+import { startMerge } from '../views/settings/merge.js';
 import { back, finish, flow, goTo, next, onEnter, ownPhone, problem, screen, viaGoogle } from './flow.js';
 import { codeField, phoneField, readNumber } from './phone.js';
 import { smsConsent } from '../auth.js';
@@ -156,6 +157,13 @@ function verifyCode(state, btn, focusId, onDone) {
       onDone();
     },
     err => {
+      if (err && err.data && err.data.merge) {
+        // The phone is on another account of the same person: the setup steps aside for the offer to merge the two.
+        flow.open = false;
+        startMerge(err.data.merge);
+        go('settings');
+        return;
+      }
       Object.assign(state, { error: problem(err), code: '' });
       flow.focus = focusId;
       render();

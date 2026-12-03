@@ -8,6 +8,7 @@ import { alert, api, button, confirmDialog, emptyState, h, icon, pretty, textFie
 import { S, signOutLocally } from '../../store.js';
 import { attempt, refresh, region } from '../shared.js';
 import { open, replace } from './route.js';
+import { startMerge } from './merge.js';
 import { andList, blockRow, group, infoRow, navRow, save, stTag, switchRow } from './ui.js';
 
 /** The two-step flow: adding a phone, or verifying one already on the account. */
@@ -374,7 +375,13 @@ function codeForm() {
               if (!existing) replace('phones/' + keyOf(number));
             });
           },
-          fail: message => {
+          fail: (message, e) => {
+            if (e && e.data && e.data.merge) {
+              // The phone is on another account of the same person: offer to merge the two.
+              adding = idle();
+              startMerge(e.data.merge);
+              return;
+            }
             adding.error = message;
             refresh(existing ? 'phone-detail' : 'phone-add');
             document.getElementById('add-code')?.focus();
