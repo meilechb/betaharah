@@ -135,7 +135,7 @@ describe('reminders', () => {
     expect(mornings[0]!.text).toMatch(/^Day 1\. Bedikah this morning and before sunset \(4:3\d PM\)\./);
     expect(mornings[1]!.text).toContain('Day 3.');
     expect(mornings[1]!.text).not.toContain('Required');
-    expect(mornings[5]!.text).toContain('Required on this day.');
+    expect(mornings[5]!.text).toContain('Required today.');
     const mikvah = r.filter(x => x.kind === 'mikvah');
     expect(mikvah).toHaveLength(1);
     expect(mikvah[0]!.text).toMatch(/^Mikvah tonight, after 5:\d\d PM\.$/);
@@ -435,16 +435,16 @@ describe('Shabbat and Yom Tov: one text the morning before', () => {
 
 describe('status line', () => {
   it('reads sensibly at each stage', () => {
-    expect(statusText(timeline([], at(2026, 11, 23, 10)), TZ, 'civil')).toBe('Tehorah.');
-    expect(statusText(timeline([flow], at(2026, 11, 23, 10)), TZ, 'civil')).toMatch(/^Hefsek from Thu, before sunset at 4:3\d PM\.$/);
+    expect(statusText(timeline([], at(2026, 11, 23, 10)), TZ, 'civil')).toBe('You\'re tehorah.');
+    expect(statusText(timeline([flow], at(2026, 11, 23, 10)), TZ, 'civil')).toMatch(/^You can do the hefsek from Thu, before sunset at 4:3\d PM\.$/);
     // once the first day has passed, it says so
-    expect(statusText(timeline([flow], at(2026, 11, 27, 10)), TZ, 'civil')).toMatch(/^Hefsek can be done today, before sunset at 4:3\d PM\.$/);
-    expect(statusText(timeline([flow, hefsek], at(2026, 11, 29, 10)), TZ, 'civil')).toMatch(/^Day 3 of 7\. Mikvah Thu night, after 5:\d\d PM\.$/);
-    expect(statusText(timeline([flow, hefsek], at(2026, 12, 3, 19)), TZ, 'civil')).toMatch(/^Mikvah tonight, after 5:\d\d PM\.$/);
+    expect(statusText(timeline([flow], at(2026, 11, 27, 10)), TZ, 'civil')).toMatch(/^You can do the hefsek today, before sunset at 4:3\d PM\.$/);
+    expect(statusText(timeline([flow, hefsek], at(2026, 11, 29, 10)), TZ, 'civil')).toMatch(/^Clean day 3 of 7\. Mikvah is Thu night, after 5:\d\d PM\.$/);
+    expect(statusText(timeline([flow, hefsek], at(2026, 12, 3, 19)), TZ, 'civil')).toMatch(/^Mikvah is tonight, after 5:\d\d PM\.$/);
     // the next morning, with no immersion recorded
-    expect(statusText(timeline([flow, hefsek], at(2026, 12, 4, 10)), TZ, 'civil')).toMatch(/^Tehorah\./);
+    expect(statusText(timeline([flow, hefsek], at(2026, 12, 4, 10)), TZ, 'civil')).toMatch(/^You're tehorah\./);
     expect(statusText(timeline([flow, hefsek, { id: 'm', kind: 'mikvah', abs: SUN + 12 }], at(2026, 12, 4, 10)), TZ, 'civil')).toMatch(
-      /^Tehorah\. Next onah: .+, from \d+:\d\d [AP]M\.$/,
+      /^You're tehorah\. Your next onah is .+, from \d+:\d\d [AP]M\.$/,
     );
   });
 });

@@ -27,8 +27,8 @@ describe('signing up: greet', () => {
   });
   it('by invitation: JOIN <word> creates the account only with a valid sign-up invitation', () => {
     expect(greet({ text: 'JOIN spring26', signup: 'invite', inviteValid: true, inviteKind: 'signup' })).toEqual({ action: 'create', out: [], invite: 'spring26' });
-    expect(greet({ text: 'JOIN', signup: 'invite', inviteValid: null }).out[0]!.body).toMatch(/^Betaharah: a mikvah calendar by text\. By invitation: JOIN and the invitation word\./);
-    expect(greet({ text: 'JOIN wrong', signup: 'invite', inviteValid: false }).out[0]!.body).toMatch(/not valid, or it expired\. Nothing was set up\./);
+    expect(greet({ text: 'JOIN', signup: 'invite', inviteValid: null }).out[0]!.body).toMatch(/^Betaharah: a mikvah calendar by text, by invitation\. Text JOIN and the invitation word\./);
+    expect(greet({ text: 'JOIN wrong', signup: 'invite', inviteValid: false }).out[0]!.body).toMatch(/isn't valid or has expired, so nothing was set up\./);
   });
   it('open, with a word that is not valid: not created (a mistyped code must not make a second account)', () => {
     expect(greet({ text: 'JOIN WRONGCODE', signup: 'open', inviteValid: false }).action).toBe('reply');
@@ -61,7 +61,7 @@ describe('begin', () => {
   it('joined: names the other phones', () => {
     const data = household({ spouse: true });
     const out = begin({ data, from: SPOUSE, now: NOW }, 'joined');
-    expect(bodies(out)).toBe('This phone is now on the account with the phone ending 0101. Text "reminders on" when you want reminders.');
+    expect(bodies(out)).toBe('This phone is now on the account with the phone ending 0101. Text "reminders on" if you\'d like reminders here too.');
     expect(labels(out)).toEqual([]);
   });
 });
@@ -75,7 +75,7 @@ describe('the setup conversation', () => {
   }
   it('a ZIP that is not found asks again with SKIP; a Canadian postal code works; the name is made GSM-7', () => {
     const p = started();
-    expect(p.say('99999')).toBe('No place was found for 99999. Places outside the US and Canada are set on the website.');
+    expect(p.say('99999')).toBe('I couldn\'t find a place for 99999. For places outside the US and Canada, set your location on the website.');
     expect(p.options()).toEqual(['SKIP', 'WEB LINK', 'MENU']);
     expect(p.say('h3w 1a1')).toMatch(/^Got it, Cote-Saint-Luc \(H3W\)\. You're all set/);
   });
@@ -107,7 +107,7 @@ describe('the setup conversation', () => {
   it('SETUP starts again and offers to keep the location', () => {
     const p = started();
     p.send('08701');
-    expect(p.say('setup')).toBe('The location is Lakewood, NJ 08701. Text a new zip to change it, or skip to keep it.');
+    expect(p.say('setup')).toBe('Your location is Lakewood, NJ 08701. Text a new zip code to change it, or skip to keep it.');
     expect(p.options()).toEqual(['KEEP', 'SKIP']);
     expect(p.say('keep')).toBe('Got it, Lakewood (08701). You\'re all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.');
   });
@@ -118,14 +118,14 @@ describe('reading a reply', () => {
     for (const t of ['STATUS', 'status', ' Status. ', 'status!']) {
       const p = new Phone(household());
       p.send('menu');
-      expect(p.say(t), t).toBe('Tehorah.');
+      expect(p.say(t), t).toBe('You\'re tehorah.');
     }
   });
   it('an option is chosen by one of its own words', () => {
     const p = new Phone(household());
     p.send('period');
     expect(p.options()).toEqual(['NOW', 'LAST NIGHT', 'ANOTHER DAY']);
-    expect(p.say('another one')).toBe('Which day? For example: Nov 22 night, or Tuesday.');
+    expect(p.say('another one')).toBe('Which day? For example, "Nov 22 night" or "Tuesday".');
   });
   it('two options matching is not understood, and changes nothing', () => {
     const data = household();
@@ -154,7 +154,7 @@ describe('reading a reply', () => {
   it('the general words work at any time, with or without options waiting', () => {
     const p = new Phone(household());
     p.send('calendar');
-    expect(p.say('where am I')).toBe('Tehorah.');
+    expect(p.say('where am I')).toBe('You\'re tehorah.');
     expect(p.say('I started bleeding')).toBe('When did it start? Tonight, last night, or another day?');
   });
   it('options last 24 hours; a YES-or-NO question about something that cannot be undone only 30 minutes', () => {
@@ -164,7 +164,7 @@ describe('reading a reply', () => {
     // a confirmation answered within the half hour
     p.send('delete account');
     p.wait(29);
-    expect(p.say('no')).toBe('Okay, left as it is.');
+    expect(p.say('no')).toBe('Okay, I didn\'t change anything.');
     // after it, YES deletes nothing
     p.send('delete account');
     p.wait(31);
@@ -190,7 +190,7 @@ describe('reading a reply', () => {
   it('a reply naming another action leaves the options for it', () => {
     const p = new Phone(household());
     p.send('history');
-    expect(p.say('status')).toBe('Tehorah.');
+    expect(p.say('status')).toBe('You\'re tehorah.');
     const general = matchGeneral('my period started', { period: ['period', 'started'], hefsek: ['hefsek'] });
     expect(general).toEqual({ id: 'period', rest: ['my'] });
   });
@@ -208,24 +208,24 @@ describe('recording', () => {
   it('NOW, LAST NIGHT and TODAY BY DAY record, each confirmed with UNDO and STATUS', () => {
     const p = new Phone(household(), at(2026, 11, 24, 12));
     p.send('period');
-    expect(p.say('NOW')).toBe('Got it. Hefsek from Shabbos.');
+    expect(p.say('NOW')).toBe('Got it. You can do the hefsek from Shabbos.');
     expect(p.options()).toEqual([]);
     p.send('UNDO');
     p.send('period');
-    expect(p.say('last night')).toBe('Got it. Hefsek from Shabbos.');
+    expect(p.say('last night')).toBe('Got it. You can do the hefsek from Shabbos.');
     const n = new Phone(household(), at(2026, 11, 24, 21));
     n.send('flow');
-    expect(n.say('today by day')).toBe('Got it. Hefsek from Shabbos.');
+    expect(n.say('today by day')).toBe('Got it. You can do the hefsek from Shabbos.');
   });
   it('written words record too: "period yesterday night", "period now", "flow at 9pm", "stain day"', () => {
     const p = new Phone(household(), at(2026, 11, 24, 12));
-    expect(p.say('period yesterday night')).toBe('Got it. Hefsek from Shabbos.');
+    expect(p.say('period yesterday night')).toBe('Got it. You can do the hefsek from Shabbos.');
     p.say('undo');
-    expect(p.say('my period started now')).toBe('Got it. Hefsek from Shabbos.');
+    expect(p.say('my period started now')).toBe('Got it. You can do the hefsek from Shabbos.');
     p.say('undo');
     expect(p.say('flow at 9pm')).toMatch(/^Got it\./);
     p.say('undo');
-    expect(p.say('stain day')).toBe('Got it. Hefsek from Shabbos.');
+    expect(p.say('stain day')).toBe('Got it. You can do the hefsek from Shabbos.');
   });
   it('words that do not say when ask "when?" and record nothing', () => {
     const data = household();
@@ -247,9 +247,9 @@ describe('recording', () => {
     const p = new Phone(household(), at(2026, 12, 5, 10));
     p.send('period 11/22 night');
     p.send('hefsek 11/27');
-    expect(p.say('more')).toBe('More:');
+    expect(p.say('more')).toBe('Here\'s what else you can do:');
     expect(p.options()).toEqual(['OTHER ENTRIES', 'HISTORY', 'UNDO', 'SETTINGS', 'ACCOUNT']);
-    expect(p.say('other entries')).toBe('Record:');
+    expect(p.say('other entries')).toBe('What would you like to record?');
     expect(p.options()).toEqual(['STAIN', 'COUNT BROKEN', 'IMMERSION']);
     expect(p.say('mikvah last night')).toBe("Mazel tov, you're tehorah.");
   });
@@ -258,11 +258,11 @@ describe('recording', () => {
     p.send('more');
     p.send('other entries');
     p.send('count broken');
-    expect(p.say('now')).toBe('There is no count in progress.');
+    expect(p.say('now')).toBe('You\'re not counting clean days right now, so I didn\'t record that.');
     expect(p.options()).toEqual(MAIN);
-    expect(p.say('hefsek today')).toBe('Nothing is open right now.');
+    expect(p.say('hefsek today')).toBe('There\'s no open period right now, so I didn\'t record that.');
     expect(p.say('period now')).toMatch(/^Got it/);
-    expect(p.say('period now')).toBe('Already recorded.');
+    expect(p.say('period now')).toBe('That\'s already recorded.');
   });
   it('UNDO removes the latest entry of the last 48 hours and gives the status', () => {
     const p = new Phone(household(), at(2026, 11, 24, 12));
@@ -276,24 +276,24 @@ describe('recording', () => {
 describe('status', () => {
   it('in each phase', () => {
     const p = new Phone(household(), at(2026, 11, 24, 12));
-    expect(p.say('status')).toBe('Tehorah.');
+    expect(p.say('status')).toBe('You\'re tehorah.');
     expect(p.options()).toEqual(['PERIOD', 'HEFSEK', 'HISTORY', 'MORE']);
     p.send('period 11/22 night');
-    expect(p.say('status')).toMatch(/^Hefsek from Fri, before sunset at \d:\d\d PM\.$/);
+    expect(p.say('status')).toMatch(/^You can do the hefsek from Fri, before sunset at \d:\d\d PM\.$/);
     p.now = at(2026, 11, 28, 12);
-    expect(p.say('status')).toMatch(/^Hefsek can be done today, before sunset at \d:\d\d PM\.$/);
+    expect(p.say('status')).toMatch(/^You can do the hefsek today, before sunset at \d:\d\d PM\.$/);
     p.send('hefsek today');
-    expect(p.say('status')).toMatch(/^Clean days start tomorrow\. Mikvah Sat night, Dec 5, after \d:\d\d PM\.$/);
+    expect(p.say('status')).toMatch(/^Clean days start tomorrow\. Mikvah is Sat night, Dec 5, after \d:\d\d PM\.$/);
     p.now = at(2026, 12, 1, 12);
-    expect(p.say('where')).toMatch(/^Day 3 of 7\. Mikvah Sat night, after \d:\d\d PM\.$/);
+    expect(p.say('where')).toMatch(/^Clean day 3 of 7\. Mikvah is Sat night, after \d:\d\d PM\.$/);
     p.now = at(2026, 12, 5, 19);
-    expect(p.say('status')).toMatch(/^(Mikvah tonight, after \d:\d\d PM\.|Not tonight\. Mikvah .*)$/);
+    expect(p.say('status')).toMatch(/^(Mikvah is tonight, after \d:\d\d PM\.|Not tonight\. Mikvah is .*)$/);
     p.now = at(2026, 12, 7, 12);
-    expect(p.say('status')).toMatch(/^Tehorah\. Next onah: .+, from \d+:\d\d [AP]M\.$/);
+    expect(p.say('status')).toMatch(/^You're tehorah\. Your next onah is .+, from \d+:\d\d [AP]M\.$/);
   });
   it('without a location', () => {
     const p = new Phone(household({ place: false }));
-    expect(p.say('status')).toBe('No location is set yet.');
+    expect(p.say('status')).toBe('Your location isn\'t set yet.');
     expect(p.options()).toEqual(['LOCATION', 'MENU']);
   });
 });
@@ -304,22 +304,22 @@ describe('history', () => {
     const p = new Phone(data, at(2026, 11, 24, 12));
     p.send('period 11/1 day');
     p.send('hefsek 11/6');
-    expect(p.say('history')).toBe('Latest: first: hefsek Fri, Nov 6; second: flow Sun, Nov 1 by day. Erase one?');
+    expect(p.say('history')).toBe('Your latest entries: first: hefsek Fri, Nov 6; second: flow Sun, Nov 1 by day. Want to erase one?');
     expect(p.options()).toEqual(['FIRST', 'SECOND', 'MENU']);
     expect(p.say('second')).toBe('Erase flow Sun, Nov 1 by day?');
     expect(p.options()).toEqual(['YES', 'NO']);
-    expect(p.say('no')).toBe('Okay, left as it is.');
+    expect(p.say('no')).toBe('Okay, I didn\'t change anything.');
     expect(data.entries).toHaveLength(2);
     p.send('history');
     p.send('first');
-    expect(p.say('yes')).toMatch(/^Erased: hefsek Fri, Nov 6\. Hefsek /);
+    expect(p.say('yes')).toMatch(/^Erased hefsek Fri, Nov 6\. You can do the hefsek /);
     expect(data.entries).toHaveLength(1);
   });
   it('none yet; the year shown when not this year', () => {
     const p = new Phone(household());
-    expect(p.say('history')).toBe('No entries yet.');
+    expect(p.say('history')).toBe('You don\'t have any entries yet.');
     p.send('period 12/20/2025 day');
-    expect(p.say('history')).toBe('Latest: first: flow Shabbos, Dec 20, 2025 by day. Erase one?');
+    expect(p.say('history')).toBe('Your latest entries: first: flow Shabbos, Dec 20, 2025 by day. Want to erase one?');
   });
 });
 
@@ -328,125 +328,125 @@ describe('settings by text', () => {
     const data = household();
     const p = new Phone(data);
     expect(p.say('11219')).toBe('Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".');
-    expect(p.say('location')).toBe('Location: Lakewood, NJ 08701. A new ZIP code changes it.');
-    expect(p.say('11219')).toBe('Location set: Brooklyn, NY 11219.');
-    expect(p.say('zip 08701')).toBe('Location set: Lakewood, NJ 08701.');
-    expect(p.say('location here')).toBe('Not understood: a ZIP code has 5 digits, a Canadian postal code is like H3W 1A1. Nothing was changed.');
+    expect(p.say('location')).toBe('Your location is Lakewood, NJ 08701. To change it, text a new ZIP code.');
+    expect(p.say('11219')).toBe('Got it, your location is now Brooklyn, NY 11219.');
+    expect(p.say('zip 08701')).toBe('Got it, your location is now Lakewood, NJ 08701.');
+    expect(p.say('location here')).toBe('That doesn\'t look like a ZIP code. A ZIP code has 5 digits, and a Canadian postal code looks like H3W 1A1.');
   });
   it('RCS: a location shared with no question needs YES', () => {
     const data = household();
     const p = new Phone(data);
     const l = PLACES['60645']!;
     p.send('', { location: { latitude: l.latitude, longitude: l.longitude } });
-    expect(bodies(p.last!)).toBe('Set the location to Chicago, IL 60645? Now: Lakewood, NJ 08701.');
-    expect(p.say('yes')).toBe('Location set: Chicago, IL 60645.');
+    expect(bodies(p.last!)).toBe('Change your location to Chicago, IL 60645? Right now it\'s Lakewood, NJ 08701.');
+    expect(p.say('yes')).toBe('Got it, your location is now Chicago, IL 60645.');
     expect(data.app.place!.name).toBe('Chicago, IL 60645');
   });
   it('REMINDERS: TURN ON carries the consent wording and sets consent; TURN OFF clears it', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('reminders')).toBe('Reminders for this phone are off. Kinds on: 6 of 6. Wording: discreet.');
+    expect(p.say('reminders')).toBe('Reminders are off for this phone. 6 of 6 kinds are on, and the wording is discreet.');
     expect(p.options()).toEqual(['TURN ON', 'KINDS', 'WORDING', 'BEDIKOS', 'SHABBOS']);
     expect(p.say('turn on')).toBe(
       'Reminders are on for this phone (ending 0101). This phone agrees to receive reminder texts from Betaharah. Msg frequency varies. Msg&data rates may apply. Reply STOP to stop, HELP for help.',
     );
     expect(data.phones[0]!.consentAt).toBe(NOW);
     expect(p.say('reminders on')).toBe('Reminders are already on for this phone.');
-    expect(p.say('reminders off')).toBe('Changed: reminders are off for this phone. Replies still come.');
+    expect(p.say('reminders off')).toBe('Okay, reminders are off for this phone. You can still text me anytime.');
     expect(data.phones[0]!.consentAt).toBeNull();
     data.phones[0]!.optedOut = true;
-    expect(p.say('reminders on')).toBe('This phone replied STOP, so no texts are sent to it. START turns texts back on.');
+    expect(p.say('reminders on')).toBe('This phone replied STOP, so I can\'t text it. Text START to turn texts back on.');
   });
   it('KINDS: each option turns one kind on or off', () => {
     const data = household();
     const p = new Phone(data);
     p.send('kinds');
     expect(p.options()).toEqual(['TAHARA', 'AM BEDIKAH', 'PM BEDIKAH', 'MIKVAH NIGHT', 'BOOKING', 'ONAH']);
-    expect(p.say('onah')).toBe('Changed. On: tahara, am bedikah, pm bedikah, mikvah night, booking. Off: onah.');
-    expect(p.say('am')).toBe('Changed. On: tahara, pm bedikah, mikvah night, booking. Off: am bedikah, onah.');
-    expect(p.say('ONAH')).toBe('Changed. On: tahara, pm bedikah, mikvah night, booking, onah. Off: am bedikah.');
+    expect(p.say('onah')).toBe('Done. On: tahara, am bedikah, pm bedikah, mikvah night, booking. Off: onah.');
+    expect(p.say('am')).toBe('Done. On: tahara, pm bedikah, mikvah night, booking. Off: am bedikah, onah.');
+    expect(p.say('ONAH')).toBe('Done. On: tahara, pm bedikah, mikvah night, booking, onah. Off: am bedikah.');
     expect(data.phones[0]!.reminders).toEqual(['hefsek', 'bedikah_afternoon', 'mikvah', 'mikvah_book', 'onah']);
   });
   it('WORDING: plain or discreet, for the household', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('wording')).toBe('Reminder wording: discreet, for every phone. Discreet is the shorter one.');
-    expect(p.say('plain')).toBe('Changed: reminder wording is plain for every phone.');
+    expect(p.say('wording')).toBe('Reminders use discreet wording on every phone. Discreet is the shorter one.');
+    expect(p.say('plain')).toBe('Done. Reminders now use plain wording on every phone.');
     expect(data.app.reminders.style).toBe('plain');
-    expect(p.say('wording plain')).toBe('Reminder wording is already plain. Nothing was changed.');
+    expect(p.say('wording plain')).toBe('Reminders already use plain wording.');
   });
   it('BEDIKOT: which clean days (all, 1 and 7, or written), and the morning and before-sunset reminders', () => {
     const data = household();
     const p = new Phone(data);
     p.send('reminders');
-    expect(p.say('bedikot')).toBe('Bedikah reminders are on: clean days all 7; morning on; before sunset on.');
+    expect(p.say('bedikot')).toBe('Bedikah reminders are on for clean days all 7. Morning: on. Before sunset: on.');
     expect(p.options()).toEqual(['DAYS', 'MORNING OFF', 'BEFORE SUNSET OFF', 'MENU']);
-    expect(p.say('days')).toBe('Bedikah reminders on clean days all 7. Other days: their numbers, such as 1 2 7.');
+    expect(p.say('days')).toBe('Bedikah reminders are set for clean days all 7. For other days, text their numbers, like 1 2 7.');
     expect(p.options()).toEqual(['ALL DAYS', '1 AND 7', 'MENU']);
-    expect(p.say('1 and 7')).toBe('Changed. Bedikah reminders are on: clean days 1 and 7; morning on; before sunset on.');
+    expect(p.say('1 and 7')).toBe('Done. Bedikah reminders are on for clean days 1 and 7. Morning: on. Before sunset: on.');
     expect(data.app.reminders.bedikot.days).toEqual([1, 7]);
-    expect(p.say('morning off')).toBe('Changed. Bedikah reminders are on: clean days 1 and 7; morning off; before sunset on.');
+    expect(p.say('morning off')).toBe('Done. Bedikah reminders are on for clean days 1 and 7. Morning: off. Before sunset: on.');
     expect(p.options()).toEqual(['DAYS', 'MORNING ON', 'BEFORE SUNSET OFF', 'MENU']);
     expect(data.app.reminders.bedikot.morning).toBe(false);
-    expect(p.say('sunset')).toBe('Changed. Bedikah reminders are on: clean days 1 and 7; morning off; before sunset off.');
-    expect(p.say('morning')).toBe('Changed. Bedikah reminders are on: clean days 1 and 7; morning on; before sunset off.');
+    expect(p.say('sunset')).toBe('Done. Bedikah reminders are on for clean days 1 and 7. Morning: off. Before sunset: off.');
+    expect(p.say('morning')).toBe('Done. Bedikah reminders are on for clean days 1 and 7. Morning: on. Before sunset: off.');
     p.send('days');
-    expect(p.say('1 and 7')).toBe('Nothing was changed. Bedikah reminders are on: clean days 1 and 7; morning on; before sunset off.');
+    expect(p.say('1 and 7')).toBe('That\'s already set. Bedikah reminders are on for clean days 1 and 7. Morning: on. Before sunset: off.');
     // the day numbers, written as she likes; a single digit is data here, not a command
     p.send('days');
-    expect(p.say('1, 2 and 7')).toBe('Changed. Bedikah reminders are on: clean days 1, 2 and 7; morning on; before sunset off.');
+    expect(p.say('1, 2 and 7')).toBe('Done. Bedikah reminders are on for clean days 1, 2 and 7. Morning: on. Before sunset: off.');
     p.send('days');
-    expect(p.say('7')).toBe('Changed. Bedikah reminders are on: clean days 7 only; morning on; before sunset off.');
+    expect(p.say('7')).toBe('Done. Bedikah reminders are on for clean days 7 only. Morning: on. Before sunset: off.');
     p.send('days');
-    expect(p.say('1-3 7')).toBe('Changed. Bedikah reminders are on: clean days 1, 2, 3 and 7; morning on; before sunset off.');
+    expect(p.say('1-3 7')).toBe('Done. Bedikah reminders are on for clean days 1, 2, 3 and 7. Morning: on. Before sunset: off.');
     p.send('days');
-    expect(p.say('8 9')).toBe('Not understood: clean days are 1 to 7, such as 1 2 7. Nothing was changed.');
-    expect(p.say('all days')).toBe('Changed. Bedikah reminders are on: clean days all 7; morning on; before sunset off.');
+    expect(p.say('8 9')).toBe('Sorry, I didn\'t get that. Clean days are 1 to 7, so text something like 1 2 7.');
+    expect(p.say('all days')).toBe('Done. Bedikah reminders are on for clean days all 7. Morning: on. Before sunset: off.');
     expect(data.app.reminders.bedikot).toMatchObject({ days: [1, 2, 3, 4, 5, 6, 7], morning: true, beforeSunset: false });
     // outside the options, a digit is still never a command
     p.send('menu');
     expect(p.say('7')).toBe('Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".');
     // "reminders bedikot" at any time
-    expect(p.say('reminders bedikot')).toMatch(/^Bedikah reminders are on:/);
+    expect(p.say('reminders bedikot')).toMatch(/^Bedikah reminders are on for /);
   });
   it('SHABBAT: the time of the one text before Shabbat and Yom Tov, changed by writing a time', () => {
     const data = household();
     const p = new Phone(data);
     p.send('reminders');
-    expect(p.say('shabbat')).toBe('Before Shabbos and Yom Tov: one text that morning at 9:00 AM, with what falls on those days. A time such as 8:30 AM changes it.');
+    expect(p.say('shabbat')).toBe('Before Shabbos and Yom Tov, I send one text that morning at 9:00 AM with what\'s coming up. To change the time, text one like 8:30 AM.');
     expect(p.options()).toEqual(['BEDIKOS', 'MENU']);
-    expect(p.say('8:30 am')).toBe('The text before Shabbos and Yom Tov comes at 8:30 AM that morning.');
+    expect(p.say('8:30 am')).toBe('Done. The text before Shabbos and Yom Tov will come at 8:30 AM that morning.');
     expect(data.app.reminders.restEve).toEqual({ hour: 8, minute: 30 });
     p.send('reminders shabbos');
-    expect(p.say('10')).toBe('The text before Shabbos and Yom Tov comes at 10:00 AM that morning.');
+    expect(p.say('10')).toBe('Done. The text before Shabbos and Yom Tov will come at 10:00 AM that morning.');
     p.send('reminders shabbat');
-    expect(p.say('25:00')).toBe('Not understood: a time such as 8:30 AM. Nothing was changed.');
-    expect(p.say('7am')).toBe('The text before Shabbos and Yom Tov comes at 7:00 AM that morning.');
+    expect(p.say('25:00')).toBe('Sorry, I didn\'t get that time. Try something like 8:30 AM.');
+    expect(p.say('7am')).toBe('Done. The text before Shabbos and Yom Tov will come at 7:00 AM that morning.');
     expect(data.app.reminders.restEve).toEqual({ hour: 7, minute: 0 });
   });
   it('CALENDAR: create, show, replace (YES), remove (YES)', () => {
     const data = household();
     const p = new Phone(data);
     p.random = makeRandom();
-    expect(p.say('calendar')).toBe('No calendar link yet. A link shows the calendar in any calendar app.');
-    expect(p.say('create link')).toBe('Calendar link: https://betaharah.com/cal/Tok0001_abcdefghijklmnopqrstuvw.ics Anyone who has it can read the calendar.');
-    expect(p.say('calendar')).toBe('The calendar link is on.');
+    expect(p.say('calendar')).toBe('You don\'t have a calendar link yet. With one, you can see your calendar in any calendar app.');
+    expect(p.say('create link')).toBe('Your calendar link: https://betaharah.com/cal/Tok0001_abcdefghijklmnopqrstuvw.ics Anyone with it can see your calendar.');
+    expect(p.say('calendar')).toBe('Your calendar link is on.');
     expect(p.options()).toEqual(['SHOW LINK', 'NEW LINK', 'REMOVE LINK', 'MENU']);
     expect(p.say('new link')).toBe('Replace the calendar link? The old link stops working.');
-    expect(p.say('yes')).toBe('New calendar link: https://betaharah.com/cal/Tok0002_abcdefghijklmnopqrstuvw.ics The old link no longer works.');
+    expect(p.say('yes')).toBe('Here\'s your new calendar link: https://betaharah.com/cal/Tok0002_abcdefghijklmnopqrstuvw.ics The old one no longer works.');
     p.send('calendar');
     p.send('remove link');
-    expect(p.say('yes')).toBe('The calendar link is removed.');
+    expect(p.say('yes')).toBe('Done, the calendar link is removed.');
     expect(data.calendarLinkToken).toBeNull();
-    expect(p.say('calendar off')).toBe('There is no calendar link. Nothing was changed.');
+    expect(p.say('calendar off')).toBe('You don\'t have a calendar link.');
   });
   it('TERMS: HEBREW or ENGLISH', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('terms')).toBe('Halachic terms in the calendar and on the website: English letters. Texts are in English letters.');
-    expect(p.say('hebrew')).toBe('Changed: terms in the calendar and on the website are in Hebrew.');
+    expect(p.say('terms')).toBe('The calendar and website show halachic terms in English letters. Texts always use English letters.');
+    expect(p.say('hebrew')).toBe('Done. The calendar and website now show terms in Hebrew.');
     expect(data.app.terms).toBe('he');
-    expect(p.say('terms hebrew')).toBe('The terms are already in Hebrew. Nothing was changed.');
+    expect(p.say('terms hebrew')).toBe('Terms are already in Hebrew.');
   });
   it('WEB LINK: the server texts the link; nothing else is sent', () => {
     const p = new Phone(household());
@@ -455,7 +455,7 @@ describe('settings by text', () => {
     const out = p.send('web link');
     expect(out.out).toEqual([]);
     expect(out.effects).toEqual([
-      expect.objectContaining({ type: 'web_link', number: ME, text: 'Betaharah sign-in link for this phone. It works once, within 10 minutes: @@LINK@@\nReply: MENU' }),
+      expect.objectContaining({ type: 'web_link', number: ME, text: 'Here\'s your Betaharah sign-in link for this phone. It works once, within 10 minutes: @@LINK@@\nReply: MENU' }),
     ]);
   });
   it('website-only things answer with one line', () => {
@@ -467,13 +467,13 @@ describe('phones and the account', () => {
   it('PHONES lists them; REMOVE needs YES and leaves the removal to the server', () => {
     const data = household({ spouse: true });
     const p = new Phone(data);
-    expect(p.say('phones')).toBe('Phones: first ending 0101 (this phone, reminders off); second ending 0102 (reminders off).');
+    expect(p.say('phones')).toBe('Phones on this account: first ending 0101 (this phone, reminders off); second ending 0102 (reminders off).');
     expect(p.options()).toEqual(['ADD', 'REMOVE', 'LEAVE', 'MENU']);
-    expect(p.say('remove')).toBe('Remove which phone? second ending 0102.');
+    expect(p.say('remove')).toBe('Which phone should I remove? second ending 0102.');
     expect(p.options()).toEqual(['SECOND', 'MENU']);
     expect(p.say('second')).toBe('Remove the phone ending 0102? It will no longer see the calendar or get reminders.');
     const out = p.send('yes');
-    expect(bodies(out)).toBe('Removed the phone ending 0102.');
+    expect(bodies(out)).toBe('Done, I removed the phone ending 0102.');
     expect(out.effects).toEqual([expect.objectContaining({ type: 'remove_phone', number: SPOUSE })]);
   });
   it('ADD gives a code to pass on and texts nobody else; a number already on it, or a full account, changes nothing', () => {
@@ -484,23 +484,23 @@ describe('phones and the account', () => {
     const effect = out.effects[0]!;
     expect(effect.type).toBe('join_code');
     if (effect.type !== 'join_code') return;
-    expect(bodies(out)).toBe(`Have that phone text JOIN ${effect.code} to this number within 7 days. The code works once.`);
-    expect(p.say('add (732) 555-0102')).toBe('The number ending 0102 is already on this account. Nothing was changed.');
-    expect(p.say('add me please')).toBe('Not understood: ADD alone gives a code for the other phone. Nothing was changed.');
+    expect(bodies(out)).toBe(`On the other phone, text JOIN ${effect.code} to this number within 7 days. The code works only once.`);
+    expect(p.say('add (732) 555-0102')).toBe('The number ending 0102 is already on this account.');
+    expect(p.say('add me please')).toBe('Just text ADD by itself, and I\'ll send a code for the other phone.');
     data.phones.push(phone('+17325550103'), phone('+17325550104'));
-    expect(p.say('add')).toBe('This account already has 4 phones, the most allowed. Nothing was changed.');
+    expect(p.say('add')).toBe('This account already has 4 phones, which is the most it can have.');
   });
   it('JOIN from a phone on an account', () => {
     const p = new Phone(household());
     expect(p.say('join')).toBe('This phone is already signed up.');
-    expect(p.say('JOIN NRMAAABZ')).toBe('This phone is already on an account, so nothing was changed.');
+    expect(p.say('JOIN NRMAAABZ')).toBe('This phone is already on an account, so I didn\'t change anything.');
   });
   it('LEAVE needs YES, and the last phone cannot leave', () => {
-    expect(new Phone(household()).say('leave')).toBe('This is the only phone on the account, so it cannot leave it. Nothing was changed.');
+    expect(new Phone(household()).say('leave')).toBe('This is the only phone on the account, so it can\'t leave.');
     const p = new Phone(household({ spouse: true }));
     expect(p.say('leave')).toBe('Take this phone off the account? It will get no more reminders and cannot see the calendar.');
     const out = p.send('YES');
-    expect(bodies(out)).toBe('This phone is off the account.');
+    expect(bodies(out)).toBe('Done. This phone is no longer on the account.');
     expect(out.effects).toEqual([expect.objectContaining({ type: 'leave', number: ME })]);
   });
   it('DELETE ACCOUNT needs YES', () => {
@@ -508,10 +508,10 @@ describe('phones and the account', () => {
     expect(p.say('delete account')).toBe("Delete your account and all your dates? This can't be undone. Reply DELETE to confirm, or NO to keep it.");
     expect(p.options()).toEqual(['NO']);
     expect(p.say('yes')).toBe("Delete your account and all your dates? This can't be undone. Reply DELETE to confirm, or NO to keep it.");
-    expect(p.say('no')).toBe('Okay, left as it is.');
+    expect(p.say('no')).toBe('Okay, I didn\'t change anything.');
     p.send('delete account');
     const out = p.send('DELETE');
-    expect(bodies(out)).toBe('The account is deleted.');
+    expect(bodies(out)).toBe('Your account is deleted.');
     expect(out.effects).toEqual([expect.objectContaining({ type: 'delete_account' })]);
   });
 });
@@ -523,12 +523,12 @@ describe("the operator's wording", () => {
     p.texts = texts;
     const out = p.send('menu');
     expect(out.out[0]!.text).toBe('Hello from Betaharah.\nChoose: PERIOD, HEFSEK, WHERE AM I, MORE');
-    expect(p.say('where am i')).toBe('Tehorah.');
+    expect(p.say('where am i')).toBe('You\'re tehorah.');
   });
   it('changed general words are read', () => {
     const p = new Phone(household());
     p.texts = parseSiteTexts({ words: { status: ['status', 'situation'] } });
-    expect(p.say('situation')).toBe('Tehorah.');
+    expect(p.say('situation')).toBe('You\'re tehorah.');
     expect(p.say('where')).toBe('Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".');
   });
 });

@@ -102,7 +102,7 @@ describe('the command made from what Claude read', () => {
 describe('"Did you mean ...?"', () => {
   it('asks before recording, and YES records exactly that', () => {
     const p = new Phone(household());
-    expect(p.say('I got my period this morning', { reading: { text: 'period 11/24/2026 day', confirm: true } })).toBe('Did you mean "period 11/24/2026 day"? Reply YES to do that, or NO.');
+    expect(p.say('I got my period this morning', { reading: { text: 'period 11/24/2026 day', confirm: true } })).toBe('Did you mean "period 11/24/2026 day"? Reply YES or NO.');
     expect(p.options()).toEqual(['YES', 'NO']);
     expect(p.data.entries).toHaveLength(0);
     expect(p.say('yes')).toMatch(/^Got it\./);
@@ -112,7 +112,7 @@ describe('"Did you mean ...?"', () => {
   it('NO changes nothing', () => {
     const p = new Phone(household());
     p.send('I got my period this morning', { reading: { text: 'period 11/24/2026 day', confirm: true } });
-    expect(p.say('no')).toBe('Okay, left as it is.');
+    expect(p.say('no')).toBe('Okay, I didn\'t change anything.');
     expect(p.data.entries).toHaveLength(0);
   });
   it('a reading that changes nothing is answered at once', () => {

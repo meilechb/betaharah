@@ -425,8 +425,12 @@ function saveDated(r: Reply, kind: RecordKind, o: DatedOutcome, ctx: ChatContext
  * keeps its own wording.
  */
 function smsRecordVars(kind: RecordKind, parts: { entry: string; details: string }): Vars {
-  if (kind !== 'hefsek') return parts;
-  let details = parts.details.replace('Clean days from ', 'Clean days start ').replace('. Mikvah ', ', mikvah ');
+  const spoken = parts.details
+    .replace(/ Counted as night: sunset was ([^.]*)\./, ' I counted that as night, since sunset was at $1.')
+    .replace(/ Counted as day: sunrise was ([^.]*)\./, ' I counted that as day, since sunrise was at $1.')
+    .replace(' Hefsek from ', ' You can do the hefsek from ');
+  if (kind !== 'hefsek') return { ...parts, details: spoken };
+  let details = spoken.replace('Clean days from ', 'Clean days start ').replace('. Mikvah ', ', mikvah ');
   const early = ' It was before the wait ended.';
   if (details.endsWith(early)) {
     details = details.slice(0, -early.length).replace('Clean days start ', "That's a bit early, so clean days start ").replace(', mikvah ', ' and mikvah is ');

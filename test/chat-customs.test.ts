@@ -54,7 +54,7 @@ describe('the customs as texted', () => {
 
   it('keep the meaning words of each dashboard option (spot checks of what must not be lost)', () => {
     const q = (key: string): string => SMS_CUSTOMS.find(c => c.key === key)!.question;
-    expect(q('minWaitDays')).toMatch(/five \(Ashkenazi, some Sephardi\) or four \(some Sephardi\)/);
+    expect(q('minWaitDays')).toMatch(/Five \(Ashkenazi, some Sephardi\) or four \(some Sephardi\)/);
     expect(q('beinonitDays')).toMatch(/day 30, day 31, or both/);
     expect(q('beinonitLength')).toMatch(/the onah of the flow, or the full day/);
     expect(q('haflagahMethod')).toMatch(/onos, hefsek to flow \(Chabad\)/);
@@ -78,7 +78,7 @@ describe('the customs as texted', () => {
         expect(text.length).toBeLessThanOrEqual(MAX_TEXT_CHARS);
         expect(isGsmBasic(text)).toBe(true);
         const current = c.options.find(o => sameValue(o.value, (DEFAULT_HALACHIC_SETTINGS as unknown as Record<string, typeof o.value>)[c.key]!))!;
-        expect(out.out[0]!.body).toBe(`${c.question} Now: ${shortWords(current.short)}.`);
+        expect(out.out[0]!.body).toBe(`${c.question} Right now: ${shortWords(current.short)}.`);
         expect(p.options()).toEqual([...CUSTOM_LABELS[c.key]!, 'KEEP']);
         expect(out.chat?.ctx).toEqual({ index, walk: false });
       });
@@ -103,10 +103,10 @@ describe('the customs as texted', () => {
           for (const k of Object.keys(before) as Array<keyof HalachicSettings>) if (k !== c.key) expect(data.halachic[k]).toEqual(before[k]);
           if (JSON.stringify(was) === JSON.stringify(o.value)) {
             expect(out.changed).toBe(false);
-            expect(out.out[0]!.body).toBe('That is already the setting. Nothing was changed.');
+            expect(out.out[0]!.body).toBe('That\'s already your setting.');
           } else if (!pausing) {
             expect(out.changed).toBe(true);
-            expect(out.out[0]!.body).toMatch(new RegExp(`^Changed: ${c.name}: `));
+            expect(out.out[0]!.body).toMatch(new RegExp(`^Done, ${c.name} is now `));
           }
           // a single change does not count as reviewing all of them
           expect(data.halachicConfirmedAt).toBeNull();
@@ -125,7 +125,7 @@ describe('the customs as texted', () => {
           open(p, c.key);
         }
         expect(data.halachic).toEqual(before);
-        expect(p.say('KEEP')).toBe('Okay, left as it is.');
+        expect(p.say('KEEP')).toBe('Okay, I didn\'t change anything.');
         expect(data.halachic).toEqual(before);
       });
     });
@@ -135,7 +135,7 @@ describe('the customs as texted', () => {
     const data = household();
     data.halachic.tzeit = { kind: 'minutes', value: 60 };
     const p = new Phone(data);
-    expect(p.say('NIGHTFALL')).toContain('Now: 60 minutes after sunset (set on the website).');
+    expect(p.say('NIGHTFALL')).toContain('Right now: 60 minutes after sunset (set on the website).');
     p.say('KEEP');
     expect(data.halachic.tzeit).toEqual({ kind: 'minutes', value: 60 });
   });
@@ -150,10 +150,10 @@ describe('the customs as texted', () => {
     for (const [i, a] of answers.entries()) {
       expect(data.halachicConfirmedAt).toBeNull();
       out = p.send(a);
-      expect(out.out.map(m => m.body).join(' ')).toMatch(new RegExp(`^(Saved|Kept): ${SMS_CUSTOMS[i]!.name}: `));
+      expect(out.out.map(m => m.body).join(' ')).toMatch(new RegExp(`^(Saved, ${SMS_CUSTOMS[i]!.name} is set to|Okay, ${SMS_CUSTOMS[i]!.name} stays) `));
       if (i < 11) expect(out.chat?.ctx).toEqual({ index: i + 1, walk: true });
     }
-    expect(out.out.map(m => m.body).join(' ')).toContain('All 12 customs are saved.');
+    expect(out.out.map(m => m.body).join(' ')).toContain('That\'s all 12. Your customs are saved.');
     expect(data.halachicConfirmedAt).toBe(p.now);
     expect(data.halachic).toEqual({
       minWaitDays: '4',
@@ -177,30 +177,30 @@ describe('the customs as texted', () => {
     const p = new Phone(data);
     data.halachic.tzeit = { kind: 'minutes', value: 72 };
     p.send('NIGHTFALL');
-    expect(p.say('8.5 degrees')).toBe('Changed: nightfall: 8.5 degrees.');
+    expect(p.say('8.5 degrees')).toBe('Done, nightfall is now 8.5 degrees.');
     expect(data.halachic.tzeit).toEqual({ kind: 'degrees', value: 8.5 });
     open(p, 'chodesh30');
-    expect(p.say('the 29th please')).toBe('Changed: flow on the 30th: the 29th.');
+    expect(p.say('the 29th please')).toBe('Done, flow on the 30th is now the 29th.');
     open(p, 'beinonitDays');
     p.say('day 30');
     open(p, 'beinonitDays');
-    expect(p.say('both of them')).toBe('Changed: onah beinonis day: both.');
+    expect(p.say('both of them')).toBe('Done, onah beinonis day is now both.');
   });
 
   it('VESATOT PAUSE needs YES; VESATOT RESUME turns them back on', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('pause vesatot')).toBe('Pause vestos? No onos perishah are shown while they are paused.');
+    expect(p.say('pause vesatot')).toBe('Pause vestos? While they\'re paused, I won\'t show any onos perishah.');
     expect(p.options()).toEqual(['YES', 'NO']);
     expect(data.halachic.vesatot).toBe('active');
-    expect(p.say('NO')).toBe('Okay, left as it is.');
+    expect(p.say('NO')).toBe('Okay, I didn\'t change anything.');
     expect(data.halachic.vesatot).toBe('active');
     p.say('PAUSE VESATOT');
-    expect(p.say('YES')).toBe('Changed: vestos are paused.');
+    expect(p.say('YES')).toBe('Done, vestos are paused.');
     expect(data.halachic.vesatot).toBe('paused');
     expect(p.say('PAUSE VESATOT')).toBe('Vestos are already paused.');
-    expect(p.say('resume vesatot')).toBe('Changed: vestos are calculated again.');
+    expect(p.say('resume vesatot')).toBe('Done, vestos are being calculated again.');
     expect(data.halachic.vesatot).toBe('active');
-    expect(p.say('RESUME VESATOT')).toMatch(/already calculated/);
+    expect(p.say('RESUME VESATOT')).toMatch(/already being calculated/);
   });
 });

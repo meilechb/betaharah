@@ -281,7 +281,7 @@ describe('Hebrew dates in texts: the day in Hebrew letters', () => {
   });
   it('only in the dates filled in, never in the wording (which may show what to type)', () => {
     const t = compose(NO_TEXTS, [{ key: 'date.adar' }])[0]!.text;
-    expect(t).toContain('E.g. 3 Adar II.');
+    expect(t).toContain('For example, "3 Adar II".');
     const read = compose(NO_TEXTS, [{ key: 'date.read_as', vars: { date: 'Wed, 3 Cheshvan 5787' } }])[0]!.text;
     expect(read).toContain('ג׳ Cheshvan 5787');
   });

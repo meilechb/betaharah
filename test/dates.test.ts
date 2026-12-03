@@ -146,9 +146,9 @@ describe('the status', () => {
 
   it('by text, in English letters', () => {
     const t = timeline([flow, hefsek], localAt(2026, 11, 26, 16));
-    expect(statusText(t, TZ, 'hebrew')).toBe('Clean days start tomorrow. Mikvah Thu night, eve of 24 Kislev, after 5:16 PM.');
-    expect(statusText(t, TZ, 'civil')).toBe('Clean days start tomorrow. Mikvah Thu night, Dec 3, after 5:16 PM.');
-    expect(statusText(t, TZ, 'both')).toBe('Clean days start tomorrow. Mikvah Thu night, Dec 3 (eve of 24 Kislev), after 5:16 PM.');
+    expect(statusText(t, TZ, 'hebrew')).toBe('Clean days start tomorrow. Mikvah is Thu night, eve of 24 Kislev, after 5:16 PM.');
+    expect(statusText(t, TZ, 'civil')).toBe('Clean days start tomorrow. Mikvah is Thu night, Dec 3, after 5:16 PM.');
+    expect(statusText(t, TZ, 'both')).toBe('Clean days start tomorrow. Mikvah is Thu night, Dec 3 (eve of 24 Kislev), after 5:16 PM.');
     // a period that began last night, by its evening
     const night: LogEntry = { id: 'n', kind: 'flow', onah: { abs: abs(2026, 11, 24), part: 'night' }, veset: true };
     expect(statusMessage(timeline([night], localAt(2026, 11, 24, 10)), TZ, 'hebrew').vars.start).toBe('last night');
@@ -285,19 +285,19 @@ describe('DATES by text', () => {
     const data = household();
     data.app.dates = 'hebrew';
     const p = new Phone(data);
-    expect(p.say('dates')).toBe('Dates in texts, the calendar and on the website: Hebrew.');
+    expect(p.say('dates')).toBe('Texts, the calendar and the website show Hebrew dates.');
     expect(p.options()).toEqual(['HEBREW', 'CIVIL', 'BOTH']);
-    expect(p.say('both')).toBe('Changed: dates are Hebrew and civil, e.g. Tue, Nov 24 (י״ד Kislev).');
+    expect(p.say('both')).toBe('Done. You\'ll now see Hebrew and civil dates, like Tue, Nov 24 (י״ד Kislev).');
     expect(data.app.dates).toBe('both');
-    expect(p.say('dates both')).toBe('Dates are already Hebrew and civil. Nothing was changed.');
-    expect(p.say('dates civil')).toBe('Changed: dates are civil, e.g. Tue, Nov 24.');
+    expect(p.say('dates both')).toBe('You already have Hebrew and civil dates.');
+    expect(p.say('dates civil')).toBe('Done. You\'ll now see civil dates, like Tue, Nov 24.');
     expect(data.app.dates).toBe('civil');
     // under SETTINGS, with TERMS
     p.say('more');
     p.say('settings');
     expect(p.options()).toContain('DATES');
-    expect(p.say('dates')).toBe('Dates in texts, the calendar and on the website: civil.');
-    expect(p.say('hebrew')).toBe('Changed: dates are Hebrew, e.g. Tue, י״ד Kislev.');
+    expect(p.say('dates')).toBe('Texts, the calendar and the website show civil dates.');
+    expect(p.say('hebrew')).toBe('Done. You\'ll now see Hebrew dates, like Tue, י״ד Kislev.');
     expect(data.app.dates).toBe('hebrew');
     // a date in a reply follows it
     expect(p.say('period 11/22 day')).toMatch(/^Got it\./);
@@ -390,9 +390,9 @@ describe('Hebrew dates typed by text', () => {
     // in the evening the Hebrew date is tomorrow's: its night has begun, its day has not
     const evening = new Phone(household(), at(2026, 11, 24, 20));
     expect(evening.say('period 15 kislev night')).toMatch(/^Got it\./); // a date typed is repeated in full
-    expect(evening.say('stain 15 kislev day')).toBe('That time has not come yet. (Read as Wed, Nov 25, 2026.)');
+    expect(evening.say('stain 15 kislev day')).toBe('That time hasn\'t come yet, so I didn\'t record it. (I read that as Wed, Nov 25, 2026.)');
     const spring = new Phone(household(), at(2027, 3, 30, 12));
-    expect(spring.say('hefsek 3 adar')).toBe('This year has Adar I and Adar II: which one? E.g. 3 Adar II. Nothing was changed.');
+    expect(spring.say('hefsek 3 adar')).toBe('This year has Adar I and Adar II. Which one did you mean? For example, "3 Adar II".');
   });
 
   it('at noon of a day, sunset is later than the time typed', () => {

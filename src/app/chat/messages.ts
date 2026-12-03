@@ -169,7 +169,7 @@ export function dateExamples(dates: DateStyle) {
     broken: `count broken ${day(2)} by day`,
     hefsek: `hefsek ${day(7)}`,
     immersion: `mikvah ${night(15)}`,
-    flowDetails: ` Hefsek from ${day(7)}.`,
+    flowDetails: ` You can do the hefsek from ${day(7)}.`,
     hefsekDetails: ` Clean days from ${day(8)}. Mikvah ${night(15)} after 5:16 PM.`,
     readAs: dayWords(SUN - 360, { ...w, year: true }),
     history: `first: hefsek ${day(-16)}; second: flow ${day(-21)} by day`,
@@ -216,14 +216,14 @@ add(
   'signup.invite',
   'Sign-up',
   'Any first text from a number with no account, while sign-up is by invitation.',
-  'Betaharah: a mikvah calendar by text. By invitation: JOIN and the invitation word. Msg&data rates may apply. Reply STOP to stop, HELP for help.',
+  'Betaharah: a mikvah calendar by text, by invitation. Text JOIN and the invitation word. Msg&data rates may apply. Reply STOP to stop, HELP for help.',
   [JOIN],
 );
-add('signup.bad_word', 'Sign-up', 'JOIN and a word that is not a valid invitation or code.', 'Betaharah: that invitation word or code is not valid, or it expired. Nothing was set up. Reply STOP to stop, HELP for help.', [JOIN]);
-add('signup.join_full', 'Sign-up', 'JOIN and a code, for an account that already has four phones.', 'That account already has the most phones, so this phone was not added.', [JOIN]);
+add('signup.bad_word', 'Sign-up', 'JOIN and a word that is not a valid invitation or code.', 'Betaharah: that invitation word or code isn\'t valid or has expired, so nothing was set up. Reply STOP to stop, HELP for help.', [JOIN]);
+add('signup.join_full', 'Sign-up', 'JOIN and a code, for an account that already has four phones.', 'That account already has as many phones as it can, so I couldn\'t add this one.', [JOIN]);
 add('setup.start', 'Sign-up', 'Right after JOIN: setup, step 1.', "Welcome to Betaharah. What's your zip code? It's just for sunset times. A Canadian postal code is fine too, or text skip.", [['skip_place', 'SKIP']], {}, { noLine: true });
 add('setup.again', 'Sign-up', 'SETUP, when no location is set.', "What's your zip code? It's just for sunset times. Or text skip.", [['skip_place', 'SKIP']], {}, { noLine: true });
-add('setup.start_place', 'Sign-up', 'SETUP, when a location is set: step 1.', 'The location is {place}. Text a new zip to change it, or skip to keep it.', [['keep_place', 'KEEP'], ['skip_place', 'SKIP']], { place: 'Lakewood, NJ 08701' }, { noLine: true });
+add('setup.start_place', 'Sign-up', 'SETUP, when a location is set: step 1.', 'Your location is {place}. Text a new zip code to change it, or skip to keep it.', [['keep_place', 'KEEP'], ['skip_place', 'SKIP']], { place: 'Lakewood, NJ 08701' }, { noLine: true });
 add('setup.zip_again', 'Sign-up', 'A reply during setup that is not a zip code.', 'I still need a zip code for sunset times, like 08701. Or text skip.', [['skip_place', 'SKIP']], {}, { noLine: true });
 add('setup.ready', 'Sign-up', 'The zip code was saved during setup.', 'Got it, {where}. You\'re all set and reminders are on. Text "reminders off" anytime, or STOP to unsubscribe.', [], { where: 'Lakewood (08701)' }, { noLine: true, alone: true });
 add('setup.ready_skip', 'Sign-up', 'Setup skipped the zip code.', 'You\'re all set and reminders are on (text your zip code anytime for exact sunset times). Text "reminders off" anytime, or STOP to unsubscribe.', [], {}, { noLine: true, alone: true });
@@ -245,32 +245,32 @@ add(
   {},
   { noLine: true, alone: true },
 );
-add('setup.customs', 'Sign-up', 'Setup, step 2: the customs.', 'Customs. Until they are chosen, the stricter option of each is used.', [
+add('setup.customs', 'Sign-up', 'Setup, step 2: the customs.', 'Next, your customs. Until you choose them, I use the stricter option for each one.', [
   ['keep_customs', 'KEEP FOR NOW'],
   ['answer_customs', 'ANSWER BY TEXT'],
   ['customs_later', 'LATER'],
 ]);
-add('setup.recent', 'Sign-up', 'Setup, step 3: the most recent period.', 'When did the last period begin? For example: Nov 22 night. Or text skip.', [['skip_recent', 'SKIP']], {}, { noLine: true });
-add('setup.recent_hefsek', 'Sign-up', 'Setup, step 3, after the period was recorded.', 'Hefsek done? Its date, for example: Nov 27. Or text not yet.', [['not_yet', 'NOT YET']], {}, { noLine: true });
-add('setup.done', 'Sign-up', 'The end of setup.', "You're set. Text whenever something changes.", [], {}, { noLine: true });
-add('setup.joined', 'Sign-up', 'A phone that joined an account with a code.', 'This phone is now on the account{others}. Text "reminders on" when you want reminders.', [], { 'others?': ' with the phone ending 0101' }, { noLine: true });
+add('setup.recent', 'Sign-up', 'Setup, step 3: the most recent period.', 'When did your last period start? For example, "Nov 22 night". Or text skip.', [['skip_recent', 'SKIP']], {}, { noLine: true });
+add('setup.recent_hefsek', 'Sign-up', 'Setup, step 3, after the period was recorded.', 'Have you done the hefsek yet? If so, text the date, like "Nov 27". If not, text "not yet".', [['not_yet', 'NOT YET']], {}, { noLine: true });
+add('setup.done', 'Sign-up', 'The end of setup.', "You're all set. Text me whenever something changes.", [], {}, { noLine: true });
+add('setup.joined', 'Sign-up', 'A phone that joined an account with a code.', 'This phone is now on the account{others}. Text "reminders on" if you\'d like reminders here too.', [], { 'others?': ' with the phone ending 0101' }, { noLine: true });
 
 // ---------- menus ----------
 
-add('menu.main', 'Other', 'MENU, or the word "options".', 'Betaharah.', MAIN);
-add('menu.more', 'Other', 'The option MORE.', 'More:', [
+add('menu.main', 'Other', 'MENU, or the word "options".', 'What would you like to do?', MAIN);
+add('menu.more', 'Other', 'The option MORE.', 'Here\'s what else you can do:', [
   ['entries', 'OTHER ENTRIES'],
   ['history', 'HISTORY'],
   ['undo', 'UNDO'],
   ['settings', 'SETTINGS'],
   ['account', 'ACCOUNT'],
 ]);
-add('menu.entries', 'Recording', 'The option OTHER ENTRIES.', 'Record:', [
+add('menu.entries', 'Recording', 'The option OTHER ENTRIES.', 'What would you like to record?', [
   ['stain', 'STAIN'],
   ['broken', 'COUNT BROKEN'],
   ['immersion', 'IMMERSION'],
 ]);
-add('menu.settings', 'Settings', 'The option SETTINGS.', 'Settings:', [
+add('menu.settings', 'Settings', 'The option SETTINGS.', 'Which setting?', [
   ['reminders', 'REMINDERS'],
   ['location', 'LOCATION'],
   ['customs', 'CUSTOMS'],
@@ -278,19 +278,19 @@ add('menu.settings', 'Settings', 'The option SETTINGS.', 'Settings:', [
   ['terms', 'TERMS'],
   ['dates', 'DATES'],
 ]);
-add('menu.account', 'Settings', 'The option ACCOUNT.', 'Account:', [
+add('menu.account', 'Settings', 'The option ACCOUNT.', 'Your account:', [
   ['phones', 'PHONES'],
   ['web', 'WEB LINK'],
   ['setup', 'SETUP'],
   ['delete', 'DELETE ACCOUNT'],
 ]);
 add('not_understood', 'Other', 'A reply that matches no option and no word, or a digit alone.', 'Not sure I caught that. You can text "period", "hefsek", "mikvah", "status", or "help".', MAIN, {}, { noLine: true });
-add('reading.confirm', 'Other', 'A text the engine did not understand, which Claude read as a command that changes something.', 'Did you mean "{command}"? Reply YES to do that, or NO.', [['yes', 'YES'], ['no', 'NO']], { command: 'period 11/24/2026 8:00am' });
-add('confirm.no', 'Other', 'NO to a question, or KEEP for one custom.', 'Okay, left as it is.', [], {}, { noLine: true });
+add('reading.confirm', 'Other', 'A text the engine did not understand, which Claude read as a command that changes something.', 'Did you mean "{command}"? Reply YES or NO.', [['yes', 'YES'], ['no', 'NO']], { command: 'period 11/24/2026 8:00am' });
+add('confirm.no', 'Other', 'NO to a question, or KEEP for one custom.', 'Okay, I didn\'t change anything.', [], {}, { noLine: true });
 add('courtesy.ok', 'Other', 'Thanks, ok, great, got it, sounds good.', 'Anytime.', [], {}, { noLine: true });
 add('help.quick', 'Other', '? or COMMANDS, from a phone on an account.', 'You can text "period", "started last night", "hefsek", "went to the mikvah", "status", "undo", "reminders off", or "web". "?" shows this again.', [], {}, { noLine: true });
 add('bedikah.noted', 'Recording', 'A bedikah, or "done" when nothing else is waiting.', 'Got it.', [], {}, { noLine: true });
-add('customs.web', 'Settings', 'CUSTOMS, before any question.', 'Customs start with the stricter standard. Change them at betaharah.com, or text "answer customs" to go through them here.', [], {}, { noLine: true });
+add('customs.web', 'Settings', 'CUSTOMS, before any question.', 'Your customs start with the stricter option. You can change them at betaharah.com, or text "answer customs" to go through them here.', [], {}, { noLine: true });
 
 // ---------- recording ----------
 
@@ -313,41 +313,41 @@ add('record.when_immersion', 'Recording', 'MIKVAH with no night. TONIGHT is offe
   ['last_night', 'LAST NIGHT'],
   ['another_day', 'ANOTHER DAY'],
 ], {}, { noLine: true });
-add('record.date_onah', 'Recording', 'ANOTHER DAY, for a period, a stain or a broken count.', 'Which day? For example: Nov 22 night, or Tuesday.', [], {}, { noLine: true });
-add('record.date_day', 'Recording', 'ANOTHER DAY, for a hefsek or an immersion.', 'Which day? For example: Nov 26.', [], {}, { noLine: true });
+add('record.date_onah', 'Recording', 'ANOTHER DAY, for a period, a stain or a broken count.', 'Which day? For example, "Nov 22 night" or "Tuesday".', [], {}, { noLine: true });
+add('record.date_day', 'Recording', 'ANOTHER DAY, for a hefsek or an immersion.', 'Which day? For example, "Nov 26".', [], {}, { noLine: true });
 
 const DETAILS = { details: EX.flowDetails, 'entry?': ENTRY };
 add('record.flow', 'Recording', 'A period was recorded.', 'Got it.{details}', [], DETAILS, { noLine: true });
 add('record.stain', 'Recording', 'A stain was recorded.', 'Got it.{details}', [], { 'details?': EX.flowDetails, 'entry?': EX.stain }, { noLine: true });
-add('record.broken', 'Recording', 'A broken count was recorded.', 'Got it. A new hefsek is needed.{details}', [], { 'entry?': EX.broken, 'details?': '' }, { noLine: true });
+add('record.broken', 'Recording', 'A broken count was recorded.', 'Got it. You\'ll need a new hefsek.{details}', [], { 'entry?': EX.broken, 'details?': '' }, { noLine: true });
 add('record.hefsek', 'Recording', 'A hefsek was recorded (also DONE on the hefsek reminder).', 'Got it.{details}', [], {
   'entry?': EX.hefsek,
   'details?': ' Clean days start Thu, mikvah Wed night after 5:16 PM.',
 }, { noLine: true });
 add('record.immersion', 'Recording', 'An immersion was recorded.', "Mazel tov, you're tehorah.{details}", [], { 'entry?': EX.immersion, 'details?': '' }, { noLine: true });
 
-add('refuse.duplicate', 'Recording', 'The same entry is already recorded.', 'Already recorded.', MAIN, {}, { noLine: true });
-add('refuse.future', 'Recording', 'A time or date that has not come yet.', 'That time has not come yet.', MAIN, {}, { noLine: true });
-add('refuse.no_period', 'Recording', 'A hefsek or an immersion with no period open.', 'Nothing is open right now.', MAIN, {}, { noLine: true });
-add('refuse.before_start', 'Recording', 'A hefsek dated before the period began.', 'That is before the period began.', MAIN, {}, { noLine: true });
-add('refuse.no_count', 'Recording', 'COUNT BROKEN with no count of clean days.', 'There is no count in progress.', MAIN, {}, { noLine: true });
-add('refuse.no_hefsek', 'Recording', 'An immersion with no hefsek recorded.', 'A hefsek comes first.', MAIN, {}, { noLine: true });
+add('refuse.duplicate', 'Recording', 'The same entry is already recorded.', 'That\'s already recorded.', MAIN, {}, { noLine: true });
+add('refuse.future', 'Recording', 'A time or date that has not come yet.', 'That time hasn\'t come yet, so I didn\'t record it.', MAIN, {}, { noLine: true });
+add('refuse.no_period', 'Recording', 'A hefsek or an immersion with no period open.', 'There\'s no open period right now, so I didn\'t record that.', MAIN, {}, { noLine: true });
+add('refuse.before_start', 'Recording', 'A hefsek dated before the period began.', 'That\'s before your period started, so I didn\'t record it.', MAIN, {}, { noLine: true });
+add('refuse.no_count', 'Recording', 'COUNT BROKEN with no count of clean days.', 'You\'re not counting clean days right now, so I didn\'t record that.', MAIN, {}, { noLine: true });
+add('refuse.no_hefsek', 'Recording', 'An immersion with no hefsek recorded.', 'The hefsek has to come first, so I didn\'t record that.', MAIN, {}, { noLine: true });
 add('refuse.too_early', 'Recording', 'An immersion before the count is complete.', 'Not yet. Mikvah night is {day}, after {time}.', [], { day: EX.mikvahNight, time: '5:16 PM' }, { noLine: true });
-add('refuse.too_early_plain', 'Recording', 'An immersion before the count is complete, when the night is not known.', 'The count is not complete yet.', MAIN, {}, { noLine: true });
-add('refuse.other', 'Recording', 'Any other entry that is not recorded.', 'That was not recorded.', MAIN, {}, { noLine: true });
-add('refuse.no_place', 'Recording', 'Recording before a location is set.', 'Not recorded: no location is set yet.', [['location', 'LOCATION'], MENU]);
-add('refuse.read_only', 'Recording', 'Recording from a phone that may not record (set on the website).', 'This phone may not record entries. That is set on the website.', [['status', 'STATUS'], MENU]);
-add('date.read_as', 'Recording', 'After a refusal for a written date: the date as it was read.', '(Read as {date}.)', MAIN, { date: EX.readAs }, { noLine: true });
-add('date.form', 'Recording', 'A date that is not written as month and day.', 'Not understood: dates are written like Nov 22 or 11/22. Nothing was changed.', [MENU]);
-add('date.no_such', 'Recording', 'A date that does not exist.', 'There is no date {date}. Nothing was changed.', [MENU], { date: '2/30' });
-add('date.year', 'Recording', 'A year that is not possible.', 'The year {year} is not possible here. Nothing was changed.', [MENU], { year: '1999' });
-add('date.not_recent', 'Recording', 'A date without a year that was not in the past year (Feb 29).', 'There was no {date} in the past year. With the year it works, e.g. {example}. Nothing was changed.', [MENU], {
+add('refuse.too_early_plain', 'Recording', 'An immersion before the count is complete, when the night is not known.', 'The clean days aren\'t finished yet, so I didn\'t record that.', MAIN, {}, { noLine: true });
+add('refuse.other', 'Recording', 'Any other entry that is not recorded.', 'Sorry, I couldn\'t record that.', MAIN, {}, { noLine: true });
+add('refuse.no_place', 'Recording', 'Recording before a location is set.', 'I need your location before I can record that.', [['location', 'LOCATION'], MENU]);
+add('refuse.read_only', 'Recording', 'Recording from a phone that may not record (set on the website).', 'This phone can\'t record entries. That\'s set on the website.', [['status', 'STATUS'], MENU]);
+add('date.read_as', 'Recording', 'After a refusal for a written date: the date as it was read.', '(I read that as {date}.)', MAIN, { date: EX.readAs }, { noLine: true });
+add('date.form', 'Recording', 'A date that is not written as month and day.', 'Sorry, I didn\'t get that date. Try it like "Nov 22" or "11/22".', [MENU]);
+add('date.no_such', 'Recording', 'A date that does not exist.', 'There\'s no {date}. Please check the date and try again.', [MENU], { date: '2/30' });
+add('date.year', 'Recording', 'A year that is not possible.', 'I can\'t use the year {year}. Please check the date and try again.', [MENU], { year: '1999' });
+add('date.not_recent', 'Recording', 'A date without a year that was not in the past year (Feb 29).', 'There was no {date} in the past year. Try adding the year, like {example}.', [MENU], {
   date: 'Feb 29',
   example: '2/29/2024',
 });
-add('date.adar', 'Recording', 'A Hebrew date in Adar, in a leap year, without I or II.', 'This year has Adar I and Adar II: which one? E.g. 3 Adar II. Nothing was changed.', [MENU]);
-add('date.needs_onah', 'Recording', 'A date for a period, stain or broken count without day, night or a time.', 'The date needs day, night or a time, e.g. Nov 22 night. Nothing was changed.', [MENU]);
-add('date.nothing_more', 'Recording', 'A date for a hefsek or an immersion with more after it.', 'Not understood: the date alone, e.g. Nov 26. Nothing was changed.', [MENU]);
+add('date.adar', 'Recording', 'A Hebrew date in Adar, in a leap year, without I or II.', 'This year has Adar I and Adar II. Which one did you mean? For example, "3 Adar II".', [MENU]);
+add('date.needs_onah', 'Recording', 'A date for a period, stain or broken count without day, night or a time.', 'Was that during the day or at night? Add it to the date, like "Nov 22 night".', [MENU]);
+add('date.nothing_more', 'Recording', 'A date for a hefsek or an immersion with more after it.', 'Just the date is enough here, like "Nov 26".', [MENU]);
 add('undo.done', 'Recording', 'UNDO: the latest entry (of the last 48 hours) was removed.', 'Done, I took that off.', [], { 'entry?': ENTRY, 'status?': 'Tehorah.' }, { noLine: true });
 add('undo.nothing', 'Recording', 'UNDO with nothing from the last 48 hours.', 'Nothing recent to take off. Older dates can be changed on the website.', [], {}, { noLine: true });
 
@@ -378,7 +378,7 @@ const STATUS_OPTIONS: Opt[] = [['period', 'PERIOD'], ['hefsek', 'HEFSEK'], ['his
 for (const [key, body] of Object.entries(STATUS_TEXTS)) {
   add(key, 'Status', STATUS_WHEN[key] ?? 'STATUS.', body, STATUS_OPTIONS, Object.fromEntries([...body.matchAll(/\{(\w+)\}/g)].map(m => [m[1] as string, STATUS_EXAMPLES[m[1] as string] ?? ''])), { noLine: true });
 }
-add('status.no_place', 'Status', 'STATUS before a location is set.', 'No location is set yet.', [['location', 'LOCATION'], MENU]);
+add('status.no_place', 'Status', 'STATUS before a location is set.', 'Your location isn\'t set yet.', [['location', 'LOCATION'], MENU]);
 
 // ---------- history ----------
 
@@ -389,11 +389,11 @@ const ORDINALS: Opt[] = [
   ['fourth', 'FOURTH'],
   ['fifth', 'FIFTH'],
 ];
-add('history.list', 'Recording', 'HISTORY: the latest five entries, to erase one.', 'Latest: {list}. Erase one?', [...ORDINALS, MENU], { list: EX.history });
-add('history.empty', 'Recording', 'HISTORY with no entries.', 'No entries yet.', MAIN);
+add('history.list', 'Recording', 'HISTORY: the latest five entries, to erase one.', 'Your latest entries: {list}. Want to erase one?', [...ORDINALS, MENU], { list: EX.history });
+add('history.empty', 'Recording', 'HISTORY with no entries.', 'You don\'t have any entries yet.', MAIN);
 add('history.erase_ask', 'Recording', 'An entry was chosen from HISTORY.', 'Erase {entry}?', [['yes', 'YES'], ['no', 'NO']], { entry: EX.historyEntry });
-add('history.erased', 'Recording', 'YES: the entry was erased.', 'Erased: {entry}. {status}', MAIN, { entry: EX.historyEntry, status: 'Tehorah.' });
-add('history.gone', 'Recording', 'The chosen entry was already removed.', 'That entry is no longer there. Nothing was changed.', [['history', 'HISTORY'], MENU]);
+add('history.erased', 'Recording', 'YES: the entry was erased.', 'Erased {entry}. {status}', MAIN, { entry: EX.historyEntry, status: 'Tehorah.' });
+add('history.gone', 'Recording', 'The chosen entry was already removed.', 'That entry isn\'t there anymore.', [['history', 'HISTORY'], MENU]);
 
 // ---------- reminders ----------
 
@@ -453,7 +453,7 @@ const ON_OFF: Opt[] = [
   ['on', 'TURN ON'],
   ['off', 'TURN OFF'],
 ];
-add('reminders.show', 'Reminders', 'REMINDERS. TURN ON or TURN OFF is offered, whichever applies.', 'Reminders for this phone are {state}. Kinds on: {kinds} of 6. Wording: {style}.', [
+add('reminders.show', 'Reminders', 'REMINDERS. TURN ON or TURN OFF is offered, whichever applies.', 'Reminders are {state} for this phone. {kinds} of 6 kinds are on, and the wording is {style}.', [
   ...ON_OFF,
   ['kinds', 'KINDS'],
   ['wording', 'WORDING'],
@@ -473,9 +473,9 @@ add(
   { last4: '0101' },
 );
 add('reminders.already_on', 'Reminders', 'TURN ON when reminders are already on.', 'Reminders are already on for this phone.', [['off', 'TURN OFF'], ['kinds', 'KINDS'], MENU]);
-add('reminders.off', 'Reminders', 'TURN OFF (or REMINDERS OFF).', 'Changed: reminders are off for this phone. Replies still come.', [['on', 'TURN ON'], MENU]);
+add('reminders.off', 'Reminders', 'TURN OFF (or REMINDERS OFF).', 'Okay, reminders are off for this phone. You can still text me anytime.', [['on', 'TURN ON'], MENU]);
 add('reminders.already_off', 'Reminders', 'TURN OFF when reminders are already off.', 'Reminders are already off for this phone.', [['on', 'TURN ON'], MENU]);
-add('reminders.opted_out', 'Reminders', 'TURN ON from a phone that replied STOP.', 'This phone replied STOP, so no texts are sent to it. START turns texts back on.', [MENU]);
+add('reminders.opted_out', 'Reminders', 'TURN ON from a phone that replied STOP.', 'This phone replied STOP, so I can\'t text it. Text START to turn texts back on.', [MENU]);
 const KINDS: Opt[] = [
   ['kind_hefsek', 'TAHARA'],
   ['kind_bedikah_morning', 'AM BEDIKAH'],
@@ -488,13 +488,13 @@ add('reminders.kinds', 'Reminders', 'KINDS: which reminders this phone gets. Eac
   on: 'tahara, am bedikah, pm bedikah, mikvah night, booking',
   off: 'onah',
 });
-add('reminders.kinds_changed', 'Reminders', 'A kind was turned on or off.', 'Changed. On: {on}. Off: {off}.', KINDS, { on: 'tahara, mikvah night', off: 'am bedikah, pm bedikah, booking, onah' });
-add('reminders.wording', 'Reminders', 'WORDING: plain or discreet, for every phone on the account.', 'Reminder wording: {style}, for every phone. Discreet is the shorter one.', [
+add('reminders.kinds_changed', 'Reminders', 'A kind was turned on or off.', 'Done. On: {on}. Off: {off}.', KINDS, { on: 'tahara, mikvah night', off: 'am bedikah, pm bedikah, booking, onah' });
+add('reminders.wording', 'Reminders', 'WORDING: plain or discreet, for every phone on the account.', 'Reminders use {style} wording on every phone. Discreet is the shorter one.', [
   ['plain', 'PLAIN'],
   ['discreet', 'DISCREET'],
 ], { style: 'plain' });
-add('reminders.wording_changed', 'Reminders', 'The wording was changed.', 'Changed: reminder wording is {style} for every phone.', MAIN, { style: 'discreet' });
-add('reminders.wording_same', 'Reminders', 'The wording chosen is the one already set.', 'Reminder wording is already {style}. Nothing was changed.', MAIN, { style: 'plain' });
+add('reminders.wording_changed', 'Reminders', 'The wording was changed.', 'Done. Reminders now use {style} wording on every phone.', MAIN, { style: 'discreet' });
+add('reminders.wording_same', 'Reminders', 'The wording chosen is the one already set.', 'Reminders already use {style} wording.', MAIN, { style: 'plain' });
 /** BEDIKOS: which clean days (DAYS), and the morning and before-sunset reminders, each offered in its other state. */
 const BEDIKOT: Opt[] = [
   ['days', 'DAYS'],
@@ -506,44 +506,44 @@ const BEDIKOT: Opt[] = [
 ];
 const DAYS: Opt[] = [['days_all', 'ALL DAYS'], ['days_1_7', '1 AND 7'], MENU];
 const BEDIKOT_EXAMPLE = { state: 'on', days: 'all 7', morning: 'on', sunset: 'on' };
-const BEDIKOT_BODY = 'Bedikah reminders are {state}: clean days {days}; morning {morning}; before sunset {sunset}.';
+const BEDIKOT_BODY = 'Bedikah reminders are {state} for clean days {days}. Morning: {morning}. Before sunset: {sunset}.';
 add('reminders.bedikot', 'Reminders', 'BEDIKOS: the bedikah reminders of the account. MORNING and BEFORE SUNSET offer whichever applies.', BEDIKOT_BODY, BEDIKOT, BEDIKOT_EXAMPLE);
-add('reminders.bedikot_changed', 'Reminders', 'The bedikah days, or the morning or before-sunset reminder, were changed.', `Changed. ${BEDIKOT_BODY}`, BEDIKOT, {
+add('reminders.bedikot_changed', 'Reminders', 'The bedikah days, or the morning or before-sunset reminder, were changed.', `Done. ${BEDIKOT_BODY}`, BEDIKOT, {
   ...BEDIKOT_EXAMPLE,
   days: '1 and 7',
 });
-add('reminders.bedikot_same', 'Reminders', 'A bedikah choice that is already set.', `Nothing was changed. ${BEDIKOT_BODY}`, BEDIKOT, BEDIKOT_EXAMPLE);
+add('reminders.bedikot_same', 'Reminders', 'A bedikah choice that is already set.', `That's already set. ${BEDIKOT_BODY}`, BEDIKOT, BEDIKOT_EXAMPLE);
 add(
   'reminders.days_ask',
   'Reminders',
   'DAYS: all seven, 1 and 7, or other clean days written in reply by their numbers.',
-  'Bedikah reminders on clean days {days}. Other days: their numbers, such as 1 2 7.',
+  'Bedikah reminders are set for clean days {days}. For other days, text their numbers, like 1 2 7.',
   DAYS,
   { days: 'all 7' },
 );
-add('reminders.days_bad', 'Reminders', 'Numbers after DAYS that are not clean days from 1 to 7.', 'Not understood: clean days are 1 to 7, such as 1 2 7. Nothing was changed.', DAYS);
+add('reminders.days_bad', 'Reminders', 'Numbers after DAYS that are not clean days from 1 to 7.', 'Sorry, I didn\'t get that. Clean days are 1 to 7, so text something like 1 2 7.', DAYS);
 add(
   'reminders.rest_eve',
   'Reminders',
   'SHABBOS: the time of the one text the morning before Shabbos or Yom Tov; a time written in reply changes it.',
-  'Before Shabbos and Yom Tov: one text that morning at {time}, with what falls on those days. A time such as 8:30 AM changes it.',
+  'Before Shabbos and Yom Tov, I send one text that morning at {time} with what\'s coming up. To change the time, text one like 8:30 AM.',
   [['bedikot', 'BEDIKOS'], MENU],
   { time: '9:00 AM' },
 );
-add('reminders.rest_eve_changed', 'Reminders', 'A time was written after SHABBOS.', 'The text before Shabbos and Yom Tov comes at {time} that morning.', MAIN, { time: '8:30 AM' });
-add('reminders.rest_eve_bad', 'Reminders', 'Numbers after SHABBOS that are not a time.', 'Not understood: a time such as 8:30 AM. Nothing was changed.', [MENU]);
+add('reminders.rest_eve_changed', 'Reminders', 'A time was written after SHABBOS.', 'Done. The text before Shabbos and Yom Tov will come at {time} that morning.', MAIN, { time: '8:30 AM' });
+add('reminders.rest_eve_bad', 'Reminders', 'Numbers after SHABBOS that are not a time.', 'Sorry, I didn\'t get that time. Try something like 8:30 AM.', [MENU]);
 
 // ---------- settings: location ----------
 
-add('location.show', 'Settings', 'LOCATION, when one is set.', 'Location: {place}. A new ZIP code changes it.', [MENU], { place: 'Lakewood, NJ 08701' });
-add('location.ask', 'Settings', 'LOCATION, when none is set.', 'Your ZIP code (or Canadian postal code)?', [MENU]);
-add('location.set', 'Settings', 'A ZIP code was set.', 'Location set: {place}.', MAIN, { place: 'Brooklyn, NY 11219' });
-add('location.unknown', 'Settings', 'A ZIP code with no place found. SKIP is offered in setup.', 'No place was found for {code}. Places outside the US and Canada are set on the website.', [['skip_place', 'SKIP'], ['web', 'WEB LINK'], MENU], {
+add('location.show', 'Settings', 'LOCATION, when one is set.', 'Your location is {place}. To change it, text a new ZIP code.', [MENU], { place: 'Lakewood, NJ 08701' });
+add('location.ask', 'Settings', 'LOCATION, when none is set.', 'What\'s your ZIP code (or Canadian postal code)?', [MENU]);
+add('location.set', 'Settings', 'A ZIP code was set.', 'Got it, your location is now {place}.', MAIN, { place: 'Brooklyn, NY 11219' });
+add('location.unknown', 'Settings', 'A ZIP code with no place found. SKIP is offered in setup.', 'I couldn\'t find a place for {code}. For places outside the US and Canada, set your location on the website.', [['skip_place', 'SKIP'], ['web', 'WEB LINK'], MENU], {
   code: '99999',
 });
-add('location.not_postal', 'Settings', 'LOCATION and something that is not a ZIP code.', 'Not understood: a ZIP code has 5 digits, a Canadian postal code is like H3W 1A1. Nothing was changed.', [MENU]);
-add('location.confirm', 'Settings', 'RCS: a location shared when no ZIP code was asked for.', 'Set the location to {place}? Now: {current}.', [['yes', 'YES'], ['no', 'NO']], { place: 'Chicago, IL 60645', current: 'Lakewood, NJ 08701' });
-add('location.none_near', 'Settings', 'RCS: a shared location with no US or Canadian place near it.', 'No US or Canadian place was found near that location. Nothing was changed.', [MENU]);
+add('location.not_postal', 'Settings', 'LOCATION and something that is not a ZIP code.', 'That doesn\'t look like a ZIP code. A ZIP code has 5 digits, and a Canadian postal code looks like H3W 1A1.', [MENU]);
+add('location.confirm', 'Settings', 'RCS: a location shared when no ZIP code was asked for.', 'Change your location to {place}? Right now it\'s {current}.', [['yes', 'YES'], ['no', 'NO']], { place: 'Chicago, IL 60645', current: 'Lakewood, NJ 08701' });
+add('location.none_near', 'Settings', 'RCS: a shared location with no US or Canadian place near it.', 'I couldn\'t find a US or Canadian place near there, so your location wasn\'t changed.', [MENU]);
 
 // ---------- settings: customs ----------
 
@@ -573,12 +573,12 @@ for (const c of SMS_CUSTOMS) {
     `custom.${c.key}`,
     'Settings',
     `Custom: ${c.name}. In CUSTOMS, in setup, and when going through all 12.`,
-    `{step}${c.question} Now: {now}.`,
+    `{step}${c.question} Right now: {now}.`,
     [...c.options.map((_, j): Opt => [`v${j}`, labels[j] ?? `OPTION ${j + 1}`]), ['keep', 'KEEP']],
     { 'step?': `Custom ${SMS_CUSTOMS.indexOf(c) + 1} of 12: `, now: shortWords(c.options[0]!.short) },
   );
 }
-add('customs.page1', 'Settings', 'CUSTOMS: the first five customs to see or change.', 'Customs (1 of 3):', [
+add('customs.page1', 'Settings', 'CUSTOMS: the first five customs to see or change.', 'Which custom? (1 of 3)', [
   ['minWaitDays', 'WAIT DAYS'],
   ['beinonitDays', 'BEINONIS DAY'],
   ['beinonitLength', 'BEINONIS LENGTH'],
@@ -586,7 +586,7 @@ add('customs.page1', 'Settings', 'CUSTOMS: the first five customs to see or chan
   ['all', 'ALL 12'],
   ['next', 'NEXT'],
 ]);
-add('customs.page2', 'Settings', 'NEXT in the list of customs.', 'Customs (2 of 3):', [
+add('customs.page2', 'Settings', 'NEXT in the list of customs.', 'Which custom? (2 of 3)', [
   ['orZarua', 'OR ZARUA'],
   ['haflagahMethod', 'HAFLAGAH'],
   ['longerHaflagah', 'LONGER HAFLAGAH'],
@@ -594,66 +594,66 @@ add('customs.page2', 'Settings', 'NEXT in the list of customs.', 'Customs (2 of 
   ['longCycle', 'LONG CYCLES'],
   ['next', 'NEXT'],
 ]);
-add('customs.page3', 'Settings', 'NEXT again in the list of customs.', 'Customs (3 of 3):', [
+add('customs.page3', 'Settings', 'NEXT again in the list of customs.', 'Which custom? (3 of 3)', [
   ['vesatot', 'VESTOS'],
   ['yomTov', 'YOM TOV'],
   ['nightfall', 'NIGHTFALL'],
   ['all', 'ALL 12'],
 ]);
-add('custom.saved', 'Settings', 'Going through the customs: an answer that changed one.', 'Saved: {name}: {choice}.', MAIN, { name: 'wait before hefsek', choice: 'four days' });
-add('custom.kept', 'Settings', 'Going through the customs: an answer that kept one.', 'Kept: {name}: {choice}.', MAIN, { name: 'wait before hefsek', choice: 'five days' });
-add('custom.changed', 'Settings', 'One custom was changed.', 'Changed: {name}: {choice}.', MAIN, { name: 'nightfall', choice: '72 minutes' });
-add('custom.same', 'Settings', 'One custom answered with its current option.', 'That is already the setting. Nothing was changed.', MAIN);
-add('customs.done', 'Settings', 'The end of going through all 12 customs.', 'All 12 customs are saved.', MAIN);
-add('vesatot.pause_ask', 'Settings', 'PAUSED for vestos, or the words PAUSE VESTOS.', 'Pause vestos? No onos perishah are shown while they are paused.', [['yes', 'YES'], ['no', 'NO']]);
-add('vesatot.paused', 'Settings', 'YES: vestos are paused.', 'Changed: vestos are paused.', MAIN);
+add('custom.saved', 'Settings', 'Going through the customs: an answer that changed one.', 'Saved, {name} is set to {choice}.', MAIN, { name: 'wait before hefsek', choice: 'four days' });
+add('custom.kept', 'Settings', 'Going through the customs: an answer that kept one.', 'Okay, {name} stays {choice}.', MAIN, { name: 'wait before hefsek', choice: 'five days' });
+add('custom.changed', 'Settings', 'One custom was changed.', 'Done, {name} is now {choice}.', MAIN, { name: 'nightfall', choice: '72 minutes' });
+add('custom.same', 'Settings', 'One custom answered with its current option.', 'That\'s already your setting.', MAIN);
+add('customs.done', 'Settings', 'The end of going through all 12 customs.', 'That\'s all 12. Your customs are saved.', MAIN);
+add('vesatot.pause_ask', 'Settings', 'PAUSED for vestos, or the words PAUSE VESTOS.', 'Pause vestos? While they\'re paused, I won\'t show any onos perishah.', [['yes', 'YES'], ['no', 'NO']]);
+add('vesatot.paused', 'Settings', 'YES: vestos are paused.', 'Done, vestos are paused.', MAIN);
 add('vesatot.already_paused', 'Settings', 'Pausing vestos when they are already paused.', 'Vestos are already paused.', [['vesatot', 'VESTOS'], MENU]);
-add('vesatot.resumed', 'Settings', 'The words RESUME VESTOS.', 'Changed: vestos are calculated again.', MAIN);
-add('vesatot.already_on', 'Settings', 'RESUME VESTOS when they are calculated.', 'Vestos are already calculated. Nothing was changed.', MAIN);
+add('vesatot.resumed', 'Settings', 'The words RESUME VESTOS.', 'Done, vestos are being calculated again.', MAIN);
+add('vesatot.already_on', 'Settings', 'RESUME VESTOS when they are calculated.', 'Vestos are already being calculated.', MAIN);
 
 // ---------- settings: terms, web ----------
 
-add('terms.show', 'Settings', 'TERMS.', 'Halachic terms in the calendar and on the website: {lang}. Texts are in English letters.', [
+add('terms.show', 'Settings', 'TERMS.', 'The calendar and website show halachic terms in {lang}. Texts always use English letters.', [
   ['hebrew', 'HEBREW'],
   ['english', 'ENGLISH'],
 ], { lang: 'English letters' });
-add('terms.changed', 'Settings', 'The terms were changed.', 'Changed: terms in the calendar and on the website are in {lang}.', MAIN, { lang: 'Hebrew' });
-add('terms.same', 'Settings', 'The terms chosen are the ones already set.', 'The terms are already in {lang}. Nothing was changed.', MAIN, { lang: 'English letters' });
-add('dates.show', 'Settings', 'DATES.', 'Dates in texts, the calendar and on the website: {dates}.', [
+add('terms.changed', 'Settings', 'The terms were changed.', 'Done. The calendar and website now show terms in {lang}.', MAIN, { lang: 'Hebrew' });
+add('terms.same', 'Settings', 'The terms chosen are the ones already set.', 'Terms are already in {lang}.', MAIN, { lang: 'English letters' });
+add('dates.show', 'Settings', 'DATES.', 'Texts, the calendar and the website show {dates} dates.', [
   ['dates_hebrew', 'HEBREW'],
   ['dates_civil', 'CIVIL'],
   ['dates_both', 'BOTH'],
 ], { dates: 'Hebrew' });
-add('dates.changed', 'Settings', 'The dates were changed.', 'Changed: dates are {dates}, e.g. {example}.', MAIN, { dates: 'Hebrew and civil', example: dateExamples('both').example });
-add('dates.same', 'Settings', 'The dates chosen are the ones already set.', 'Dates are already {dates}. Nothing was changed.', MAIN, { dates: 'civil' });
-add('web.link', 'Settings', 'WEB LINK: a one-time sign-in link, sent as a plain SMS.', 'Betaharah sign-in link for this phone. It works once, within 10 minutes: {link}', [MENU], { link: 'https://betaharah.com/app/?k=abcdefghijklmnopqrstuvwxyzABCDEF' });
-add('web.failed', 'Settings', 'WEB LINK when no link can be made.', 'A sign-in link cannot be sent now. Nothing was changed.', [MENU]);
+add('dates.changed', 'Settings', 'The dates were changed.', 'Done. You\'ll now see {dates} dates, like {example}.', MAIN, { dates: 'Hebrew and civil', example: dateExamples('both').example });
+add('dates.same', 'Settings', 'The dates chosen are the ones already set.', 'You already have {dates} dates.', MAIN, { dates: 'civil' });
+add('web.link', 'Settings', 'WEB LINK: a one-time sign-in link, sent as a plain SMS.', 'Here\'s your Betaharah sign-in link for this phone. It works once, within 10 minutes: {link}', [MENU], { link: 'https://betaharah.com/app/?k=abcdefghijklmnopqrstuvwxyzABCDEF' });
+add('web.failed', 'Settings', 'WEB LINK when no link can be made.', 'Sorry, I can\'t send a sign-in link right now. Please try again later.', [MENU]);
 add('website.only', 'Settings', 'PASSWORD, DOWNLOAD, GOOGLE or TIMES.', 'Passwords, downloads, Google Calendar and reminder times are on the website, under Settings. Text "web" for a sign-in link.', [['web', 'WEB LINK']], {}, { noLine: true });
 
 // ---------- phones ----------
 
-add('phones.list', 'Phones', 'PHONES. ADD, REMOVE and LEAVE are offered where they apply.', 'Phones: {list}.', [['add', 'ADD'], ['remove', 'REMOVE'], ['leave', 'LEAVE'], MENU], {
+add('phones.list', 'Phones', 'PHONES. ADD, REMOVE and LEAVE are offered where they apply.', 'Phones on this account: {list}.', [['add', 'ADD'], ['remove', 'REMOVE'], ['leave', 'LEAVE'], MENU], {
   list: 'first ending 0101 (this phone, reminders off); second ending 0102 (reminders on)',
 });
-add('phones.remove_which', 'Phones', 'REMOVE: which phone.', 'Remove which phone? {list}.', [['second', 'SECOND'], ['third', 'THIRD'], ['fourth', 'FOURTH'], MENU], { list: 'second ending 0102' });
+add('phones.remove_which', 'Phones', 'REMOVE: which phone.', 'Which phone should I remove? {list}.', [['second', 'SECOND'], ['third', 'THIRD'], ['fourth', 'FOURTH'], MENU], { list: 'second ending 0102' });
 add('phones.remove_ask', 'Phones', 'A phone was chosen to remove.', 'Remove the phone ending {last4}? It will no longer see the calendar or get reminders.', [['yes', 'YES'], ['no', 'NO']], { last4: '0102' });
-add('phones.removed', 'Phones', 'YES: the phone was removed.', 'Removed the phone ending {last4}.', MAIN, { last4: '0102' });
-add('phones.remove_failed', 'Phones', 'The phone could not be removed.', 'The phone ending {last4} could not be removed. Nothing was changed.', MAIN, { last4: '0102' });
-add('phones.gone', 'Phones', 'The phone chosen is no longer on the account.', 'The phone ending {last4} is no longer on the account. Nothing was changed.', MAIN, { last4: '0102' });
-add('phones.add_code', 'Phones', 'ADD: a code for another phone to text back as JOIN and the code.', 'Have that phone text JOIN {code} to this number within {days} days. The code works once.', [['phones', 'PHONES'], MENU], {
+add('phones.removed', 'Phones', 'YES: the phone was removed.', 'Done, I removed the phone ending {last4}.', MAIN, { last4: '0102' });
+add('phones.remove_failed', 'Phones', 'The phone could not be removed.', 'Sorry, I couldn\'t remove the phone ending {last4}. Please try again later.', MAIN, { last4: '0102' });
+add('phones.gone', 'Phones', 'The phone chosen is no longer on the account.', 'The phone ending {last4} isn\'t on the account anymore.', MAIN, { last4: '0102' });
+add('phones.add_code', 'Phones', 'ADD: a code for another phone to text back as JOIN and the code.', 'On the other phone, text JOIN {code} to this number within {days} days. The code works only once.', [['phones', 'PHONES'], MENU], {
   code: 'NRMAAABZ',
   days: '7',
 });
-add('phones.add_failed', 'Phones', 'ADD when no code can be made.', 'A code for adding a phone cannot be made now. Nothing was changed.', MAIN);
-add('phones.add_full', 'Phones', 'ADD when the account has the most phones.', 'This account already has {count} phones, the most allowed. Nothing was changed.', [['phones', 'PHONES'], MENU], { count: '4' });
-add('phones.add_already', 'Phones', 'ADD and a number already on the account.', 'The number ending {last4} is already on this account. Nothing was changed.', MAIN, { last4: '0102' });
-add('phones.add_format', 'Phones', 'ADD and something that is not a phone number.', 'Not understood: ADD alone gives a code for the other phone. Nothing was changed.', [['add', 'ADD'], MENU]);
+add('phones.add_failed', 'Phones', 'ADD when no code can be made.', 'Sorry, I can\'t make a code for a new phone right now. Please try again later.', MAIN);
+add('phones.add_full', 'Phones', 'ADD when the account has the most phones.', 'This account already has {count} phones, which is the most it can have.', [['phones', 'PHONES'], MENU], { count: '4' });
+add('phones.add_already', 'Phones', 'ADD and a number already on the account.', 'The number ending {last4} is already on this account.', MAIN, { last4: '0102' });
+add('phones.add_format', 'Phones', 'ADD and something that is not a phone number.', 'Just text ADD by itself, and I\'ll send a code for the other phone.', [['add', 'ADD'], MENU]);
 add('phones.leave_ask', 'Phones', 'LEAVE.', 'Take this phone off the account? It will get no more reminders and cannot see the calendar.', [['yes', 'YES'], ['no', 'NO']]);
-add('phones.left', 'Phones', 'YES: this phone left the account.', 'This phone is off the account.', [JOIN]);
-add('phones.leave_failed', 'Phones', 'This phone could not leave.', 'This phone could not be taken off the account. Nothing was changed.', MAIN);
-add('phones.last', 'Phones', 'LEAVE from the only phone on the account.', 'This is the only phone on the account, so it cannot leave it. Nothing was changed.', [['delete', 'DELETE ACCOUNT'], MENU]);
+add('phones.left', 'Phones', 'YES: this phone left the account.', 'Done. This phone is no longer on the account.', [JOIN]);
+add('phones.leave_failed', 'Phones', 'This phone could not leave.', 'Sorry, I couldn\'t take this phone off the account. Please try again later.', MAIN);
+add('phones.last', 'Phones', 'LEAVE from the only phone on the account.', 'This is the only phone on the account, so it can\'t leave.', [['delete', 'DELETE ACCOUNT'], MENU]);
 add('join.already', 'Phones', 'JOIN from a phone that is on an account.', 'This phone is already signed up.', MAIN);
-add('join.other_account', 'Phones', 'JOIN and a code from a phone that is on an account.', 'This phone is already on an account, so nothing was changed.', MAIN);
+add('join.other_account', 'Phones', 'JOIN and a code from a phone that is on an account.', 'This phone is already on an account, so I didn\'t change anything.', MAIN);
 
 // ---------- calendar ----------
 
@@ -663,26 +663,26 @@ const LINK_OPTIONS: Opt[] = [
   ['remove_link', 'REMOVE LINK'],
   MENU,
 ];
-add('calendar.none', 'Calendar', 'CALENDAR with no link yet.', 'No calendar link yet. A link shows the calendar in any calendar app.', [['create_link', 'CREATE LINK'], MENU]);
-add('calendar.has', 'Calendar', 'CALENDAR when a link exists.', 'The calendar link is on.', LINK_OPTIONS);
-add('calendar.link', 'Calendar', 'CREATE LINK or SHOW LINK.', 'Calendar link: {url} Anyone who has it can read the calendar.', [['new_link', 'NEW LINK'], ['remove_link', 'REMOVE LINK'], MENU], {
+add('calendar.none', 'Calendar', 'CALENDAR with no link yet.', 'You don\'t have a calendar link yet. With one, you can see your calendar in any calendar app.', [['create_link', 'CREATE LINK'], MENU]);
+add('calendar.has', 'Calendar', 'CALENDAR when a link exists.', 'Your calendar link is on.', LINK_OPTIONS);
+add('calendar.link', 'Calendar', 'CREATE LINK or SHOW LINK.', 'Your calendar link: {url} Anyone with it can see your calendar.', [['new_link', 'NEW LINK'], ['remove_link', 'REMOVE LINK'], MENU], {
   url: 'https://betaharah.com/cal/abcdefghijklmnopqrstuvwxyzABCDEF.ics',
 });
 add('calendar.new_ask', 'Calendar', 'NEW LINK.', 'Replace the calendar link? The old link stops working.', [['yes', 'YES'], ['no', 'NO']]);
-add('calendar.replaced', 'Calendar', 'YES: the link was replaced.', 'New calendar link: {url} The old link no longer works.', MAIN, { url: 'https://betaharah.com/cal/abcdefghijklmnopqrstuvwxyzABCDEF.ics' });
+add('calendar.replaced', 'Calendar', 'YES: the link was replaced.', 'Here\'s your new calendar link: {url} The old one no longer works.', MAIN, { url: 'https://betaharah.com/cal/abcdefghijklmnopqrstuvwxyzABCDEF.ics' });
 add('calendar.off_ask', 'Calendar', 'REMOVE LINK.', 'Remove the calendar link? Calendar apps that use it stop updating.', [['yes', 'YES'], ['no', 'NO']]);
-add('calendar.removed', 'Calendar', 'YES: the link was removed.', 'The calendar link is removed.', MAIN);
-add('calendar.no_link', 'Calendar', 'NEW LINK or REMOVE LINK with no link.', 'There is no calendar link. Nothing was changed.', [['create_link', 'CREATE LINK'], MENU]);
+add('calendar.removed', 'Calendar', 'YES: the link was removed.', 'Done, the calendar link is removed.', MAIN);
+add('calendar.no_link', 'Calendar', 'NEW LINK or REMOVE LINK with no link.', 'You don\'t have a calendar link.', [['create_link', 'CREATE LINK'], MENU]);
 
 // ---------- deleting the account ----------
 
 add('delete.ask', 'Settings', 'DELETE ACCOUNT.', "Delete your account and all your dates? This can't be undone. Reply DELETE to confirm, or NO to keep it.", [['no', 'NO']], {}, { noLine: true });
-add('delete.done', 'Settings', 'YES: the account was deleted.', 'The account is deleted.', [JOIN]);
-add('delete.failed', 'Settings', 'The account could not be deleted.', 'The account could not be deleted. Nothing was changed.', MAIN);
+add('delete.done', 'Settings', 'YES: the account was deleted.', 'Your account is deleted.', [JOIN]);
+add('delete.failed', 'Settings', 'The account could not be deleted.', 'Sorry, I couldn\'t delete the account. Please try again later.', MAIN);
 
 // ---------- other ----------
 
-add('other.test', 'Other', 'A test text, sent from the console or from Settings on the website.', 'Betaharah: test message.', MAIN);
+add('other.test', 'Other', 'A test text, sent from the console or from Settings on the website.', 'Betaharah: this is a test message.', MAIN);
 
 export const MESSAGES: readonly MessageDef[] = MESSAGES_LIST;
 export const MESSAGE_BY_KEY: ReadonlyMap<string, MessageDef> = new Map(MESSAGES_LIST.map(m => [m.key, m]));

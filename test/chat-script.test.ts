@@ -38,11 +38,11 @@ describe('from the first text to a finished setup', () => {
     expect(p.data.halachicConfirmedAt).toBeNull();
 
     expect(p.say('thanks')).toBe('Anytime.');
-    expect(p.say('peroid last night')).toMatch(/^Got it\. Hefsek from /);
+    expect(p.say('peroid last night')).toMatch(/^Got it\. You can do the hefsek from /);
     p.say('undo');
     expect(p.say('period')).toBe('When did it start? Tonight, last night, or another day?');
-    expect(p.say('last night')).toMatch(/^Got it\. Hefsek from /);
-    expect(p.say('status')).toMatch(/^Hefsek from /);
+    expect(p.say('last night')).toMatch(/^Got it\. You can do the hefsek from /);
+    expect(p.say('status')).toMatch(/^You can do the hefsek from /);
     expect(p.say('hefsk today')).toMatch(/^Got it\. That's a bit early, so clean days start /);
     expect(p.say("when's my mikvah?")).toMatch(/^Mikvah |^Day |^Clean days /);
     expect(p.say('asdf')).toMatch(/^Not sure I caught that/);
