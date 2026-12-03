@@ -96,7 +96,7 @@ function header() {
       S.status && S.grid
         ? h(
             'button',
-            { type: 'button', class: 'primary log-button', id: 'log-button', 'aria-haspopup': 'dialog', 'aria-label': 'Log', onclick: () => openLog({ all: true, opener: 'log-button' }) },
+            { type: 'button', class: 'primary log-button', id: 'log-button', 'aria-haspopup': 'dialog', 'aria-label': 'Log', onclick: () => openLog({ opener: 'log-button' }) },
             plusIcon(),
             h('span', { class: 'log-word' }, 'Log'),
           )

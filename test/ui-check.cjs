@@ -351,12 +351,12 @@ const problems = [];
     if (!label.includes('Today')) throw new Error('today is not labelled');
   });
 
-  await step('the log dialog of today: today\'s date; while tehorah the period first, the hefsek taharah not first and not bold, no immersion; a mikvah night is "after" nightfall', async () => {
+  await step('the log dialog of today: today\'s date; while tehorah the period first, no hefsek taharah, no immersion; a mikvah night is "after" nightfall', async () => {
     await openDay((await state()).grid.today);
     if ((await page.inputValue('#log-date')) !== (await state()).grid.today) throw new Error('the date is not today');
     if ((await page.$eval('#log-dialog .log-opt', b => b.id)) !== 'log-opt-flow') throw new Error('the first option is not the period');
     if (await page.locator('#log-opt-mikvah').count()) throw new Error('an immersion offered');
-    if (await page.locator('#log-opt-hefsek.likely').count()) throw new Error('the hefsek taharah made likely while tehorah');
+    if (await page.locator('#log-opt-hefsek').count()) throw new Error('the hefsek taharah offered while tehorah');
     const st = await state();
     const m = st.upcoming.find(u => u.kind === 'mikvah');
     if (m && !/after \d/.test(m.when)) throw new Error('mikvah when: ' + m.when);
@@ -536,7 +536,7 @@ const problems = [];
     await pickDay(date);
     const kind = what.startsWith('flow') ? 'flow' : 'hefsek';
     if (!(await page.locator('#log-opt-' + kind).count())) {
-      // not offered on that day: from the Log button, which has every option, with the date set
+      // not offered on that day (the hefsek taharah before the period's day is counted): from the Log button, with the date set
       await page.keyboard.press('Escape');
       await page.waitForSelector('#log-dialog', { state: 'detached' });
       await page.click('#log-button');
@@ -567,13 +567,13 @@ const problems = [];
     await shot(name);
   };
 
-  await step('walk: tehorah, the log dialog of today offers the period first, then a stain, the hefsek taharah and a broken count', async () => {
+  await step('walk: tehorah, the log dialog of today offers only a period', async () => {
     await removeAll();
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('not tehorah');
     await pickDay(st.grid.today);
     const opts = await page.$$eval('#log-dialog .log-opt', els => els.map(e => e.id));
-    if (opts.join() !== 'log-opt-flow,log-opt-stain,log-opt-hefsek,log-opt-broken') throw new Error('options ' + opts.join());
+    if (opts.join() !== 'log-opt-flow') throw new Error('options ' + opts.join());
     await page.keyboard.press('Escape');
     await page.waitForSelector('#log-dialog', { state: 'detached' });
     await walkShot('50-walk-tehorah');
