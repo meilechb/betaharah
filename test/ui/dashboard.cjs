@@ -206,11 +206,60 @@ const H = { 'x-betaharah': '1' };
     const boxes = await page.evaluate(id => ['.cd', '.hd'].map(s => document.querySelector('#day-' + id + ' ' + s).getBoundingClientRect().left), today);
     if (!(boxes[0] < boxes[1])) throw new Error('the civil day is not at the left');
     for (const x of hm) if (!(await page.locator('#day-' + x.date).count())) throw new Error('no ' + x.date);
-    const n = await page.locator('table.month button.day').count();
+    const n = await page.locator('table.month button.day:not(.other)').count();
     if (n !== hm.length) throw new Error(n + ' days for a month of ' + hm.length);
     if ((await page.getAttribute(`#day-${today}`, 'aria-current')) !== 'date') throw new Error('today is not marked');
     if (!(await page.getAttribute(`#day-${today}`, 'aria-label')).startsWith('Today, ')) throw new Error('today is not labelled');
     if (await page.locator('#cal-today').count()) throw new Error('"Today" shown on this month');
+  });
+
+  await step('calendar: the first and last weeks are whole, with the days of the months before and after dimmed', async () => {
+    const all = await page.$$eval('table.month button.day', bs => bs.map(b => ({ date: b.id.slice(4), other: b.classList.contains('other') })));
+    if (all.length % 7 !== 0) throw new Error(all.length + ' days: not whole weeks');
+    const inMonth = new Set(hm.map(x => x.date));
+    for (const d of all) if (d.other === inMonth.has(d.date)) throw new Error(d.date + (d.other ? ' is dimmed' : ' is not dimmed'));
+    // one day after another, with no gap
+    for (let k = 1; k < all.length; k += 1) if (all[k].date !== addDays(all[k - 1].date, 1)) throw new Error('a gap after ' + all[k - 1].date);
+    if (new Date(all[0].date + 'T12:00:00Z').getUTCDay() !== 0) throw new Error('the first week does not start on Sunday');
+    // choosing a dimmed day keeps this month
+    const after = all[all.length - 1];
+    if (after.other) {
+      const title = await page.textContent('#cal-title');
+      await page.click('#day-' + after.date);
+      if (await page.locator('#log-dialog').count()) await closeLog();
+      if ((await page.textContent('#cal-title')) !== title) throw new Error('choosing a day of the next month turned the page');
+      await page.click('#day-' + today);
+      if (await page.locator('#log-dialog').count()) await closeLog();
+    }
+  });
+
+  await step('calendar: Hebrew | English switches the months, and is remembered', async () => {
+    if ((await page.getAttribute('#months-hebrew', 'aria-pressed')) !== 'true') throw new Error('Hebrew is not chosen by default');
+    await page.click('#months-civil');
+    await page.waitForFunction(t => document.getElementById('cal-title').textContent === t, monthName(today));
+    if ((await page.getAttribute('#months-civil', 'aria-pressed')) !== 'true') throw new Error('English is not shown as chosen');
+    const first = today.slice(0, 7) + '-01';
+    if (!(await page.locator('#day-' + first + ':not(.other)').count())) throw new Error('the 1st of the month is not in this month');
+    await page.reload();
+    await page.waitForSelector('#cal-title');
+    if ((await page.textContent('#cal-title')) !== monthName(today)) throw new Error('the choice was not remembered');
+    await page.click('#months-hebrew');
+    await page.waitForFunction(m => document.getElementById('cal-title').textContent.startsWith(m), hm[0].hebrewMonth);
+    if ((await page.getAttribute('#months-hebrew', 'aria-pressed')) !== 'true') throw new Error('Hebrew is not shown as chosen');
+    await page.evaluate(() => localStorage.removeItem('betaharah.months'));
+  });
+
+  await step('calendar: an onah says which onah it is', async () => {
+    const o = s0.grid.events.find(e => e.kind === 'onah' && e.onahs.length);
+    if (!o) throw new Error('the test account has no onah');
+    await showMonthOf(o.startDate);
+    const label = await page.getAttribute('#day-' + o.startDate, 'aria-label');
+    for (const name of o.onahs) if (!label.includes(name)) throw new Error('the day does not say ' + name + ': ' + label);
+    const [side] = halfOf(o);
+    const glyph = (await page.textContent(`#day-${o.startDate} .half.${side} .hg`)).trim();
+    if (!/^(OZ|B|Ch|Hf|ב|ח|ה)\+?$/.test(glyph)) throw new Error('symbol ' + glyph);
+    if (!(await page.textContent('#cal-legend')).includes('Hf haflagah')) throw new Error('the key does not explain the symbols');
+    await showMonthOf(today);
   });
 
   await step('calendar events are in the right half of the right day', async () => {
@@ -315,7 +364,7 @@ const H = { 'x-betaharah': '1' };
 
   await step('arrow keys move between days, and across a month boundary; Enter opens the dialog and Up and Down move in it', async () => {
     await showMonthOf(today);
-    const firstDay = await page.$eval('table.month button.day', b => b.id.slice(4));
+    const firstDay = await page.$eval('table.month button.day:not(.other)', b => b.id.slice(4));
     const before = await page.textContent('#cal-title');
     await page.focus('#day-' + firstDay);
     await page.keyboard.press('ArrowLeft');
@@ -786,6 +835,12 @@ const H = { 'x-betaharah': '1' };
         if ((await page.locator('table.month .hw:visible').count()) === 0) throw new Error('no words in the halves at 1280 px');
         await page.screenshot({ path: `${out}/dash-log-${w}-${scheme}.png` });
         await closeLog();
+        // an onah's own names in its half
+        const o = s0.grid.events.find(e => e.kind === 'onah' && !e.light && e.onahs.length);
+        await showMonthOf(o.startDate);
+        const word = (await page.textContent(`#day-${o.startDate} .half.${halfOf(o)[0]} .hw`)).toLowerCase();
+        for (const name of o.onahs) if (!word.includes(name.toLowerCase())) throw new Error('the half says ' + word + ', not ' + name);
+        await showMonthOf(today);
       }
     });
   }
