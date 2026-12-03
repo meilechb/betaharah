@@ -20,6 +20,7 @@ import { viewComing, viewHome, viewTexting, viewTry } from './views/today.js';
 import { viewLog } from './views/log.js';
 import { viewCustoms } from './views/customs.js';
 import { viewSettings } from './views/settings/index.js';
+import { setMergeToken } from './views/settings/merge.js';
 import { recordPage } from './views/record.js';
 import { openSheet } from './views/sheet.js';
 import { openLog } from './views/logdialog.js';
@@ -301,6 +302,8 @@ async function start() {
     if (params.get('google_error')) toast(params.get('google_error'), true);
     if (params.get('google') === 'connected') toast('Google Calendar connected.');
     if (params.get('google') === 'signed-in') toast('Google sign-in added.');
+    // Google sign-in proved a Google account that is on another account: the offer to merge (#settings/merge).
+    if (params.get('merge')) setMergeToken(params.get('merge'));
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
     render();
     return;

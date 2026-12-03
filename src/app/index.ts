@@ -37,7 +37,7 @@ import { realDeps, type Deps, type Env } from './env';
 import { authorizationUrl, exchangeCode, fetchGoogleIdentity, GoogleCalendar, GoogleError, revokeToken, SIGN_IN_SCOPE } from './google';
 import { compute, confirmationText, publishedEvents, recordEntry, rejectionText, removeEntry, whereOf, type Computed } from './household';
 import { toICalendar } from './ics';
-import { addMessage, DEFAULT_SITE_CONFIG, donateReady, googleReady, lastFour, MAX_PHONES, smsReady, type Site } from './model';
+import { addMessage, DEFAULT_SITE_CONFIG, type HouseholdData, donateReady, googleReady, lastFour, MAX_PHONES, smsReady, type Site } from './model';
 import { donatePage, helpPage, notFoundPage, privacyPage, termsPage } from './pages';
 import { allowText, refundText } from './queue';
 import { ensureSchema } from './schema';
@@ -70,10 +70,12 @@ import {
   getInvite,
   getPhone,
   googleHash,
+  googleIdsOf,
   householdIdByLink,
   inviteHash,
   loadHousehold,
   loadSite,
+  mergeHouseholds,
   phoneHash,
   readCounter,
   setPassword,
@@ -83,6 +85,7 @@ import {
   type Household,
 } from './store';
 import { lookupPostal } from './zip';
+import { makeMergeTicket, mergeData, MergeRefused, parseMergeChoice, readMergeTicket, summarize, type MergeTicket } from './merge';
 
 type Ctx = { Bindings: Env; Variables: { session: Session } };
 type C = Context<Ctx>;
@@ -509,6 +512,14 @@ export function createApp(deps: Deps = realDeps): Hono<Ctx> {
       const existing = await getGoogleId(c.env.DB, hash);
       if (existing) {
         if (state.householdId && state.householdId !== existing.household_id) {
+          // Signing in with Google proved this Google account, which signs in to another account: offer to merge (merge.ts).
+          const session = await readSession(c.env, c.req.header('cookie'), now);
+          const mineNow = session && session.householdId === state.householdId ? await loadHousehold(c.env, state.householdId) : null;
+          const other = mineNow ? await loadHousehold(c.env, existing.household_id) : null;
+          if (mineNow && other && !mineNow.data.demo && !other.data.demo) {
+            const token = await makeMergeTicket(c.env, { thisId: mineNow.id, otherId: other.id, proof: 'google', proofHash: hash }, now);
+            return c.redirect(`/app/?merge=${encodeURIComponent(token)}#settings/merge`, 302);
+          }
           return fail('That Google account is already used by another Betaharah account.');
         }
         const row = existing;
@@ -812,6 +823,16 @@ export function createApp(deps: Deps = realDeps): Hono<Ctx> {
     if (check.householdId !== session.householdId) throw new HttpError(400, 'That code is not right, or it has expired.');
     const added = await addPhone(c.env, session.householdId, number, now);
     if (!added.ok) {
+      if (added.reason === 'taken') {
+        // The code proved this phone, and the phone signs in to another account: offer to merge the two (merge.ts).
+        const hash = await phoneHash(c.env, number);
+        const owner = await getPhone(c.env.DB, hash);
+        const other = owner && owner.household_id !== session.householdId ? await loadHousehold(c.env, owner.household_id) : null;
+        if (owner && other && !other.data.demo && !(await mine(c)).data.demo) {
+          const token = await makeMergeTicket(c.env, { thisId: session.householdId, otherId: owner.household_id, proof: 'phone', proofHash: hash }, now);
+          return c.json({ error: 'That number is on another account of yours. You can merge the two accounts.', merge: token }, 409);
+        }
+      }
       throw new HttpError(
         400,
         added.reason === 'full'
@@ -1010,6 +1031,10 @@ export function createApp(deps: Deps = realDeps): Hono<Ctx> {
 
   app.get('/api/export', async c => {
     const { data } = await mine(c);
+    return exportResponse(c, data);
+  });
+
+  const exportResponse = (c: C, data: HouseholdData, filename = 'betaharah-export.json') => {
     const file = {
       exportedAt: new Date(deps.now()).toISOString(),
       halachic: data.halachic,
@@ -1024,8 +1049,69 @@ export function createApp(deps: Deps = realDeps): Hono<Ctx> {
     };
     return c.body(JSON.stringify(file, null, 2), 200, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="betaharah-export.json"',
+      'Content-Disposition': `attachment; filename="${filename}"`,
     });
+  };
+
+  // ----- merging another account into this one (merge.ts) -----
+
+  /**
+   * The ticket a proof of the other account gave, checked against now: it
+   * is for the account signed in, and what proved the other account still
+   * belongs to it. Both accounts as they are now.
+   */
+  const mergeOf = async (c: C, token: unknown): Promise<{ ticket: MergeTicket; self: Household; other: Household }> => {
+    const now = deps.now();
+    const ticket = await readMergeTicket(c.env, token, now);
+    const gone = 'This merge has expired or was already done. Add the phone or Google account again to start over.';
+    if (!ticket || ticket.thisId !== c.get('session').householdId) throw new HttpError(400, gone);
+    const owner = ticket.proof === 'phone' ? await getPhone(c.env.DB, ticket.proofHash) : await getGoogleId(c.env.DB, ticket.proofHash);
+    if (!owner || owner.household_id !== ticket.otherId) throw new HttpError(400, gone);
+    const [self, other] = await Promise.all([mine(c), loadHousehold(c.env, ticket.otherId)]);
+    if (!other) throw new HttpError(400, gone);
+    return { ticket, self, other };
+  };
+
+  app.get('/api/merge', async c => {
+    const { self, other } = await mergeOf(c, c.req.query('token'));
+    const myNumber = await numberOf(c, self);
+    return c.json({ this: summarize(self.data), other: summarize(other.data), maxPhones: MAX_PHONES, signedInWith: myNumber });
+  });
+
+  /** The other account's data, to keep a copy before it is merged. */
+  app.get('/api/merge/export', async c => {
+    const { other } = await mergeOf(c, c.req.query('token'));
+    return exportResponse(c, other.data, 'betaharah-other-account.json');
+  });
+
+  app.post('/api/merge', async c => {
+    const now = deps.now();
+    const site = await loadSite(c.env);
+    const body = await readBody(c);
+    const choice = parseMergeChoice(body);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { self, other } = await mergeOf(c, body.token);
+      let result;
+      try {
+        result = mergeData(self.data, other.data, choice, await numberOf(c, self));
+      } catch (e) {
+        if (e instanceof MergeRefused) throw new HttpError(400, e.message);
+        throw e;
+      }
+      const dropPhoneHashes = await Promise.all(result.droppedPhones.map(n => phoneHash(c.env, n)));
+      const dropGoogleHashes = result.droppedGoogle ? await googleIdsOf(c.env.DB, result.droppedGoogle === 'this' ? self.id : other.id) : [];
+      if (c.get('session').kind === 'google' && dropGoogleHashes.includes(c.get('session').phoneHash)) {
+        throw new HttpError(400, 'You are signed in with this Google account, so it stays. Keep it, or sign in with a phone first.');
+      }
+      if (!(await mergeHouseholds(c.env, { self, other, data: result.data, dropPhoneHashes, dropGoogleHashes, now }))) continue;
+      // The Google Calendar connections no longer used: the site gives up its access to them.
+      for (const token of result.revokeTokens) {
+        const pending = background(c, revokeToken(deps, token));
+        if (pending) await pending;
+      }
+      return finish(c, site, self, compute(self.data, now), { merged: true });
+    }
+    throw new ConflictError();
   });
 
   app.post('/api/account/delete', async c => {

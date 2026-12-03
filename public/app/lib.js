@@ -122,6 +122,8 @@ export async function api(method, path, body) {
   if (!res.ok) {
     const err = new Error((json && json.error) || (res.status >= 500 ? 'The site had a problem (' + res.status + '). Reload the page to see whether anything was saved, then try again.' : 'The request failed (' + res.status + ').'));
     err.status = res.status;
+    // The whole answer, for a refusal that carries more than its message (an offer to merge accounts).
+    err.data = json;
     throw err;
   }
   return json;

@@ -11,8 +11,8 @@
  *     word from about 700 px and a symbol below that; the empty halves of a
  *     niddah day are tinted pink. A clean day is the night before and the day.
  * Under the month: a key of the tints. Beside it on a wide screen (under
- * it on a phone): the chosen day, with a card for its day and one for its
- * night; and Now, the server's headline and detail.
+ * it on a phone): the chosen day, with when its day begins (sunrise) and
+ * its sunset, and a card for its day and one for its night; and Now, the server's headline and detail.
  *
  * The header holds a switch, Calendar | Timeline (kept in this browser). The
  * timeline lists the days that matter from the start of the current period:
@@ -26,7 +26,7 @@
 import { button, h } from '../lib.js';
 import { S, go, render, t } from '../store.js';
 import { cleanDayNumber, isDone, isNight, spoken } from './marks.js';
-import { addDays, fmtDate, refresh, region, weekdayOf } from './shared.js';
+import { addDays, dayTimes, fmtDate, refresh, region, weekdayOf } from './shared.js';
 import { notice } from './record.js';
 import { datesMode, spokenDate } from './dates.js';
 import { openLog } from './logdialog.js';
@@ -619,12 +619,11 @@ function chosenDay(i) {
   const niddah = i.niddah.has(date);
   const card = (side, m) => {
     const kind = m ? m.kind : niddah ? 'niddah' : 'none';
-    const times = side === 'day' ? (day.sunrise && day.sunset ? day.sunrise + ' – ' + day.sunset : '') : day.sunset ? 'from ' + day.sunset : '';
     const what = m ? (m.long || m.word) + (m.when ? ', ' + m.when : '') : niddah ? cap1(t('{niddah}')) : 'Nothing';
     return h(
       'div',
       { class: 'sel-card k-' + kind + (m && m.projected ? ' projected' : ''), id: 'sel-' + side },
-      h('p', { class: 'sel-when' }, (side === 'day' ? '☀ Day' : '☾ Night') + (times ? ' · ' + times : '')),
+      h('p', { class: 'sel-when' }, side === 'day' ? '☀ Day' : '☾ Night'),
       h('p', { class: 'sel-what' }, what),
     );
   };
@@ -637,6 +636,7 @@ function chosenDay(i) {
       h('h2', { id: 'sel-title' }, longDate(date)),
       h('span', { class: 'sel-heb', lang: 'he', dir: 'rtl' }, hebrewDayLetters(day) + ' ' + hebrewMonthLetters(day)),
     ),
+    dayTimes(date, 'sel-times'),
     h('div', { class: 'sel-cards' }, card('day', halves.day), card('night', halves.night)),
   );
 }

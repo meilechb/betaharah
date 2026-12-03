@@ -85,7 +85,7 @@ export function viewTexting() {
   const c = textCard();
   return h(
     'div',
-    { class: 'narrow' },
+    { class: 'narrow pg texting-page' },
     c ||
       card(
         { title: 'Texting', icon: 'message', attrs: { id: 'texting-none' } },
@@ -97,7 +97,7 @@ export function viewTexting() {
 
 /** The test account's "Try a text" page. */
 export function viewTry() {
-  return h('div', { class: 'narrow' }, tryTextCard());
+  return h('div', { class: 'narrow pg try-page' }, tryTextCard());
 }
 
 // ---------- coming up ----------
@@ -124,8 +124,8 @@ function itemRow(it, extra) {
   const desc = describe(it, { noAssumption: true, brief: true });
   return h(
     'li',
-    { class: 'up-row up-' + it.kind },
-    mark(e),
+    { class: 'up-row up-' + it.kind + (it.light ? ' light' : '') },
+    h('span', { class: 'up-tile' }, mark(e)),
     h('div', { class: 'up-main' }, titled(it, 'up-title'), h('div', { class: 'up-when' }, it.when), desc ? h('div', { class: 'ev-desc up-desc' }, desc) : null, extra || null),
     it.date && S.grid ? button({ label: 'Show ' + plainTitle(it) + ', ' + it.when + ', on the calendar', icon: 'calendar', iconOnly: true, size: 'sm', variant: 'link', className: 'up-show', onclick: () => showDate(it.date) }) : null,
   );
@@ -142,7 +142,7 @@ function cleanRow(items) {
   return h(
     'li',
     { class: 'up-row up-clean_day group' },
-    mark(withGrid(first)),
+    h('span', { class: 'up-tile' }, mark(withGrid(first))),
     h(
       'div',
       { class: 'up-main' },
@@ -165,7 +165,7 @@ function cleanRow(items) {
 
 function upcomingCard() {
   return card(
-    { title: 'Coming up', icon: 'clock', className: 'upcoming-card', attrs: { id: 'upcoming-card' } },
+    { className: 'upcoming-card', attrs: { id: 'upcoming-card', 'aria-labelledby': 'coming-title' } },
     region('upcoming', () => {
       // What the calendar works out, from now on; not what she recorded.
       const items = (S.upcoming || []).filter(u => !wasRecorded(u));
@@ -216,5 +216,12 @@ function upcomingCard() {
 /** The "Coming up" page: the alerts first, then the checklist while it is not done, then the list. */
 export function viewComing() {
   const alerts = alertsBlock();
-  return h('div', { class: 'narrow coming' }, alerts ? h('div', { id: 'coming-alerts' }, alerts) : null, onboardingCard(), S.status ? upcomingCard() : null);
+  return h(
+    'div',
+    { class: 'narrow coming pg' },
+    h('header', { class: 'pg-head' }, h('h2', { id: 'coming-title' }, 'Coming up'), h('p', { class: 'pg-sub' }, 'What the calendar works out from today on.')),
+    alerts ? h('div', { id: 'coming-alerts' }, alerts) : null,
+    onboardingCard(),
+    S.status ? upcomingCard() : null,
+  );
 }
