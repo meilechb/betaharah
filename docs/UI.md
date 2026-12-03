@@ -14,12 +14,12 @@ code; it is the only other document you need.
 | `public/app/auth.js` | Every sign-in, sign-up and invitation view. | Sign-up agent |
 | `public/app/onboarding.js` | The "Getting started" card (`onboardingCard()`), to become the guided setup. | Sign-up agent |
 | `public/app/auth.css` | Styles for the sign-in views and the guided setup. | Sign-up agent |
-| `public/app/views/today.js`, `log.js`, `customs.js`, `shared.js` | The pages: the home (`viewHome`), Coming up, Texting and Try a text (`today.js`), the Log, Customs; and pieces two pages use (`alertsBlock`, `termsToggle`, `saveApp`). | Dashboard agent |
-| `public/app/views/calendar.js` | The home's month: pages by Hebrew or civil month, the tinted niddah days, the marks, the keyboard, "Key" (the legend in a sheet), and where a day's popup opens. | Dashboard agent |
-| `public/app/views/daypop.js` | The panel of a day (a sheet along the bottom on a phone, beside the day on a wide screen): its dates and tags, what is worked out, what is recorded (Edit, Delete), what can be recorded as tiles, the likeliest first. | Dashboard agent |
+| `public/app/views/today.js`, `log.js`, `customs.js`, `shared.js` | The pages: the home (`viewHome`), Coming up, Texting and Try a text (`today.js`), History (`log.js`), Customs; and pieces two pages use (`alertsBlock`, `termsToggle`, `saveApp`). | Dashboard agent |
+| `public/app/views/calendar.js` | The home's month: pages by Hebrew or civil month, a lined grid, each day's strip of dates and its day and night halves, the key, the keyboard, and where the log dialog opens. | Dashboard agent |
+| `public/app/views/logdialog.js` | The log dialog: the options a day can have (all of them from the header's Log button), the likeliest first in bold, a date and a time, and Save. | Dashboard agent |
 | `public/app/views/dates.js` | How the page writes a date: the Dates setting (`datesMode()`), "Today" / "Monday night" (`dayWord()`), the date as the setting has it (`dateText()`). | Dashboard agent |
 | `public/app/views/sheet.js` | `openSheet()`: a native modal dialog outside the root, a bottom sheet on a phone (the menu, the Key). | Dashboard agent |
-| `public/app/views/record.js` | Recording, in one place: `recordNow(body, button, where, before)` for one-tap entries (a day's popup), `notice(where)` for the server's confirmation with Undo or its refusal, `openRecord(preset, openerId)` and `recordPage()` for the full form (`#record`), `recordCard()` for "Add a past entry" on the Log. | Dashboard agent |
+| `public/app/views/record.js` | Recording, in one place: `announce(result, where)` after the log dialog records, `recordNow(body, button, where, before)`, `notice(where)` for the server's confirmation with Undo or its refusal, `openRecord(preset, openerId)` and `recordPage()` for the full form (`#record`), `recordCard()` for "Add a past entry" on History. | Dashboard agent |
 | `public/app/views/marks.js` | The marks of the kinds of days, used by the dashboard and the console's calculation test: `mark()` (H✓ a recorded hefsek, M✓ a recorded immersion, H? the hefsek day not recorded, outlined M a mikvah night whether ahead or past, dashed expected), `entryMark(kind)`, `legend()`, and the words beside a title: `plainTitle()` (no " (projected)"), `stateTag()` ("recorded", "not recorded", "expected"), `spoken()`, `describe()`, `assumption()`. | Dashboard agent |
 | `public/app/views/settings/*.js`, `public/app/settings.css` | The Settings page: `index.js` draws the list of sections (each row with a one-line summary) and the open section; one module per section; `route.js` keeps the open section in the address (`#settings/phones`); `ui.js` has the rows and switches. | Settings |
 | `test/ui/settings.cjs` | The browser run of every Settings section, on the test account and on a new account. | Settings |
@@ -116,101 +116,102 @@ so in your report; do not edit the frozen files.
   `S.x`. Change them only through `adopt()`, `setPublic()`, `signOutLocally()`.
 - The shape of `S` is `dashboardState()` in `src/app/dashboard.ts`.
 
-## The shell, the home, the menu and the day popup
+## The shell, the home, the menu and the log dialog
 
-The signed-in home is the calendar and nothing else.
+The signed-in home is the calendar and nothing else. Wording on it is kept to
+the fewest words: the people using it know what every term means.
 
 1. **Header, one row** (`header()` in `main.js`): the mark and name at the left
    (a link home, `#home-link`), "Test account" beside the name on the
-   operator's test account (`#demo-tag`), and one button at the right, "Menu"
-   (`#menu-button`). With alerts (`S.alerts`) the button carries their count
+   operator's test account (`#demo-tag`, shortened with an ellipsis when the
+   row is full), and at the right **Log** (`#log-button`: a round + on a
+   phone, "+ Log" from 520 px; it opens the log dialog with every option) and
+   **Menu** (`#menu-button`). With alerts (`S.alerts`) Menu carries their count
    (`.menu-count`, and "Menu, 1 alert" as its name). No date line, no tabs, no
    banner.
 2. **The status card** (`viewHome` in `today.js`, `#status-line`):
-   `S.status.headline`, then, smaller, `S.status.detail`, in a card with a
-   coloured edge. During the seven clean days it also shows seven numbered
-   steps, the days past filled and the current one ringed (`cleanProgress()`
-   in `calendar.js`; after sunset it counts the day that begins that night,
-   as the headline does). The steps are hidden from screen readers: the
-   headline says the same. No buttons.
-3. **The month** (`homeCalendar` in `calendar.js`), in a card, fills the rest of the
-   screen: the title in the middle with round previous and next buttons beside it, "Today"
-   only when another month is shown; borderless cells, today's number in a
-   filled circle, Shabbat and Yom Tov sunken with the number in bold; under the month one quiet
-   line, "Tap a day" (touch screens) or "Choose a day", and "Key", which opens
-   the legend (`legend()` in `marks.js`) in a sheet (`sheet.js`).
+   `S.status.headline`, then, smaller, `S.status.detail`. During the seven
+   clean days it also shows seven numbered steps (`cleanProgress()` in
+   `calendar.js`; after sunset it counts the day that begins that night). No
+   buttons.
+3. **The month** (`homeCalendar` in `calendar.js`), in a card: the title in
+   the middle with previous and next beside it, "Today" only when another
+   month is shown; then a **lined grid** (a line between every day and every
+   week, a shaded row of weekday names ending in Shabbos); under it the key
+   (`#cal-legend`: one swatch per tint, and "☀☾ Day · night").
+   - Each day (`button.day`, `#day-<date>`) has two parts:
+     - **a strip** (`.num`): the civil day at the left (`.cd`), the Hebrew day
+       at the right in Hebrew letters (`.hd`, whatever the terms setting; with
+       the month's name on its first day from 700 px). The strip is dark on
+       today and shaded on Shabbat and Yom Tov.
+     - **two halves** (`.halves`): the day at the left (`.half.h-day`), the
+       night that begins that evening at the right (`.half.h-night`). A half
+       is tinted for what falls in it: `k-period`, `k-hefsek`, `k-clean`,
+       `k-mikvah`, `k-onah`, `k-oz` (Or Zarua); the empty halves of a niddah
+       day are `k-niddah`. A half holds a symbol below 700 px (`.hg`: ●, H,
+       H✓, the clean day's number, M, ☀, ☾) and a word from 700 px (`.hw`:
+       "Period", "Hefsek ✓", "Clean 5", "Mikvah", "Onah", "Or Zarua", through
+       the terms). A clean day fills the night before it and its day. When two
+       things fall in one half the one that matters more is shown (period,
+       hefsek, mikvah, clean day, onah, Or Zarua). What is only worked out has
+       a dashed edge (`.projected`); the half of today it is now is ringed
+       (`.now`).
    - The Dates setting (`S.app.dates`, read by `datesMode()` in `dates.js`):
      `hebrew` (the default, also when the field is absent) pages by Hebrew
-     month (title "Kislev 5787", the civil span small under it), the large
-     number is the Hebrew day and the small one the civil day (with the
-     month's short name on the 1st); `civil` pages by civil month with the
-     civil day only; `both` pages by civil month with the civil day large and
-     the Hebrew day small. Hebrew months are grouped by the grid's
-     `hebrewMonthId` (and `hebrewYear`) when it sends them, otherwise by
-     `monthStart`; the year is `hebrewYear` or worked out from the civil year.
-   - The days of a niddah period (from the day it began through the date of
-     its mikvah night) are tinted (`.day.niddah`: the flow colour mixed into
-     the surface, and a line along the bottom). The days of a row touch, so a
-     stretch reads as one band, rounded where it begins and ends on that row
-     (`.nid-start`, `.nid-end`); their label says "Niddah day".
-   - Inside the cells the marks of `marks.js`; from 700 px a word beside each
-     ("Period", "Hefsek", "Clean 3", "Mikvah", "Onah", through the terms).
-   - Arrow keys move between days and across months; Page Up and Page Down
-     move by month (by Hebrew month when the month is a Hebrew one).
+     month (title "Kislev 5787", the civil span small under it); `civil` pages
+     by civil month with the civil day only; `both` pages by civil month with
+     both days. In every setting the civil day is at the left and the Hebrew
+     day at the right.
+   - Choosing today or an earlier day (a tap, Enter or Space) opens the log
+     dialog for that day; a later day opens nothing. Arrow keys move between
+     days and across months; Page Up and Page Down move by month.
    - Without a location the home is the one sentence "Nothing can be
      calculated until a location is chosen." and a button to Settings,
      Location.
-4. **The panel of a day** (`daypop.js`, `#day-pop`): tapping or choosing a day (Enter or
-   Space) opens it. Below 700 px it is a sheet along the bottom of the screen
-   (at most 85% of its height, scrolling inside) over a dimmed page
-   (`.pop-scrim`); from 700 px a 360 px panel beside the day, under it or
-   above it when there is no room below, always inside the screen. It slides
-   in once when it opens, not on each redraw. It closes on Escape, a tap
-   outside (on a phone, the dimmed page), its Close button, or tapping the
-   day again; the focus goes back to the day. Up and Down move between its
-   buttons. Top to bottom:
-   - a heading: the day in plain words and its date as the setting has it ("Tuesday
-     14 Kislev", "Yesterday Nov 23 · 13 Kislev"; `dateText()` and `dayWord()`
-     in `dates.js`; a night is "Monday night", its Hebrew date "eve of ...");
-     under it the other calendar's date (the civil date when the setting is
-     Hebrew, the Hebrew date when it is civil); then a tag "Niddah day" and a
-     tag for Shabbos or Yom Tov where they apply;
-   - "On this day" ("Expected" for a future day), `#pop-expected`: the events
-     that are worked out, not recorded, one row each with its mark, its title,
-     its label (`stateTag()`) and the first line of the server's description;
-   - "Recorded": what is recorded on that day, one row each ("Stain, by day") with Edit
-     and Delete. Delete asks once in the panel. Edit changes the date and day
-     or night in place: the entry is recorded again with
-     `POST /api/entries` (its note kept) and the old one removed with
-     `DELETE /api/entries/:id`;
-   - "Record", for today or an earlier day: tiles, two to a row, each with an
-     icon, the likeliest first: "Hefsek taharah done" on a day it can be done
-     (a niddah period with no hefsek taharah recorded, from the last day of
-     the customs' wait; the one filled tile), then "A period began" (today:
-     now; an earlier day: "When did the period begin?" with "By day" /
-     "At night" and Back), then "Immersion done" on a mikvah night not yet
-     recorded, then "Other entry" (`#pop-more`: the full form, `#record`,
-     preset to that date). A future day has nothing to add. One tap records;
-     the panel closes and the server's sentence with Undo is shown under the
-     month (`notice('day')`).
+4. **The log dialog** (`logdialog.js`, `openLog()`, `#log-dialog`, a native
+   modal `<dialog>`): a sheet along the bottom on a phone, a 400 px window from
+   640 px. No heading and no text: top to bottom,
+   - **the options** (`.log-opt`, `#log-opt-<kind>`, one column, every row
+     the same size): from the Log button all four (period, stain, hefsek,
+     bedikah not clean); from a day only what that day can have
+     (`optionsFor()`): the hefsek taharah from the first day it can be done
+     until it is logged; "bedikah not clean" in the clean days; the period
+     and a stain always. Mikvah night is never an option: it follows from the
+     hefsek taharah and the seven clean days. Every row is the same plain
+     tint, with its icon in its colour, until it is tapped; the chosen row
+     (`.on`) takes its colour. The likeliest option for the day comes first
+     in bold (`.likely`): the hefsek taharah on a day it can be done, the
+     period on a day of an onah. Nothing is chosen until a tap. Up and Down
+     move between the rows;
+   - **date and time** in one row, 70 : 30 (`#log-date`, no later than today;
+     `#log-time`, now when the date is today, empty for an earlier day; not
+     used for a hefsek taharah);
+   - **Save** (`#log-save`), the one solid button. It records with
+     `POST /api/entries` (`when: 'now'` when the date is today and the time
+     was left as it was); a refusal is shown in the dialog (`#log-error`).
+     On success the dialog closes and the server's sentence with Undo is
+     shown under the month (`announce()` and `notice('day')` in `record.js`).
+   It closes on Escape or a tap outside; the focus goes back to what opened it.
 5. **Everything else is behind Menu**: a sheet on a phone, a list under the
    button on a wide screen (`openMenu()` in `main.js`, a native `<dialog>`, so
    it keeps the focus and closes on Escape). One or two words each: Calendar,
-   Coming up (with the alert count), Log, Customs, Settings, Texting, "Try a
-   text" (test account only), Help (`/help`), Sign out. Each page has
+   Coming up (with the alert count), History, Customs, Settings, Texting, "Try
+   a text" (test account only), Help (`/help`), Sign out. Each page has
    "Calendar" at its top (`#back-home`); the header's name goes home too.
    - Addresses: `#today` (also an empty hash and `#calendar`), `#coming`,
-     `#log`, `#customs`, `#settings/...`, `#texting`, `#try`, `#record`. Each
-     page is a step in the browser's history.
+     `#log` (History), `#customs`, `#settings/...`, `#texting`, `#try`,
+     `#record`. Each page is a step in the browser's history.
    - **Coming up** (`viewComing`): the alerts first, then "Getting started"
      while it is not done, then "Until mikvah night" and "Onos of separation"
-     (the calendar button on a row opens that day's popup on the calendar).
+     (the calendar button on a row shows that day on the calendar).
+   - **History** (`viewLog`): the entries, with Remove; "Add a past entry"
+     opens the full form.
    - **Texting** (`viewTexting`): "Text this number" when texting works and
      the account has a phone, otherwise a short note and a link to Settings,
      Texting. **Try a text** (`viewTry`): the test account's chat.
-   - **The full form** (`recordPage` in `record.js`): any kind, any date, a
-     clock time, a note and the vestos switch; Cancel goes back to the
-     calendar.
+   - **The full form** (`recordPage` in `record.js`): period, stain, hefsek
+     taharah or a broken count, any date, a clock time, a note and the vestos
+     switch; Cancel goes back to the calendar.
 
 Titles never show the server's " (projected)": the page says "not recorded"
 (the hefsek day), "expected" (projected) or "recorded" in a label beside them

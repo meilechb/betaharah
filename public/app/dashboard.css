@@ -493,220 +493,235 @@ ol.clean-steps li.now {
     padding: 6px 10px;
   }
 }
-/* Rows are 4 px apart; the days of a row touch, so the niddah days read as one band. */
+/* ======================= the month: a lined grid ======================= */
+/* Each day: a strip with its dates, then its day (left) and its night (right). */
+.cal-main {
+  --cal-line: color-mix(in srgb, var(--line-strong) 40%, var(--surface));
+  --t-period: color-mix(in srgb, var(--flow) 26%, var(--surface));
+  --t-niddah: color-mix(in srgb, var(--flow) 11%, var(--surface));
+  --t-hefsek: color-mix(in srgb, var(--hefsek) 22%, var(--surface));
+  --t-clean: color-mix(in srgb, var(--clean) 22%, var(--surface));
+  --t-mikvah: color-mix(in srgb, var(--mikvah) 22%, var(--surface));
+  --t-onah: color-mix(in srgb, var(--onah) 18%, var(--surface));
+  --t-oz: color-mix(in srgb, var(--light) 28%, var(--surface));
+}
 table.month {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 4px;
+  border-collapse: collapse;
   table-layout: fixed;
+  border: 1px solid var(--cal-line);
 }
 table.month th {
   font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
   color: var(--muted);
   padding: var(--space-1) 0;
   text-align: center;
-  border: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  background: var(--surface-2);
+  border: 1px solid var(--cal-line);
 }
 table.month th.sat {
   color: var(--ink);
-  font-weight: var(--weight-bold);
+}
+@media (max-width: 699px) {
+  table.month th {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
 }
 table.month td {
   padding: 0;
   vertical-align: top;
-  border: none;
+  border: 1px solid var(--cal-line);
 }
-/* The month fills the screen: six rows share what is left under the header and the status card. */
 table.month .day {
-  position: relative;
   width: 100%;
-  min-height: clamp(54px, calc((100svh - 360px) / 6), 96px);
+  height: 64px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
-  gap: 2px;
-  padding: 4px 2px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
+  border-radius: 0;
+  background: var(--surface);
   color: var(--ink);
   font-weight: var(--weight-normal);
-  text-align: center;
+  text-align: left;
   line-height: 1.1;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease);
 }
-table.month button.day:hover {
+table.month .day.future {
+  cursor: default;
+}
+table.month .day.none {
+  display: block;
   background: var(--surface-2);
 }
-table.month .day .cd {
-  display: inline-flex;
+table.month .day .num {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  font-weight: var(--weight-medium);
-  font-size: var(--text-base);
-  min-width: 30px;
-  height: 30px;
-  padding: 0 4px;
-  border-radius: var(--radius-pill);
-  box-sizing: border-box;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 3px 4px;
+}
+table.month .day.rest .num {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface));
+}
+table.month .day.today .num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+table.month .day .cd {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
 }
 table.month .day .hd {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
   color: var(--muted);
   white-space: nowrap;
+  overflow: hidden;
+}
+table.month .day.today .hd {
+  color: var(--accent-ink);
 }
 table.month .day .hm {
   display: none;
 }
-table.month .day .marks {
+table.month .day .halves {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  padding: 0 2px 2px;
+  min-height: 0;
+}
+.half {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px;
-  margin-top: auto;
-}
-table.month .day .chip {
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   min-width: 0;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  overflow: hidden;
+  white-space: nowrap;
 }
-table.month .day .cw {
+.half .hw {
   display: none;
 }
-table.month .day .mk {
-  width: 16px;
-  height: 16px;
-  font-size: 10px;
+.k-period {
+  background: var(--t-period);
+  color: var(--flow);
 }
-table.month .day .mk .icon {
-  width: 15px;
-  height: 15px;
+.k-niddah {
+  background: var(--t-niddah);
+  color: var(--flow);
 }
-table.month .day .mk.wide {
-  width: auto;
-  padding: 0 2px;
+.k-hefsek {
+  background: var(--t-hefsek);
+  color: var(--hefsek);
 }
-table.month .day .mk.clean,
-table.month .day .mk.broken {
-  border-width: 1.5px;
+.k-clean {
+  background: var(--t-clean);
+  color: var(--clean);
 }
-/* Shabbat and Yom Tov: a sunken day, its number in bold. */
-table.month .day.rest {
-  background: var(--surface-2);
+.k-mikvah {
+  background: var(--t-mikvah);
+  color: var(--mikvah);
 }
-table.month .day.rest .cd {
-  font-weight: var(--weight-bold);
+.k-onah {
+  background: var(--t-onah);
+  color: var(--onah);
 }
-/* The days of a niddah period: one tinted band along the row, rounded where the stretch begins and ends. */
-table.month .day.niddah {
-  background: color-mix(in srgb, var(--flow) 14%, var(--surface));
-  border-radius: 0;
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--flow) 70%, var(--surface));
+.k-oz {
+  background: var(--t-oz);
+  color: var(--hefsek);
 }
-table.month .day.niddah.rest {
-  background: color-mix(in srgb, var(--flow) 20%, var(--surface));
-}
-table.month .day.niddah.nid-start {
-  border-top-left-radius: var(--radius-md);
-  border-bottom-left-radius: var(--radius-md);
-}
-table.month .day.niddah.nid-end {
-  border-top-right-radius: var(--radius-md);
-  border-bottom-right-radius: var(--radius-md);
-}
-table.month button.day.niddah:hover {
-  background: color-mix(in srgb, var(--flow) 24%, var(--surface));
-}
-table.month .day.today .cd {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: var(--weight-bold);
-}
-table.month .day.selected:focus-visible,
-table.month .day.shown {
-  outline: 2px solid var(--accent);
+/* worked out, not recorded: a dashed edge */
+.half.projected {
+  outline: 1.5px dashed currentColor;
   outline-offset: -2px;
-  border-radius: var(--radius-md);
-  z-index: 1;
 }
-table.month .day.none {
-  min-height: clamp(54px, calc((100svh - 360px) / 6), 96px);
-  color: var(--muted);
-  opacity: 0.45;
+/* the half of today that it is now */
+.half.now {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+table.month button.day:hover .num {
+  text-decoration: underline;
+}
+table.month button.day:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 @media (min-width: 700px) {
   table.month .day {
-    min-height: clamp(84px, calc((100svh - 320px) / 6), 120px);
-    align-items: stretch;
-    text-align: left;
-    padding: 6px 8px;
-  }
-  table.month .day.none {
-    min-height: clamp(84px, calc((100svh - 320px) / 6), 120px);
+    height: clamp(84px, calc((100svh - 330px) / 6), 120px);
   }
   table.month .day .num {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    padding: 5px 8px;
   }
   table.month .day .cd {
     font-size: var(--text-lg);
-    align-self: flex-start;
   }
   table.month .day .hd {
-    position: absolute;
-    top: 13px;
-    right: 9px;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   table.month .day .hm {
     display: inline;
   }
-  /* Where a cell has room: a word beside each mark. */
-  table.month .day .marks {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
+  table.month .day .halves {
+    gap: 2px;
+    padding: 0 4px 4px;
   }
-  table.month .day .cw {
-    display: inline;
+  .half {
+    justify-content: flex-start;
+    padding: 0 6px;
     font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    white-space: nowrap;
+    font-weight: var(--weight-bold);
+  }
+  .half.h-night {
+    justify-content: flex-end;
+  }
+  .half .hw {
+    display: inline;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  table.month .day .chip {
-    max-width: 100%;
-  }
-  table.month .day .mk {
-    width: 18px;
-    height: 18px;
-    font-size: 11px;
-  }
-  table.month .day .mk .icon {
-    width: 16px;
-    height: 16px;
+  .half .hg {
+    display: none;
   }
 }
-.cal-hint {
+/* the key under the month */
+ul.cal-key {
+  list-style: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-sm);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 var(--space-1);
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
   color: var(--muted);
 }
-.cal-hint button.link {
-  min-height: var(--tap);
-  padding: 0 var(--space-2);
+ul.cal-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+ul.cal-key .sw {
+  width: 16px;
+  height: 11px;
+  border-radius: 3px;
+}
+ul.cal-key .sw-pair {
+  display: inline-flex;
+  gap: 1px;
+  font-size: 11px;
 }
 
 /* the legend (in the Key sheet) */
@@ -775,338 +790,196 @@ ul.legend .mk {
   box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--flow) 70%, var(--surface));
 }
 
-/* ======================= the panel of a day ======================= */
+/* ======================= the log dialog ======================= */
 
-/* Beside its day on a wide screen (daypop.js places it); a sheet along the bottom on a phone. */
-.day-pop {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 20;
-  width: min(360px, calc(100vw - 2 * var(--gutter)));
+/* A sheet along the bottom on a phone, a small window on a wide screen. */
+dialog.log-dialog {
+  margin: auto 0 0;
+  width: 100%;
   max-width: 100%;
-  max-height: min(560px, calc(100svh - 32px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: 90svh;
+  padding: var(--space-5) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  border: none;
+  border-radius: 24px 24px 0 0;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: 0;
-  opacity: 0;
+  box-sizing: border-box;
 }
-.day-pop.placed {
-  opacity: 1;
+dialog.log-dialog::backdrop {
+  background: var(--overlay);
 }
-.day-pop.anim {
-  animation: pop-in var(--dur) var(--ease);
+dialog.log-dialog[open] {
+  animation: sheet-up var(--dur) var(--ease);
 }
-@keyframes pop-in {
-  from {
-    transform: translateY(-4px);
+@media (min-width: 640px) {
+  dialog.log-dialog {
+    margin: auto;
+    width: 400px;
+    border-radius: 22px;
+    padding: var(--space-5);
   }
 }
-.day-pop:focus {
-  outline: none;
-}
-.pop-scrim {
-  display: none;
-}
-.pop-grip {
-  display: none;
-}
-.pop-head {
-  padding: var(--space-4) calc(var(--tap) + var(--space-2)) var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-.day-pop.is-niddah .pop-head {
-  background: color-mix(in srgb, var(--flow) 10%, var(--surface));
-}
-.pop-date {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
-}
-.pop-date strong {
-  font-weight: 400;
-}
-.pop-other {
-  margin: 2px 0 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.pop-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0;
-}
-.pop-close {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  width: var(--tap);
-  height: var(--tap);
-  border-radius: 50%;
-  justify-content: center;
-  color: var(--muted);
-}
-.pop-close:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-.pop-body {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-}
-.pop-sec-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-ul.pop-expected {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.pop-ev {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.pop-ev .mk {
-  margin-top: 2px;
-}
-.pop-ev-text {
+.log-options {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.pop-ev-title {
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-}
-.pop-ev-title .tag {
-  vertical-align: 1px;
-}
-.pop-ev-desc {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  line-height: var(--leading-tight);
-}
-.pop-nothing {
-  margin: 0;
-}
-ul.pop-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
   gap: var(--space-2);
 }
-.pop-entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.pop-entry.asking {
-  border-color: var(--bad);
-  background: var(--bad-bg);
-}
-.pop-entry.editing {
-  border-color: var(--accent);
-}
-.pop-what {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-medium);
-}
-.pop-acts {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.pop-acts button {
-  min-height: 36px;
-}
-.pop-acts .pop-del {
-  color: var(--bad);
-}
-.pop-edit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* every row the same: a plain tint until it is chosen */
+.log-opt,
+.log-field {
   width: 100%;
-}
-.pop-edit input[type='date'] {
-  min-height: var(--control-h);
-  max-width: 100%;
-  flex: 1 1 150px;
-}
-.pop-parts {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.pop-parts button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-/* What can be recorded: large tiles, two to a row. */
-.pop-adds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.pop-adds .pop-tile {
+  min-height: 54px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 76px;
-  width: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink);
-  font-weight: var(--weight-medium);
+  font: var(--weight-medium) var(--text-base) var(--font);
   text-align: left;
-  line-height: var(--leading-tight);
-  white-space: normal;
+  box-sizing: border-box;
 }
-.pop-adds .pop-tile:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
+.log-opt.likely {
+  font-weight: var(--weight-bold);
 }
-.pop-adds .pop-tile .icon {
-  width: 22px;
-  height: 22px;
+.log-ic {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
-.pop-adds .tile-flow .icon {
-  color: var(--flow);
+.log-ic .icon {
+  width: 18px;
+  height: 18px;
+}
+.log-ic .icon.filled {
   fill: currentColor;
 }
-.pop-adds .tile-hefsek .icon {
+.log-opt.k-flow .log-ic,
+.log-opt.k-stain .log-ic {
+  color: var(--flow);
+}
+.log-opt.k-hefsek .log-ic {
   color: var(--hefsek);
 }
-.pop-adds .tile-mikvah .icon {
-  color: var(--mikvah);
+.log-opt.k-broken .log-ic {
+  color: var(--muted);
 }
-.pop-adds .pop-more .icon {
-  color: var(--accent);
+/* the chosen row takes its colour */
+.log-opt.on {
+  color: var(--bad-ink);
+  border-color: transparent;
 }
-/* the hefsek taharah, on a day it can be done, is the likeliest: filled */
-.pop-adds > .tile-hefsek {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+.log-opt.on.k-flow,
+.log-opt.on.k-stain {
+  background: var(--flow);
 }
-.pop-adds > .tile-hefsek .icon {
-  color: var(--accent-ink);
+.log-opt.on.k-hefsek {
+  background: var(--hefsek);
 }
-.pop-adds > .tile-hefsek:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+.log-opt.on.k-broken {
+  background: var(--muted);
 }
-.pop-ask {
-  grid-column: 1 / -1;
+.log-opt.on .log-ic {
+  background: color-mix(in srgb, var(--bad-ink) 20%, transparent);
+  color: var(--bad-ink);
+}
+.log-when {
   display: grid;
+  grid-template-columns: 7fr 3fr;
   gap: var(--space-2);
+  margin-top: var(--space-2);
 }
-.pop-ask-q {
-  margin: 0;
+.log-field .icon {
+  flex: none;
+  color: var(--muted);
+}
+.log-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  min-height: 0;
+}
+.log-field input:focus {
+  outline: none;
+}
+.log-field:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.log-field.log-time {
+  justify-content: center;
+  padding: 0 6px;
+}
+.log-time input {
+  text-align: center;
+}
+.log-field.off {
+  opacity: 0.45;
+}
+.log-field.invalid {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+.log-error {
+  margin: var(--space-2) 0 0;
+  color: var(--bad);
   font-weight: var(--weight-medium);
 }
-.pop-ask-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+.log-save {
+  width: 100%;
+  min-height: 54px;
+  margin-top: var(--space-4);
+  border: none;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: var(--weight-bold) var(--text-base) var(--font);
 }
-.pop-ask-row .pop-tile .icon {
-  color: var(--accent);
+.log-save:hover {
+  background: var(--accent-hover);
 }
-.pop-ask .pop-ask-back {
-  justify-self: start;
-  min-height: var(--tap);
-}
-.pop-error {
-  margin: 0;
+
+/* the header: Log beside Menu */
+.top-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
-  align-items: flex-start;
 }
-/* A phone: a sheet along the bottom of the screen, over a dimmed page. */
-@media (max-width: 699px) {
-  .pop-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 19;
-    background: var(--overlay);
+.log-button {
+  min-height: var(--tap);
+  border-radius: var(--radius-md);
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .log-button {
+    width: var(--tap);
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
-  .day-pop,
-  .day-pop.sheet {
-    position: fixed;
-    top: auto !important;
-    left: 0 !important;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    max-width: none;
-    max-height: 85svh;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    border-bottom: none;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  .day-pop.anim {
-    animation: pop-sheet-up var(--dur) var(--ease);
-  }
-  @keyframes pop-sheet-up {
-    from {
-      transform: translateY(40px);
-    }
-  }
-  .pop-grip {
-    display: block;
+  .log-button .log-word {
     position: absolute;
-    top: 6px;
-    left: 50%;
-    width: 40px;
-    height: 4px;
-    margin-left: -20px;
-    border-radius: var(--radius-pill);
-    background: var(--line-strong);
-    opacity: 0.5;
-  }
-  .pop-head {
-    padding-top: var(--space-5);
-  }
-  .pop-adds .pop-tile {
-    min-height: 84px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
+
 .cal-said .alert {
   margin: var(--space-2) 0 0;
 }
@@ -2157,4 +2030,19 @@ table.text-digits {
   border-bottom-width: 2px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+}
+
+/* the header on a phone: the name and the test account's tag give way to Log and Menu */
+.dash-top .brand-row {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dash-top .demo-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-top .top-actions {
+  flex: none;
 }

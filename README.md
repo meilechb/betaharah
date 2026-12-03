@@ -34,7 +34,7 @@ The operator's console opens a test account with one click: a made-up
 household, fully set up and in the middle of the seven clean days, with
 phones (732) 555-0100 and (732) 555-0199 (numbers reserved for fiction).
 Every feature works in it, but no text is ever sent: replies, reminders and
-codes are recorded in its Log as "simulated", and the dashboard has a box for
+codes are recorded in its History as "simulated", and the dashboard has a box for
 sending a text from its phone. Details are in
 [docs/OPERATOR.md](docs/OPERATOR.md#test-account). The site never texts a
 number from 555-0100 to 555-0199.

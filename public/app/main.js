@@ -22,6 +22,7 @@ import { viewCustoms } from './views/customs.js';
 import { viewSettings } from './views/settings/index.js';
 import { recordPage } from './views/record.js';
 import { openSheet } from './views/sheet.js';
+import { openLog } from './views/logdialog.js';
 import { captureFocus, captureOpen, hasUnsavedChanges, mayLeave, restoreFocus, restoreOpen, signOut } from './views/shared.js';
 
 /**
@@ -32,7 +33,7 @@ import { captureFocus, captureOpen, hasUnsavedChanges, mayLeave, restoreFocus, r
 const PAGES = [
   { id: 'today', label: 'Calendar', view: viewHome },
   { id: 'coming', label: 'Coming up', view: viewComing },
-  { id: 'log', label: 'Log', view: viewLog },
+  { id: 'log', label: 'History', view: viewLog },
   { id: 'customs', label: 'Customs', view: viewCustoms },
   { id: 'settings', label: 'Settings', view: viewSettings },
   { id: 'texting', label: 'Texting', view: viewTexting },
@@ -86,6 +87,17 @@ function header() {
       S.demo ? h('span', { class: 'tag info demo-tag', id: 'demo-tag' }, 'Test account') : null,
     ),
     h(
+      'div',
+      { class: 'top-actions' },
+      S.status && S.grid
+        ? h(
+            'button',
+            { type: 'button', class: 'primary log-button', id: 'log-button', 'aria-haspopup': 'dialog', 'aria-label': 'Log', onclick: () => openLog({ all: true, opener: 'log-button' }) },
+            plusIcon(),
+            h('span', { class: 'log-word' }, 'Log'),
+          )
+        : null,
+    h(
       'button',
       {
         type: 'button',
@@ -99,7 +111,22 @@ function header() {
       h('span', {}, 'Menu'),
       n ? h('span', { class: 'menu-count', 'aria-hidden': 'true' }, String(n)) : null,
     ),
+    ),
   );
+}
+
+/** A plus, for the Log button. */
+function plusIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M12 5v14M5 12h14');
+  svg.append(path);
+  return svg;
 }
 
 /** The menu: every page, Help and Sign out; a sheet on a phone, a list under the button on a wide screen. */

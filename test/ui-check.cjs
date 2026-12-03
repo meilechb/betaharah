@@ -93,35 +93,40 @@ const problems = [];
   };
   const state = async p => (await api('GET', '/api/state', undefined, p)).state;
   /** Opens a page from the menu: tab('Log'). */
-  const PAGE_IDS = { Today: 'today', Calendar: 'today', 'Coming up': 'coming', Log: 'log', Customs: 'customs', Settings: 'settings', Texting: 'texting', 'Try a text': 'try' };
+  const PAGE_IDS = { Today: 'today', Calendar: 'today', 'Coming up': 'coming', Log: 'log', History: 'log', Customs: 'customs', Settings: 'settings', Texting: 'texting', 'Try a text': 'try' };
   const tab = async (name, p) => {
     const q = p || page;
     const id = PAGE_IDS[name];
-    // an open day's sheet covers the page on a phone: it is closed first
-    if (await q.locator('#day-pop').count()) {
+    // an open log dialog covers the page: it is closed first
+    if (await q.locator('#log-dialog').count()) {
       await q.keyboard.press('Escape');
-      await q.waitForSelector('#day-pop', { state: 'detached' });
+      await q.waitForSelector('#log-dialog', { state: 'detached' });
     }
     await q.click('#menu-button');
     await q.waitForSelector('dialog#menu[open]');
     await q.click('dialog#menu #menu-' + id);
     await q.waitForSelector('main.page-' + id);
   };
-  /** Opens a day's popup, paging the month as needed. */
+  /** Opens the log dialog of a day, paging the month as needed. */
   const openDay = async (date, p) => {
     const q = p || page;
     if (!(await q.locator('main.page-today').count())) await tab('Today', q);
-    if (await q.locator('#day-pop').count()) {
+    if (await q.locator('#log-dialog').count()) {
       await q.keyboard.press('Escape');
-      await q.waitForSelector('#day-pop', { state: 'detached' });
+      await q.waitForSelector('#log-dialog', { state: 'detached' });
     }
     for (let k = 0; k < 6 && !(await q.locator('#day-' + date).count()); k += 1) {
       const first = await q.$eval('table.month button.day', b => b.id.slice(4));
       await q.click(date < first ? '#cal-prev' : '#cal-next');
     }
     await q.click('#day-' + date);
-    await q.waitForSelector('#day-pop.placed');
-    await q.waitForSelector(`#day-${date}[aria-expanded="true"]`);
+    await q.waitForSelector('#log-dialog[open]');
+  };
+  /** In the open log dialog: chooses an option and saves. */
+  const logSave = async (kind, p) => {
+    const q = p || page;
+    await q.click('#log-opt-' + kind);
+    await q.click('#log-save');
   };
   /** Opens a Settings section. On a narrow screen an open section hides the list, so go back to the list first. */
   const settingsSection = async id => {
@@ -308,9 +313,9 @@ const problems = [];
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('phase ' + st.status.phase);
     if ((await page.textContent('#status-headline')).trim() !== 'Tehorah') throw new Error('headline');
-    const order = await page.evaluate(() => ['.status-line', 'table.month', '.cal-hint'].map(s => document.querySelector(s)).map(el => (el ? el.getBoundingClientRect().top + scrollY : -1)));
+    const order = await page.evaluate(() => ['.status-line', 'table.month', '#cal-legend'].map(s => document.querySelector(s)).map(el => (el ? el.getBoundingClientRect().top + scrollY : -1)));
     if (order.some(x => x < 0) || !(order[0] < order[1] && order[1] < order[2])) throw new Error('order on a phone: ' + order.join(', '));
-    if (await page.locator('#record-panel, .upcoming-card, #cal-legend, #text-card, .onboarding, nav.tabs, #next-step').count()) throw new Error('more than the calendar on the home screen');
+    if (await page.locator('#record-panel, .upcoming-card, #text-card, .onboarding, nav.tabs, #next-step').count()) throw new Error('more than the calendar on the home screen');
     await noSideways();
     await shot('20-today-390');
     await tab('Coming up');
@@ -346,11 +351,11 @@ const problems = [];
     if (!label.includes('Today')) throw new Error('today is not labelled');
   });
 
-  await step('the popup of today: "Today" and its date; while tehorah "A period began" first; a mikvah night is "after" nightfall', async () => {
+  await step('the log dialog of today: today\'s date; while tehorah the period first, no hefsek taharah; a mikvah night is "after" nightfall', async () => {
     await openDay((await state()).grid.today);
-    if (!(await page.textContent('#day-pop .pop-date')).startsWith('Today')) throw new Error('date ' + (await page.textContent('#day-pop .pop-date')));
-    if ((await page.$eval('#day-pop .pop-item', b => b.id)) !== 'pop-add-flow') throw new Error('the first item is not "A period began"');
-    if (await page.locator('#pop-add-hefsek').count()) throw new Error('the hefsek taharah offered while tehorah');
+    if ((await page.inputValue('#log-date')) !== (await state()).grid.today) throw new Error('the date is not today');
+    if ((await page.$eval('#log-dialog .log-opt', b => b.id)) !== 'log-opt-flow') throw new Error('the first option is not the period');
+    if (await page.locator('#log-opt-hefsek, #log-opt-mikvah').count()) throw new Error('the hefsek taharah or an immersion offered while tehorah');
     const st = await state();
     const m = st.upcoming.find(u => u.kind === 'mikvah');
     if (m && !/after \d/.test(m.when)) throw new Error('mikvah when: ' + m.when);
@@ -361,18 +366,18 @@ const problems = [];
       await new Promise(r => setTimeout(r, 1500));
       await route.abort('failed');
     });
-    await page.click('#pop-add-flow');
-    await page.waitForSelector('#pop-add-flow[aria-busy="true"]', { timeout: 1200 });
-    await has('#cal-said .rec-error', 'could not be reached');
+    await logSave('flow');
+    await page.waitForSelector('#log-save[aria-busy="true"]', { timeout: 1200 });
+    await has('#log-error', 'could not be reached');
     await page.unroute('**/api/entries');
     if ((await state()).entryCount !== 2) throw new Error('something was recorded');
     await shot('21-record-failed');
   });
 
   await step('recording: then it works, with the server’s sentence, and Undo removes exactly that entry', async () => {
-    await page.click('#pop-add-flow');
+    await page.click('#log-save');
     await has('#cal-said .rec-done', 'Recorded: flow');
-    if (await page.locator('#day-pop').count()) throw new Error('the popup stayed open');
+    if (await page.locator('#log-dialog').count()) throw new Error('the dialog stayed open');
     const st = await state();
     if (st.entryCount !== 3 || st.status.phase !== 'before_hefsek') throw new Error('not recorded: ' + st.status.phase);
     // the status line beside the popup is the new one
@@ -391,20 +396,20 @@ const problems = [];
     const today = (await state()).grid.today;
     await openDay(today, second);
     await openDay(today);
-    await page.click('#pop-add-flow');
+    await logSave('flow');
     await has('.rec-done', 'Recorded: flow');
-    await second.click('#pop-add-flow');
-    await has('#cal-said .rec-error', 'Already recorded', second);
+    await logSave('flow', second);
+    await has('#log-error', 'Already recorded', second);
     await second.close();
     await page.click('#rec-undo');
     await has('.rec-done', 'Removed');
   });
 
   await step('an expired session in the middle of a form: back to sign-in with a note, then in again with the password', async () => {
-    await openDay((await state()).grid.today);
-    await page.click('#pop-more');
+    await page.evaluate(() => (location.hash = '#record'));
     await page.waitForSelector('main.page-record');
     await page.click('#rec-kind-stain');
+    await page.click('#r-rec-mode-other');
     await page.click('#r-rec-how-day');
     await page.route('**/api/entries', route => route.fulfill({ status: 401, json: { error: 'Please sign in.' } }));
     await page.click('#rec-submit');
@@ -525,15 +530,22 @@ const problems = [];
   const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
   /** Opens a day's popup. */
   const pickDay = date => openDay(date);
-  /** Records with the popup of a day ('flow-day', 'flow-night' or 'hefsek') and waits for the server's sentence. */
+  /** Records with the log dialog of a day ('flow-day', 'flow-night' or 'hefsek') and waits for the server's sentence. */
   const dayButton = async (date, what) => {
     await pickDay(date);
-    if (what.startsWith('flow')) {
-      await page.click('#pop-add-flow');
-      // an earlier day asks by day or at night; today records at once (the date may be today in the household's time zone)
-      await page.waitForSelector('#pop-add-' + what + ', #cal-said .rec-done');
-      if (await page.locator('#pop-add-' + what).count()) await page.click('#pop-add-' + what);
-    } else await page.click('#pop-add-' + what);
+    const kind = what.startsWith('flow') ? 'flow' : 'hefsek';
+    if (!(await page.locator('#log-opt-' + kind).count())) {
+      // not offered on that day: from the Log button, which has every option, with the date set
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#log-dialog', { state: 'detached' });
+      await page.click('#log-button');
+      await page.waitForSelector('#log-dialog[open]');
+      await page.fill('#log-date', date);
+      await page.dispatchEvent('#log-date', 'change');
+    }
+    await page.click('#log-opt-' + kind);
+    if (kind === 'flow') await page.fill('#log-time', what === 'flow-night' ? '21:00' : '12:00');
+    await page.click('#log-save');
     await has('#cal-said .rec-done', 'Recorded');
     return state();
   };
@@ -554,19 +566,15 @@ const problems = [];
     await shot(name);
   };
 
-  await step('walk: tehorah, "Another date or time" opens the full form preset to another date', async () => {
+  await step('walk: tehorah, the log dialog of today offers the period and a stain', async () => {
     await removeAll();
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('not tehorah');
     await pickDay(st.grid.today);
-    await page.click('#pop-more');
-    await page.waitForSelector('main.page-record #rec-kind-flow');
-    if ((await page.evaluate(() => document.activeElement.id)) !== 'rec-kind-flow') throw new Error('the focus is not on the first kind');
-    await page.click('#rec-kind-flow');
-    if (!(await page.isChecked('#r-rec-mode-other'))) throw new Error('not on another time');
-    if ((await page.inputValue('#rec-date')) !== st.grid.today) throw new Error('the date is not today');
-    await page.click('#rec-close');
-    await page.waitForSelector('main.page-today #cal-title');
+    const opts = await page.$$eval('#log-dialog .log-opt', els => els.map(e => e.id));
+    if (opts.join() !== 'log-opt-flow,log-opt-stain') throw new Error('options ' + opts.join());
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#log-dialog', { state: 'detached' });
     await walkShot('50-walk-tehorah');
   });
 
@@ -576,12 +584,18 @@ const problems = [];
     if (st.status.phase !== 'before_hefsek') throw new Error('phase ' + st.status.phase);
     const hefsek = st.grid.events.find(e => e.kind === 'hefsek' && e.projected);
     walkHefsek = hefsek.startDate;
-    await pickDay(walkHefsek);
-    if ((await page.textContent(`#day-${walkHefsek} .mk.hefsek.projected`)) !== 'H?') throw new Error('the hefsek day is not H?');
+    for (let k = 0; k < 6 && !(await page.locator('#day-' + walkHefsek).count()); k += 1) {
+      const first = await page.$eval('table.month button.day', b => b.id.slice(4));
+      await page.click(walkHefsek < first ? '#cal-prev' : '#cal-next');
+    }
+    if (!(await page.getAttribute(`#day-${walkHefsek} .half.h-day`, 'class')).includes('k-hefsek projected')) throw new Error('the hefsek day is not marked as worked out');
     if (!(await page.getAttribute('#day-' + walkHefsek, 'aria-label')).includes('not recorded')) throw new Error('the day does not say "not recorded"');
-    await has('#pop-expected', 'Hefsek taharah');
-    // the day it can be done (and it is not later than today): the hefsek taharah first
-    if (walkHefsek <= st.grid.today && (await page.$eval('#day-pop .pop-item', b => b.id)) !== 'pop-add-hefsek') throw new Error('the hefsek taharah is not first');
+    // the day it can be done (and it is not later than today): the hefsek taharah first, in bold
+    if (walkHefsek <= st.grid.today) {
+      await pickDay(walkHefsek);
+      if ((await page.$eval('#log-dialog .log-opt', b => b.id)) !== 'log-opt-hefsek') throw new Error('the hefsek taharah is not first');
+      if (!(await page.getAttribute('#log-opt-hefsek', 'class')).includes('likely')) throw new Error('the hefsek taharah is not in bold');
+    }
     await noProjected();
     await walkShot('51-walk-before-hefsek');
     await tab('Coming up');
@@ -598,18 +612,15 @@ const problems = [];
   await step('walk: the hefsek taharah with the day button: the count, with no button to press', async () => {
     const st = await dayButton(isoDaysAgo(3), 'hefsek');
     if (st.status.phase !== 'counting') throw new Error('phase ' + st.status.phase);
-    if ((await page.textContent(`#day-${isoDaysAgo(3)} .mk.hefsek.done`)) !== 'H✓') throw new Error('the recorded hefsek is not H✓');
+    if ((await page.textContent(`#day-${isoDaysAgo(3)} .half.h-day .hg`)) !== 'H✓') throw new Error('the recorded hefsek is not H✓');
     await noProjected();
     await walkShot('52-walk-counting');
-    // the recorded day's popup: the entry with Edit and Delete; Delete asks once, then removes it
-    await pickDay(isoDaysAgo(3));
-    await has('#pop-entries', 'Hefsek taharah');
-    await page.waitForSelector('#pop-entries button:text-is("Edit")');
-    await page.click('#pop-entries button:text-is("Delete")');
-    await page.click('#pop-del-yes');
-    await page.waitForSelector('#pop-entries', { state: 'detached' });
+    // removed again (in History in the app)
+    for (const e of (await state()).entries.filter(x => x.kind === 'hefsek')) await api('DELETE', '/api/entries/' + encodeURIComponent(e.id));
     if ((await state()).status.phase !== 'before_hefsek') throw new Error('not removed');
-    await page.keyboard.press('Escape');
+    await page.goto('about:blank');
+    await page.goto(base + '/app/#today');
+    await page.waitForSelector('#status-headline');
   });
 
   await step('walk: a hefsek taharah a week ago: the seventh clean day by day, then the mikvah night with its time and no button', async () => {
@@ -639,9 +650,10 @@ const problems = [];
     if (st.status.phase !== 'tehorah') throw new Error('phase ' + st.status.phase);
     if ((await page.textContent('#status-headline')).trim() !== 'Tehorah') throw new Error('headline');
     await pickDay(WALK_MIKVAH);
-    if ((await page.textContent(`#day-${WALK_MIKVAH} .mk.mikvah.plan`)) !== 'M') throw new Error('the mikvah night is not an outlined M');
-    await has('#pop-expected', 'Mikvah night');
-    if (await page.locator('#pop-entries').count()) throw new Error('something shown as recorded on the past mikvah night');
+    if ((await page.textContent(`#day-${WALK_MIKVAH} .half.h-night.k-mikvah .hg`)) !== 'M') throw new Error('the mikvah night is not in its night half');
+    if (await page.locator('#log-opt-mikvah').count()) throw new Error('an immersion offered');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#log-dialog', { state: 'detached' });
     const words = await page.textContent('#root');
     if (/immersed|not recorded: |no immersion/i.test(words)) throw new Error('something asks about the immersion');
     await walkShot('53-walk-after-mikvah-night');
