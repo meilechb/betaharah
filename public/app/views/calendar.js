@@ -308,13 +308,14 @@ function halvesOf(events) {
         put(e.startDate, 'night', { kind: 'mikvah', word: he ? t('{mikvah_night}') : 'Mikvah', glyph: 'M', projected: Boolean(e.projected), when: e.start ? 'after ' + e.start : '' });
         break;
       case 'onah': {
-        // which onah: "Beinonis", "Hachodesh", "Haflagah" on the month; the full names on the chosen day and the timeline
+        // which onah, by its full name in the chosen form of the terms: "Onah beinonis" or "עונה בינונית"
         const names = e.onahs || [];
-        const short = names.map(n => cap1(n.split(' ').pop()));
+        const short = names.map(n => n.split(' ').pop());
+        const full = names.map(cap1);
         const oz = cap1(t('{or_zarua}'));
-        const word = e.light ? (short.length ? 'OZ ' + short.join('\n') : oz) : short.length ? short.join('\n') : cap1(t('{onah}'));
-        const long = e.light ? oz + (names.length ? ' of ' + names.join(', ') : '') : names.length ? cap1(names.join(', ')) : cap1(t('{onah}'));
-        const glyph = e.light ? 'OZ' : short.length ? ONAH_GLYPH[names[0].split(' ').pop()] || short[0].charAt(0) : night ? '☾' : '☀';
+        const word = e.light ? oz + (full.length ? '\n' + full.join('\n') : '') : full.length ? full.join('\n') : cap1(t('{onah}'));
+        const long = e.light ? oz + (names.length ? (S.terms === 'he' ? ': ' : ' of ') + names.join(', ') : '') : names.length ? cap1(names.join(', ')) : cap1(t('{onah}'));
+        const glyph = e.light ? 'OZ' : short.length ? ONAH_GLYPH[short[0]] || short[0].charAt(0) : night ? '☾' : '☀';
         put(e.startDate, night ? 'night' : 'day', { kind: e.light ? 'oz' : 'onah', word, long, glyph: glyph + (!e.light && short.length > 1 ? '+' : ''), projected: false, when: e.start && e.end ? e.start + ' – ' + e.end : '' });
         break;
       }

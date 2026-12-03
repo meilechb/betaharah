@@ -839,7 +839,7 @@ const H = { 'x-betaharah': '1' };
         const o = s0.grid.events.find(e => e.kind === 'onah' && !e.light && e.onahs.length);
         await showMonthOf(o.startDate);
         const word = (await page.textContent(`#day-${o.startDate} .half.${halfOf(o)[0]} .hw`)).toLowerCase();
-        for (const name of o.onahs) if (!word.includes(name.split(' ').pop())) throw new Error('the half says ' + word + ', not ' + name);
+        for (const name of o.onahs) if (!word.includes(name.toLowerCase())) throw new Error('the half says ' + word + ', not ' + name);
         await showMonthOf(today);
       }
     });
