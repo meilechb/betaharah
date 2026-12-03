@@ -798,6 +798,33 @@ ul.cal-key .key-long {
   font-size: 15px;
   font-weight: var(--weight-bold);
 }
+.zmanim {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+}
+.zt-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.zmanim dt {
+  color: var(--muted);
+}
+.zmanim dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.zt-glyph {
+  margin-right: 4px;
+}
+.log-body .zmanim {
+  margin-top: var(--space-2);
+  padding: 0 4px;
+}
 .sel-cards {
   margin-top: 8px;
   display: grid;
@@ -833,6 +860,10 @@ ul.cal-key .key-long {
   }
   .sel-heb {
     font-size: 17px;
+  }
+  .zmanim {
+    margin-top: 12px;
+    font-size: 14px;
   }
   .sel-cards {
     margin-top: 14px;

@@ -194,6 +194,24 @@ const H = { 'x-betaharah': '1' };
     await noSideways('home');
   });
 
+  await step('the day\'s times: the chosen day and the log dialog show when the day begins (sunrise) and sunset, from the grid', async () => {
+    const g = s0.grid.days.find(d => d.date === today);
+    const shown = async sel => (await page.$$eval(sel + ' dd', els => els.map(e => e.textContent.trim()))).join('|');
+    if (!(await page.textContent('#sel-times dt')).includes('Day begins (sunrise)')) throw new Error('no "Day begins (sunrise)"');
+    if ((await shown('#sel-times')) !== g.sunrise + '|' + g.sunset) throw new Error('chosen day: ' + (await shown('#sel-times')));
+    await page.click('#day-' + today);
+    await page.waitForSelector('#log-dialog[open] #log-times');
+    if ((await shown('#log-times')) !== g.sunrise + '|' + g.sunset) throw new Error('log dialog: ' + (await shown('#log-times')));
+    // another date: its own times
+    const prev = s0.grid.days[s0.grid.days.findIndex(d => d.date === today) - 1];
+    await page.fill('#log-date', prev.date);
+    await page.dispatchEvent('#log-date', 'change');
+    await page.waitForFunction(t => document.querySelector('#log-times dd')?.textContent.trim() === t, prev.sunrise);
+    if ((await shown('#log-times')) !== prev.sunrise + '|' + prev.sunset) throw new Error('log dialog, the day before: ' + (await shown('#log-times')));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#log-dialog', { state: 'detached' });
+  });
+
   // ----- the month calendar, by Hebrew month (the default) -----
 
   const hm = hebrewMonthOf(s0, today);
