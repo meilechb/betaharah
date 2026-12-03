@@ -183,6 +183,16 @@ describe('calendar events', () => {
     expect(onot.map(e => e.light)).toEqual([true, false, true, false]);
   });
 
+  it('each onah names which onah it is; an Or Zarua onah names the onah it comes before', () => {
+    const onot = buildCalendar(timeline([flow], at(2026, 11, 23, 10), { orZarua: 'yes' }), EN).filter(e => e.kind === 'onah');
+    expect(onot.map(e => e.onahs)).toEqual([['onah beinonis'], ['onah beinonis'], ['vest hachodesh'], ['vest hachodesh']]);
+    const he = buildCalendar(timeline([flow], at(2026, 11, 23, 10)), HE).filter(e => e.kind === 'onah');
+    expect(he.map(e => e.onahs)).toEqual([['עונה בינונית'], ['וסת החודש']]);
+    // the other kinds name none
+    const rest = buildCalendar(timeline([flow], at(2026, 11, 23, 10)), EN).filter(e => e.kind !== 'onah');
+    expect(rest.every(e => e.onahs === undefined)).toBe(true);
+  });
+
   it('discreet style has no words and no descriptions, whichever form of terms is chosen', () => {
     for (const lang of ['en', 'he'] as const) {
       const events = buildCalendar(timeline([flow], at(2026, 11, 23, 10), { orZarua: 'yes' }), { style: 'discreet', lang, timeZone: TZ, dates: 'hebrew' });
