@@ -245,11 +245,16 @@ export function viewCustoms() {
   const allOpen = [...known, ...extra].every(k => open.has(k));
   return h(
     'div',
-    { class: 'narrow customs' },
+    { class: 'narrow customs pg' },
+    h(
+      'header',
+      { class: 'pg-head' },
+      h('h2', { id: 'cu-title' }, 'Customs'),
+      h('p', { class: 'pg-sub' }, 'The points on which customs differ. Every date on the calendar is worked out from these choices.'),
+    ),
     h(
       'section',
-      { class: 'card customs-intro' },
-      h('h2', {}, 'Customs'),
+      { class: 'card customs-intro', 'aria-labelledby': 'cu-title' },
       termsToggle({
         keep: () => {
           const kept = clone(draft.halachic);
@@ -260,7 +265,7 @@ export function viewCustoms() {
         },
       }),
       S.halachic.confirmedAt
-        ? h('p', { class: 'small muted last-saved' }, icon('check', { size: 'sm' }), 'Last saved: ' + when(S.halachic.confirmedAt))
+        ? h('p', { class: 'last-saved' }, icon('check', { size: 'sm' }), 'Last saved: ' + when(S.halachic.confirmedAt))
         : alert({ kind: 'warn', title: 'Not saved yet' }, 'The stricter option of each is in use.'),
     ),
     h(
