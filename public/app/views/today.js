@@ -19,7 +19,7 @@ import { button, card, emptyState, h, linkButton, pretty } from '../lib.js';
 import { S, t } from '../store.js';
 import { mainRows } from './settings/texting.js';
 import { onboardingCard } from '../onboarding.js';
-import { cleanProgress, homeCalendar, showDate } from './calendar.js';
+import { homeCalendar, showDate } from './calendar.js';
 import { tryTextCard } from './demo.js';
 import { assumption, cleanDayNumber, describe, mark, plainTitle, stateTag, wasRecorded } from './marks.js';
 import { alertsBlock, refresh, region } from './shared.js';
@@ -37,28 +37,9 @@ export function viewHome() {
       linkButton({ href: '#settings/location', label: 'Choose location', variant: 'primary', icon: 'map', attrs: { id: 'choose-location' } }),
     );
   }
-  const prog = cleanProgress();
   return h(
     'div',
     { class: 'home' },
-    h(
-      'div',
-      { class: 'status-line' + (prog ? ' in-clean' : ''), id: 'status-line' },
-      h(
-        'p',
-        { class: 'status-text' },
-        h('span', { class: 'headline', id: 'status-headline' }, S.status.headline),
-        S.status.detail ? h('span', { class: 'detail', id: 'status-detail' }, S.status.detail) : null,
-      ),
-      // the seven clean days as seven steps, today's outlined (the headline says the same in words)
-      prog
-        ? h(
-            'ol',
-            { class: 'clean-steps', 'aria-hidden': 'true' },
-            Array.from({ length: prog.total }, (_, k) => h('li', { class: k + 1 < prog.day ? 'done' : k + 1 === prog.day ? 'now' : '' }, String(k + 1))),
-          )
-        : null,
-    ),
     homeCalendar(),
   );
 }
