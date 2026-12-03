@@ -22,6 +22,7 @@ import { SITE_SECRET_KEYS } from './model';
 import { ALL_KINDS, runSandbox, sandboxChoices, type SandboxLimits } from './sandbox';
 import { refreshHousehold, sendSms, testText, toSend } from './service';
 import { ValidationError } from './settings';
+import { deleteShared, listShared } from './shared-texts';
 import { DEFAULT_WORDS, GENERAL_ACTIONS, MESSAGE_BY_KEY } from './chat/messages';
 import { checkMessage, checkWords, NO_TEXTS, TextsError, textsForConsole } from './chat/site-texts';
 import { createHousehold, createInvitationWord, createInvite, deleteHousehold, deleteInvite, getPhone, insertPhone, inviteHash, loadHousehold, loadSite, phoneHash, saveSiteConfig, saveSiteSecrets, saveSiteTexts } from './store';
@@ -277,6 +278,13 @@ export function registerAdminRoutes(app: AdminApp, deps: Deps): void {
 
   /** Every message with its current wording and defaults, the general words and the options prefix. */
   app.get('/api/admin/texts', async c => c.json(textsForConsole((await loadSite(c.env)).texts ?? NO_TEXTS)));
+
+  /** Texts people chose to share when they seemed stuck (chat/share.ts): the words only, newest first. */
+  app.get('/api/admin/shared', async c => c.json({ shared: await listShared(c.env) }));
+  app.delete('/api/admin/shared/:id', async c => {
+    await deleteShared(c.env, c.req.param('id'));
+    return c.json({ shared: await listShared(c.env) });
+  });
 
   /** Saves one message: { body, labels: { <option id>: label } }. Errors name the field ("body", "label.<id>"). */
   app.put(

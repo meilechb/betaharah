@@ -386,6 +386,13 @@ export function settingsPage() {
           render();
         },
       }),
+      checkRow({
+        id: 'shareOffer',
+        label: 'Ask stuck new users to share their last texts',
+        help: 'Rarely, and only with a YES: the words of the last texts, without the number. See Shared texts.',
+        checked: c.shareOffer,
+        onchange: ev => ((c.shareOffer = ev.target.checked), touch()),
+      }),
       textField({
         id: 'prefixes',
         label: 'Allowed prefixes',

@@ -18,6 +18,7 @@ import { calcPage, loadCalc } from './sections/calc.js';
 import { simulatorCards as simulatorPage } from './sections/tools.js';
 import { toolsPage } from './sections/tools.js';
 import { loadTexts, textsPage } from './sections/texts.js';
+import { loadShared, sharedPage } from './sections/shared.js';
 
 const BUILDERS = {
   overview: overviewPage,
@@ -28,13 +29,14 @@ const BUILDERS = {
   invites: invitesPage,
   simulator: simulatorPage,
   texts: textsPage,
+  shared: sharedPage,
   test: testPage,
   calc: calcPage,
   tools: toolsPage,
 };
 
 /** What each page loads when it is opened; each is called with the part of the address after the page's id. */
-const LOADS = { overview: [() => loadHistory()], usage: [() => loadHistory()], accounts: [loadAccountsPage], calc: [loadCalc], texts: [() => loadTexts()] };
+const LOADS = { overview: [() => loadHistory()], usage: [() => loadHistory()], accounts: [loadAccountsPage], calc: [loadCalc], texts: [() => loadTexts()], shared: [() => loadShared(true)] };
 
 /** Pages with their own heading for a part of the address (#accounts/<id>). */
 const TITLES = { accounts: accountsTitle };

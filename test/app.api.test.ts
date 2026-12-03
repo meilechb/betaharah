@@ -1502,6 +1502,8 @@ describe('text messages', () => {
   });
 
   it('more than thirty texts in an hour from one phone are ignored', async () => {
+    // The same text again and again would also bring the offer to share the last texts (test/share.test.ts).
+    expect((await (await operator()).put('/api/admin/config', { ...DEFAULT_SITE_CONFIG, shareOffer: false })).status).toBe(200);
     for (let i = 0; i < 31; i++) await text(HUSBAND, 'status', `ev${i}`);
     expect(replies()).toHaveLength(30);
     world.clock.now += HOUR + MINUTE;

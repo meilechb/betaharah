@@ -47,6 +47,7 @@ import { REMINDER_KINDS, type PhoneRecord } from '../settings';
 import { applyOption, currentOption, NIGHTFALL_INDEX, sameValue, SMS_CUSTOMS, tzeitWords, VESATOT_INDEX } from './customs';
 import { looksLikeDate, parseDated, recordDated, type DatedOutcome } from './dated';
 import { foldToGsm } from './gsm';
+import { mayOffer, seemsStuck } from './share';
 import { MESSAGE_BY_KEY, shortWords } from './messages';
 import { compose, generalActionsIn, generalWords, heardWords, matchGeneral, matchOption, NO_TEXTS, optionsOf, renderBody, wordsOf, type Piece, type SiteTexts, type Vars } from './site-texts';
 import type { BeginInput, ChatContext, ChatExpect, ChatState, ConfirmAction, ConverseInput, ConverseOutput, Effect, GreetInput, GreetOutput, OutMessage, Place, RecordKind } from './types';
@@ -144,6 +145,8 @@ function validAction(a: unknown): boolean {
       return typeof x.place === 'object' && x.place !== null && typeof x.place.name === 'string';
     case 'reread':
       return typeof x.text === 'string' && x.text.length > 0 && x.text.length <= MAX_READING;
+    case 'share':
+      return typeof x.at === 'number' && Number.isFinite(x.at);
     case 'leave':
     case 'delete_account':
     case 'calendar_new':
@@ -1216,7 +1219,7 @@ function confirmAnswer(r: Reply, ctx: ChatContext, id: 'yes' | 'no'): void {
     return;
   }
   if (id === 'no') {
-    r.say('confirm.no');
+    r.say(action.type === 'share' ? 'share.declined' : 'confirm.no');
     return;
   }
   const { data, from } = r.input;
@@ -1295,6 +1298,10 @@ function confirmAnswer(r: Reply, ctx: ChatContext, id: 'yes' | 'no'): void {
     case 'reread':
       // YES is read in converseOnce, before the options; here only if that did not run.
       notUnderstood(r);
+      return;
+    case 'share':
+      r.effects.push({ type: 'share_texts', number: from, at: action.at, ifFailed: r.failed('share.failed') });
+      r.say('share.sent');
       return;
   }
 }
@@ -1508,6 +1515,29 @@ function belongs(chat: ChatState, id: string): Set<string> {
  * would not. The engine's own reading always comes first.
  */
 export function converse(input: ConverseInput): ConverseOutput {
+  const out = converseRead(input);
+  return input.shareOffer ? withShareOffer(input, out) : out;
+}
+
+/**
+ * Adds the question whether to share her last texts with the operator,
+ * when she seems stuck and may be asked (chat/share.ts). It follows the
+ * answer as a second text and becomes the question that is waiting.
+ */
+function withShareOffer(input: ConverseInput, out: ConverseOutput): ConverseOutput {
+  const me = input.data.phones.find(p => p.number === input.from);
+  if (!me) return out;
+  const stuck = seemsStuck(input.data, me, out.unclear === true, out.out[0]?.text ?? '', input.now);
+  if (!stuck || !mayOffer(me, input.now) || out.out.length !== 1 || out.effects.length > 0) return out;
+  me.shareOfferedAt = input.now;
+  delete me.misses;
+  const texts = input.texts ?? NO_TEXTS;
+  const offer = toOut(texts, [{ key: 'share.offer' }]);
+  const chat: ChatState = { v: 2, at: input.now, key: 'share.offer', opts: optionsOf(texts, 'share.offer'), ctx: { action: { type: 'share', at: input.now } } };
+  return { ...out, out: [...out.out, ...offer], chat };
+}
+
+function converseRead(input: ConverseInput): ConverseOutput {
   const own = converseOnce(input);
   const reading = input.reading;
   if (!reading || !own.unclear || reading.text.length === 0 || reading.text.length > MAX_READING) return own;

@@ -133,6 +133,7 @@ export const PAGES = [
   { id: 'invites', label: 'Invitations', icon: 'link', group: 'People', desc: 'Links and words that let people sign up while sign-up is by invitation, and accounts for one number.' },
   { id: 'usage', label: 'Usage and cost', icon: 'message', group: 'Texting', desc: 'Texts and sign-in codes against the limits, what they cost, and the last 30 days.' },
   { id: 'texts', label: 'Texts', icon: 'list', group: 'Texting', desc: 'Every text the service sends, as it looks on a phone. Change the wording and the options.' },
+  { id: 'shared', label: 'Shared texts', icon: 'message', group: 'Texting', desc: 'Texts people chose to send when the texting did not understand them, to fix the wording. Words only.' },
   { id: 'simulator', label: 'Text simulator', icon: 'phone', group: 'Texting', desc: 'Text the site from a made-up number. Nothing is sent and nothing is charged.' },
   { id: 'settings', label: 'Site settings', icon: 'settings', group: 'Setup', desc: 'Who may sign up, the switches for texting, and the limits that cap the bill.' },
   { id: 'keys', label: 'Keys and connections', icon: 'lock', group: 'Setup', desc: 'Telnyx for texts, RCS, and Google for sign-in and the calendar. Keys are write-only.' },

@@ -163,6 +163,10 @@ const BY_CATEGORY: Record<CategoryId, Record<string, Entry>> = {
     'bedikah.noted': ['Bedikah noted', 'A bedikah, or done when nothing else is waiting.'],
     'customs.web': ['Customs on the site', 'CUSTOMS, before any question.'],
     'website.only': ['On the website only', 'PASSWORD, DOWNLOAD, GOOGLE or TIMES.'],
+    'share.offer': ['Offer to share texts', 'Rarely, to a new phone that seems stuck: asks to share its last texts.'],
+    'share.sent': ['Texts shared', 'YES to sharing: the last texts were sent to the operator.'],
+    'share.declined': ['Sharing declined', 'NO to sharing: nothing was sent.'],
+    'share.failed': ['Could not share', 'YES to sharing, but the texts could not be saved.'],
   },
   settings: {
     'reminders.show': ['Reminders: this phone', 'REMINDERS: on or off, kinds, wording, bedikos, Shabbos.', { sub: 'Reminders' }],
