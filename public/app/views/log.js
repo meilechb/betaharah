@@ -16,7 +16,12 @@ let openEntry = null;
 let messageLimit = 30;
 
 export function viewLog() {
-  return h('div', { class: 'cols' }, h('div', {}, recordCard({ past: true }), entriesCard()), h('div', {}, messagesCard()));
+  return h(
+    'div',
+    { class: 'pg log-page' },
+    h('header', { class: 'pg-head' }, h('h2', {}, 'History'), h('p', { class: 'pg-sub' }, 'What has been recorded, and the text messages sent and received.')),
+    h('div', { class: 'cols' }, h('div', {}, recordCard({ past: true }), entriesCard()), h('div', {}, messagesCard())),
+  );
 }
 
 const CIVIL = /([A-Z][a-z]{2} \d{1,2}, \d{4})/;
@@ -110,7 +115,10 @@ function entriesCard() {
         groups.map((g, i) => {
           const first = g.entries[0];
           const m = CIVIL.exec(first.text);
-          const title = g.started ? 'Began ' + (m ? m[1] : '') : 'Other entries';
+          const at = first.text.indexOf(': ');
+          // The civil date when the text has one, otherwise the date as the Dates setting writes it.
+          const date = m ? m[1] : at > 0 ? first.text.slice(at + 2).replace(/, by (day|night)$/, '') : '';
+          const title = g.started ? (date ? 'Began ' + date : 'Began') : 'Other entries';
           return h(
             'section',
             { class: 'period' },
