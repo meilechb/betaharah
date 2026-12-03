@@ -1109,6 +1109,40 @@ dialog.log-dialog[open] {
   color: var(--accent-ink);
 }
 
+/* After a bedikah that is not clean: the new hefsek, or Skip. */
+.log-ask {
+  margin: 0;
+  line-height: 1.5;
+}
+.log-ask + .log-when {
+  grid-template-columns: 1fr;
+}
+.log-ask-acts {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.log-ask-acts .log-save {
+  margin-top: 0;
+}
+.log-skip {
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--weight-medium) var(--text-base) var(--font);
+}
+.log-ask + .log-skip {
+  margin-top: var(--space-4);
+}
+.log-skip:hover,
+.log-skip:focus-visible {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+}
+
 .log-grip {
   display: block;
   width: 36px;

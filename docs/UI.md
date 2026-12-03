@@ -16,7 +16,7 @@ code; it is the only other document you need.
 | `public/app/auth.css` | Styles for the sign-in views and the guided setup. | Sign-up agent |
 | `public/app/views/today.js`, `log.js`, `customs.js`, `shared.js` | The pages: the home (`viewHome`), Coming up, Texting and Try a text (`today.js`), History (`log.js`), Customs; and pieces two pages use (`alertsBlock`, `termsToggle`, `saveApp`). | Dashboard agent |
 | `public/app/views/calendar.js` | The home's month: pages by Hebrew or civil month, a lined grid, each day's strip of dates and its day and night halves, the key, the keyboard, and where the log dialog opens. | Dashboard agent |
-| `public/app/views/logdialog.js` | The log dialog: the options a day can have (all of them from the header's Log button), the likeliest first in bold, a date and a time, and Save. | Dashboard agent |
+| `public/app/views/logdialog.js` | The log dialog: the options the cycle allows on the chosen date (`S.logging`, from `src/app/logstate.ts`), the likeliest first in bold, a date and a time, Save, and after a bedikah that is not clean the question for the new hefsek taharah. | Dashboard agent |
 | `public/app/views/dates.js` | How the page writes a date: the Dates setting (`datesMode()`), "Today" / "Monday night" (`dayWord()`), the date as the setting has it (`dateText()`). | Dashboard agent |
 | `public/app/views/sheet.js` | `openSheet()`: a native modal dialog outside the root, a bottom sheet on a phone (the menu, the Key). | Dashboard agent |
 | `public/app/views/record.js` | Recording, in one place: `announce(result, where)` after the log dialog records, `recordNow(body, button, where, before)`, `notice(where)` for the server's confirmation with Undo or its refusal, `openRecord(preset, openerId)` and `recordPage()` for the full form (`#record`), `recordCard()` for "Add a past entry" on History. | Dashboard agent |
@@ -127,7 +127,7 @@ the fewest words: the people using it know what every term means.
    On the home page, **Calendar | Timeline** (`viewSwitch()` in
    `calendar.js`, `#view-calendar`, `#view-timeline`; the choice is kept in
    this browser). At the right **Log** (`#log-button`: a round + below 900 px,
-   "+ Log" from 900 px; it opens the log dialog with every option), from
+   "+ Log" from 900 px; it opens the log dialog for today), from
    900 px the links History, Customs and Settings (`.top-links`), and
    **Menu** (`#menu-button`, three lines; its name "Menu"). With alerts
    (`S.alerts`) Menu carries their count (`.menu-count`, and "Menu, 1 alert"
@@ -189,11 +189,15 @@ the fewest words: the people using it know what every term means.
      **Delete** (`#log-del-yes`, `DELETE /api/entries/:id`) and **Keep**
      (`#log-del-no`). The month and the dialog are redrawn at once;
    - **the options** (`.log-opt`, `#log-opt-<kind>`, one column, every row
-     the same size): all four on every date (period, stain, hefsek, bedikah
-     not clean). The date only decides their order (`optionsFor()`): the
-     hefsek taharah first from the first day it can be done until it is
-     logged; "bedikah not clean" first in the clean days; the period first
-     otherwise. Mikvah night is never an option: it follows from the hefsek
+     the same size): what the cycle allows on the date (`optionsFor()`, from
+     `S.logging[date]`, worked out on the server by `src/app/logstate.ts`
+     with the same calculation that checks an entry): with no period open,
+     the period and a stain; with a period open and no hefsek taharah in
+     force (none yet, or the count was broken), the hefsek taharah (first
+     from the first day it can be done) and the period; in the clean days,
+     "bedikah not clean", a stain and the period. Changing the date changes
+     the options, and a chosen option the new date does not have is
+     dropped. Mikvah night is never an option: it follows from the hefsek
      taharah and the seven clean days. Every row is the same plain tint, with
      its icon in its colour, until it is tapped; the chosen row (`.on`) takes
      its colour. The likeliest option for the day is also bold (`.likely`):
@@ -210,6 +214,11 @@ the fewest words: the people using it know what every term means.
      was left as it was); a refusal is shown in the dialog (`#log-error`).
      On success the dialog closes and the server's sentence with Undo is
      shown under the month (`announce()` and `notice('day')` in `record.js`).
+     After "bedikah not clean" the dialog stays open and asks "Log a new
+     hefsek?" (`#log-ask`) with its date (`#log-hefsek-date`, from the day of
+     the bedikah, or the next day for one at night) and **Save hefsek**
+     (`#log-hefsek-save`) or **Skip** (`#log-skip`). When that day has not
+     come yet it says to log it once it is done, with **Close**;
    It closes on Escape or a tap outside; the focus goes back to what opened it.
 5. **Everything else is behind Menu**: a sheet on a phone, a list under the
    button on a wide screen (`openMenu()` in `main.js`, a native `<dialog>`, so

@@ -3,12 +3,18 @@
  * be logged, a date and a time, and Save.
  *
  * Opened by the header's Log button or by choosing today or an earlier day
- * on the calendar. Every option is offered on every date; the date decides
- * their order, and the likeliest is first in bold: the hefsek taharah from
- * the first day it can be done until it is logged; a period on a day an onah
- * falls. Nothing is chosen until it is tapped: every row is the same plain
- * tint until then, and the chosen one takes its colour. Mikvah night is
- * never logged: it follows from the hefsek taharah and the seven clean days.
+ * on the calendar. The options follow the cycle on the chosen date
+ * (optionsFor): on a day with no period open, only a period or a stain; once
+ * a period is open, the hefsek taharah; during the clean days, a bedikah that
+ * is not clean. The likeliest is first in bold: the hefsek taharah from the
+ * first day it can be done until it is logged; a period on a day an onah
+ * falls. Changing the date changes the options. Nothing is chosen until it is
+ * tapped: every row is the same plain tint until then, and the chosen one
+ * takes its colour. Mikvah night is never logged: it follows from the hefsek
+ * taharah and the seven clean days.
+ *
+ * After a bedikah that is not clean is saved, the dialog asks for the new
+ * hefsek taharah (its day, Save hefsek) with Skip.
  *
  * A sheet along the bottom on a phone, a small window on a wide screen
  * (a native modal <dialog>, outside the page's root). Save records the entry
@@ -19,7 +25,6 @@
 import { api, h, icon } from '../lib.js';
 import { S, t, adopt, render as redrawPage } from '../store.js';
 import { addDays, fmtDate } from './shared.js';
-import { isDone, isNight } from './marks.js';
 import { announce } from './record.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -64,32 +69,21 @@ function nowLocal() {
 }
 
 /**
- * What a date can have, the likeliest first: { kinds, likely }.
- * all: every option (the header's button), in the same order.
+ * What a date can have, in the order of the cycle, the likeliest first:
+ * { kinds, likely }. The server works out each day's state (S.logging):
+ *   clear     no period is open: a period or a stain;
+ *   niddah    a period is open with no hefsek in force (none yet, or the
+ *             count was broken): the hefsek, from the first day it can be
+ *             done first and in bold, and a period;
+ *   counting  the clean days: a bedikah that is not clean, a stain, a period.
  */
-export function optionsFor(date, all) {
+export function optionsFor(date) {
+  const day = (S.logging && S.logging[date]) || { state: 'clear', hefsekDue: false };
   const events = S.grid ? S.grid.events : [];
-  const flow = events.filter(e => e.kind === 'flow' && e.startDate <= date).pop();
-  const niddah = Boolean(flow) && !events.some(e => e.kind === 'mikvah' && e.startDate >= flow.startDate && e.startDate < date);
-  const hefsekDone = Boolean(flow) && events.some(e => e.kind === 'hefsek' && isDone(e) && e.startDate >= flow.startDate);
-  const wait = Number(S.halachic && S.halachic.settings && S.halachic.settings.minWaitDays) || 5;
-  const earliest = flow ? addDays(flow.startDate, wait - 1 + (isNight(flow) ? 1 : 0)) : null;
-  const clean = events.some(e => e.kind === 'clean_day' && e.startDate === date);
   const onah = events.some(e => e.kind === 'onah' && (e.startDate === date || e.endDate === date));
-  // every option is always offered; the day only decides which comes first, and which is bold
-  let order;
-  let likely = null;
-  if (niddah && !hefsekDone && earliest && date >= earliest) {
-    order = ['hefsek', 'stain', 'flow', 'broken'];
-    likely = 'hefsek';
-  } else if (niddah && !hefsekDone) order = ['flow', 'stain', 'hefsek', 'broken'];
-  else if (clean) order = ['broken', 'stain', 'flow', 'hefsek'];
-  else if (onah) {
-    order = ['flow', 'stain', 'hefsek', 'broken'];
-    likely = 'flow';
-  } else order = ['flow', 'stain', 'hefsek', 'broken'];
-  if (all) order = [...new Set([...(likely ? [likely] : []), 'flow', 'stain', 'hefsek', 'broken'])];
-  return { kinds: order, likely };
+  if (day.state === 'niddah') return day.hefsekDue ? { kinds: ['hefsek', 'flow'], likely: 'hefsek' } : { kinds: ['flow', 'hefsek'], likely: null };
+  if (day.state === 'counting') return { kinds: ['broken', 'stain', 'flow'], likely: null };
+  return { kinds: ['flow', 'stain'], likely: onah ? 'flow' : null };
 }
 
 // ---------- the dialog ----------
@@ -149,6 +143,9 @@ async function remove(e, btn) {
     if (result && result.state) adopt(result.state);
     st.del = null;
     st.message = '';
+    // what is recorded on the date decides what can be logged there
+    ({ kinds: st.kinds, likely: st.likely } = optionsFor(st.date));
+    if (!st.kinds.includes(st.kind)) st.kind = null;
     draw();
     redrawPage();
     (document.querySelector('#log-recorded .log-rec-del') || document.getElementById('log-opt-' + (st.likely || st.kinds[0])))?.focus();
@@ -176,6 +173,7 @@ function openPicker(e) {
 }
 
 function content() {
+  if (st.ask) return askContent();
   const today = nowLocal().date;
   const options = h(
     'div',
@@ -223,6 +221,8 @@ function content() {
         onchange: e => {
           st.date = e.target.value;
           if (!st.timeTouched) st.time = st.date === today ? nowLocal().time : '';
+          ({ kinds: st.kinds, likely: st.likely } = optionsFor(st.date));
+          if (!st.kinds.includes(st.kind)) st.kind = null;
           draw();
           document.getElementById('log-date')?.focus();
         },
@@ -258,8 +258,95 @@ function content() {
   return [recordedList(), options, when, said, save].filter(Boolean);
 }
 
+// ---------- after a bedikah that is not clean: the new hefsek taharah, or Skip ----------
+
+/** Closes the dialog and shows the server's sentence, with Undo, under the month. */
+function finish(result) {
+  const dlg = document.getElementById('log-dialog');
+  st.saved = true;
+  if (dlg && dlg.open) dlg.close();
+  announce(result, 'day');
+}
+
+/**
+ * The bedikah was recorded: the page takes the new state, and the dialog asks
+ * for the new hefsek taharah. Its day starts on the day of the bedikah (by
+ * night, the next day, which may not have come yet).
+ */
+function askHefsek(result) {
+  if (result && result.state) adopt(result.state);
+  redrawPage();
+  const today = nowLocal().date;
+  const entry = (S.entries || []).find(e => e.id === result.entryId);
+  const from = entry && entry.part === 'night' ? addDays(st.date, 1) : st.date;
+  st.ask = { broken: result, date: from > today ? null : from, earliest: from, message: '' };
+  draw();
+  document.getElementById(st.ask.date ? 'log-hefsek-save' : 'log-skip')?.focus();
+}
+
+function askContent() {
+  const a = st.ask;
+  const today = nowLocal().date;
+  const hefsek = label('hefsek').toLowerCase();
+  const head = h('p', { class: 'log-ask', id: 'log-ask' }, h('strong', {}, label('broken') + ': recorded.'), ' ', a.date ? 'Log a new ' + hefsek + '?' : 'A new ' + hefsek + ' is needed. Log it here once it is done.');
+  const skip = h('button', { type: 'button', class: 'log-skip', id: 'log-skip', onclick: () => finish(a.broken) }, a.date ? 'Skip' : 'Close');
+  if (!a.date) return [head, skip];
+  const when = h(
+    'div',
+    { class: 'log-when' },
+    h(
+      'label',
+      { class: 'log-field log-date' },
+      icon('calendar'),
+      h('span', { class: 'visually-hidden' }, cap(hefsek) + ' date'),
+      h('span', { class: 'log-shown', 'aria-hidden': 'true' }, fmtDate(a.date, { weekday: 'short', month: 'short', day: 'numeric' })),
+      h('input', {
+        type: 'date',
+        id: 'log-hefsek-date',
+        onclick: openPicker,
+        value: a.date,
+        min: a.earliest,
+        max: today,
+        onchange: e => {
+          if (e.target.value) a.date = e.target.value;
+          draw();
+          document.getElementById('log-hefsek-date')?.focus();
+        },
+      }),
+    ),
+  );
+  const said = a.message ? h('p', { class: 'log-error', role: 'alert', id: 'log-error' }, a.message) : null;
+  const acts = h(
+    'div',
+    { class: 'log-ask-acts' },
+    skip,
+    h('button', { type: 'button', class: 'log-save', id: 'log-hefsek-save', onclick: e => saveHefsek(e.currentTarget) }, 'Save ' + hefsek),
+  );
+  return [head, when, said, acts].filter(Boolean);
+}
+
+async function saveHefsek(btn) {
+  const a = st.ask;
+  a.message = '';
+  if (btn) {
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+  }
+  try {
+    finish(await api('POST', '/api/entries', { kind: 'hefsek', date: a.date }));
+  } catch (err) {
+    a.message = (err && err.message) || 'Could not save.';
+    draw();
+    document.getElementById('log-error')?.focus();
+  }
+}
+
 async function submit(e) {
   e.preventDefault();
+  if (st.ask) {
+    if (st.ask.date) saveHefsek(document.getElementById('log-hefsek-save'));
+    return;
+  }
   const btn = document.getElementById('log-save');
   st.message = '';
   if (!st.kind) {
@@ -289,10 +376,11 @@ async function submit(e) {
   }
   try {
     const result = await api('POST', '/api/entries', body);
-    const dlg = document.getElementById('log-dialog');
-    st.saved = true;
-    if (dlg && dlg.open) dlg.close();
-    announce(result, 'day');
+    if (st.kind === 'broken') {
+      askHefsek(result);
+      return;
+    }
+    finish(result);
   } catch (err) {
     st.message = (err && err.message) || 'Could not save.';
     draw();
@@ -301,8 +389,8 @@ async function submit(e) {
 }
 
 /**
- * Opens the dialog. o: { date, opener, all }.
- *   openLog({ all: true, opener: 'log-button' })        every option, today, now
+ * Opens the dialog. o: { date, opener }.
+ *   openLog({ opener: 'log-button' })                   today, now
  *   openLog({ date: '2026-11-26', opener: 'day-2026-11-26' })
  */
 export function openLog(o) {
@@ -310,8 +398,8 @@ export function openLog(o) {
   if (old) old.remove();
   const now = nowLocal();
   const date = o.date || now.date;
-  const { kinds, likely } = optionsFor(date, Boolean(o.all));
-  st = { date, time: date === now.date ? now.time : '', timeTouched: false, kinds, likely, kind: null, error: '', message: '', saved: false };
+  const { kinds, likely } = optionsFor(date);
+  st = { date, time: date === now.date ? now.time : '', timeTouched: false, kinds, likely, kind: null, error: '', message: '', saved: false, ask: null };
   const dlg = h(
     'dialog',
     { class: 'log-dialog', id: 'log-dialog', 'aria-label': 'Log' },

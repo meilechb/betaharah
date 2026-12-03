@@ -10,8 +10,9 @@ import { onahAt } from '../engine/zmanim';
 import type { Session } from './auth';
 import { NO_TEXTS, optionsOf, type SiteTexts } from './chat/site-texts';
 import { resolveHefsekDay } from './commands';
-import { buildGrid, isoDate, type Grid } from './grid';
+import { buildGrid, GRID_DAYS_BEFORE, isoDate, type Grid } from './grid';
 import type { Computed, DraftEntry, Where } from './household';
+import { logStates, type DayLogState } from './logstate';
 import { canText, donateReady, googleReady, MAX_PHONES, smsReady, type HouseholdData, type Site } from './model';
 import { textsThisMonth } from './queue';
 import { PLACES, REMINDER_KINDS, ValidationError } from './settings';
@@ -84,6 +85,7 @@ export function calculationState(data: HouseholdData, computed: Computed | null,
   let reminders: Array<{ at: number; when: string; kind: string; text: string }> = [];
   let today: { hebrew: string; civil: string; text: string; part: 'night' | 'day'; date: string; civilDate: string } | null = null;
   let grid: Grid | null = null;
+  let logging: Record<string, DayLogState> | null = null;
   if (computed) {
     const t = computed.timeline;
     const phase = t.status.state === 'tehorah' ? null : t.status.phase;
@@ -165,6 +167,13 @@ export function calculationState(data: HouseholdData, computed: Computed | null,
         return { at: r.at, when: `${momentText(r.at)}, ${clock12(r.at, tz, 'floor')}`, kind: r.kind, text: r.text };
       });
     grid = buildGrid(computed, { lang, dates: data.app.dates, style: data.app.calendar.style, yomTov: data.halachic.yomTov, now });
+    // What the log dialog offers on each day up to today, in the order of the cycle.
+    logging = logStates(
+      data.entries.map(e => e.entry),
+      data.halachic,
+      civilToday - GRID_DAYS_BEFORE,
+      civilToday,
+    );
   }
 
   return {
@@ -179,6 +188,8 @@ export function calculationState(data: HouseholdData, computed: Computed | null,
     reminders,
     /** The month calendar's days and events; null while no location is set. */
     grid,
+    /** By civil date, up to today: 'clear', 'niddah' or 'counting', and whether the hefsek can be done (logstate.ts). */
+    logging,
     entryCount: data.entries.length,
     // newest first; the page lists the most recent ones
     entries: [...data.entries]
@@ -251,6 +262,7 @@ export function dashboardState(args: StateArgs) {
     reminders: calc.reminders,
     /** The month calendar's days and events; null while no location is set. */
     grid: calc.grid,
+    logging: calc.logging,
     entryCount: calc.entryCount,
     // newest first; the page lists the most recent ones
     entries: calc.entries,
