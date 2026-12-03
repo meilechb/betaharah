@@ -168,6 +168,12 @@ export interface CalendarEvent {
   projected: boolean;
   /** True for an onah that is only an Or Zarua onah; shown in a lighter colour. */
   light?: boolean;
+  /**
+   * An onah only, in words: which onah it is, through the terms, in a fixed
+   * order: "onah beinonis", "vest hachodesh", "vest haflagah". For an Or Zarua
+   * onah, the onos it comes before.
+   */
+  onahs?: string[];
 }
 
 export interface CalendarOptions {
@@ -197,6 +203,16 @@ const PROJECTED = ' (projected)';
 /** The line a projected event ends with; the pages find it by its first word. */
 const PROJECTED_NOTE = 'Projected: if the {hefsek} is done on the first day it can be.';
 
+const ONAH_ORDER = ['beinonit', 'chodesh', 'haflagah'] as const;
+const ONAH_TERM = { beinonit: 'onah_beinonit', chodesh: 'veset_hachodesh', haflagah: 'veset_haflagah' } as const;
+
+/** Which onah this is: the reasons' own kinds (for an Or Zarua onah, the kinds it comes before), each once. */
+export function onahNames(o: OnahView, lang: TermLanguage): string[] {
+  const own = o.reasons.filter(r => (o.veset ? r.kind !== 'or_zarua' : r.kind === 'or_zarua'));
+  const kinds = new Set(own.map(r => baseOf(r).kind));
+  return ONAH_ORDER.filter(k => kinds.has(k)).map(k => term(ONAH_TERM[k], lang));
+}
+
 function onahEvent(o: OnahView, opts: CalendarOptions): CalendarEvent {
   const { lang } = opts;
   const part = o.onah.part;
@@ -217,6 +233,7 @@ function onahEvent(o: OnahView, opts: CalendarOptions): CalendarEvent {
     timed,
     projected: false,
     light: !o.veset,
+    onahs: onahNames(o, lang),
   };
 }
 
