@@ -166,11 +166,13 @@ the fewest words: the people using it know what every term means.
        `k-mikvah`, `k-onah`, `k-oz` (Or Zarua); the empty halves of a niddah
        day are `k-niddah`. A half holds a symbol below 700 px (`.hg`: ●, H,
        H✓, the clean day's number, M; for an onah which one it is: B
-       beinonis, Ch hachodesh, Hf haflagah, with + when there are more, OZ
+       beinonis, Ch hachodesh, Hf haflagah (with Hebrew terms ב, ח, ה), with + when there are more, OZ
        for Or Zarua) and a word from 700 px (`.hw`: "Period", "Hefsek ✓",
        "Clean 5", "Mikvah", through the terms). An onah's half names its onot
-       (the event's `onahs`: "Beinonis", "Haflagah", one per line, "OZ
-       Haflagah"); from 900 to 1199 px it keeps the symbol, since the names
+       in full, one per line, in the chosen form of the terms (the event's
+       `onahs`: "Onah beinonis" / "עונה בינונית", "Vest haflagah" / "וסת
+       ההפלגה"; an Or Zarua onah "Or Zarua" and then the onah it comes
+       before); from 900 to 1199 px it keeps the symbol, since the names
        do not fit. The day's label, the chosen-day cards and the timeline
        give the full names ("Onah beinonis, vest hachodesh"). A clean day fills the night before it and its day. When two
        things fall in one half the one that matters more is shown (period,
