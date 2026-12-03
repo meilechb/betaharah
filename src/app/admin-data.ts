@@ -654,10 +654,10 @@ export async function checkTelnyx(deps: Deps, secrets: SiteSecrets, now: number)
   return { at: now, ok: true, message: `Telnyx accepted the API key. The number is on the account and in a Messaging Profile.${status}` };
 }
 
-/** Asks Anthropic about the model with the saved key. Changes nothing and costs nothing. */
+/** Sends Claude a test text with the saved key, as a received text would. Changes nothing; costs one reading. */
 export async function checkClaude(deps: Deps, secrets: SiteSecrets, now: number): Promise<CheckResult> {
   if (!secrets.anthropicApiKey) return { at: now, ok: false, message: 'Save the API key first.' };
-  const r = await checkClaudeKey(deps, secrets.anthropicApiKey);
+  const r = await checkClaudeKey(deps, secrets.anthropicApiKey, now);
   return { at: now, ...r };
 }
 

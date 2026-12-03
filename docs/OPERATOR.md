@@ -373,10 +373,25 @@ or the key is not saved, the reply is the site's own, as before.
 
 1. In the Claude Console (platform.claude.com), create an API key.
 2. Console → **Keys and connections** → **Claude**: paste it, **Save Claude
-   key**, then **Check Claude** (it only reads the model's details; it costs
-   nothing).
+   key**, then **Check Claude**. It sends Claude the test text `I got my
+   period this morning` with exactly the request a received text makes, and
+   shows what Claude read it as, or Anthropic's own error message (one
+   reading's cost). The key must be scoped to one workspace: a key for the
+   whole organization needs a workspace header the site does not send.
 3. Try it on the test account: text something the site does not
    understand, like `I got my period this morning`.
+
+Limits: a text over 300 characters, or one without letters, is never
+sent; and one phone gets at most 20 texts read by Claude in 24 hours
+(`READINGS_PER_PHONE` in `src/app/conversation.ts`), after which it gets
+the site's own answer.
+
+Claude never writes anything a person receives. Its answer must be one of a
+fixed list of actions with a checked date, part of the day, clock time or
+ZIP code; the site builds the command from its own words and answers with
+its own texts. Anything else Claude returns (prose, extra fields, an
+unknown action, a refusal) is thrown away and the site's own "Not sure I
+caught that" is sent (`test/understand.test.ts`, `test/texting.api.test.ts`).
 
 What is sent to Anthropic: the text, the local date and time, whether it is
 night, and the last text the site sent to that phone (when she may be
