@@ -139,8 +139,11 @@ the fewest words: the people using it know what every term means.
    - **Now** (`#status-line`): "Now", then `S.status.headline` and, smaller,
      `S.status.detail`. No buttons.
    - **The chosen day** (`#chosen-day`): its civil date and its Hebrew date,
+     then its times (`#sel-times`, `dayTimes()` in `shared.js`): "Day begins
+     (sunrise)" and "Sunset" ("{sunset}" in the household's terms), from
+     `S.grid.days` (the day onah runs from sunrise to sunset, docs/HALACHA.md);
      then two cards, its day (`#sel-day`) and its night (`#sel-night`):
-     "☀ Day · sunrise – sunset" or "☾ Night · from sunset", and what falls in
+     "☀ Day" or "☾ Night", and what falls in
      it, tinted as on the month. Choosing a day on the month changes it; it
      starts on today. The timeline shows Now only.
 3. **The month**: the title at the left with the civil span beside it, then
@@ -220,6 +223,8 @@ the fewest words: the people using it know what every term means.
      anywhere on the field opens it (`#log-date`, no later than today;
      `#log-time`, now when the date is today, empty for an earlier day; not
      used for a hefsek taharah);
+   - **the date's times** (`#log-times`): when its day begins (sunrise) and
+     its sunset, as on the chosen day; they follow the date field;
    - **Save** (`#log-save`), the one solid button. It records with
      `POST /api/entries` (`when: 'now'` when the date is today and the time
      was left as it was); a refusal is shown in the dialog (`#log-error`).
