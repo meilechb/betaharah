@@ -157,6 +157,11 @@ export interface SiteConfig {
   textSignup: boolean;
   /** Whether to send through the RCS agent (with SMS as the fallback) once its keys are saved. */
   rcsEnabled: boolean;
+  /**
+   * Whether a new phone that seems stuck is asked, rarely, to share its
+   * last texts with the operator (src/app/chat/share.ts).
+   */
+  shareOffer: boolean;
   /** Numbers must begin with one of these to sign up or be added, e.g. "+1". */
   allowedPrefixes: string[];
   /** Most sign-in codes sent in one day, across everyone. */
@@ -188,6 +193,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   smsEnabled: true,
   textSignup: false,
   rcsEnabled: false,
+  shareOffer: true,
   allowedPrefixes: ['+1'],
   dailyCodeLimit: 150,
   monthlyMessageLimit: 3000,

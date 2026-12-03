@@ -33,6 +33,10 @@ export interface PhoneRecord {
   consentAt: number | null;
   /** The phone replied STOP; nothing is sent to it until it replies START. */
   optedOut: boolean;
+  /** Texts in a row that were not understood, and when the last one came (chat/share.ts). */
+  misses?: { n: number; at: number };
+  /** When this phone was last asked whether to share its last texts with the operator (chat/share.ts). */
+  shareOfferedAt?: number;
 }
 
 export interface AppSettings {

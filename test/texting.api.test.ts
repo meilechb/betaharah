@@ -46,7 +46,8 @@ import { makeEnv, makeWorld, MESSAGING_PROFILE, RCS_AGENT, startDb, TEST_PASSWOR
 
 // Sign-up by text ships switched off (the toll-free filing describes opting in on the website);
 // these tests are about it, so they run with it on unless a test turns it off.
-const DEFAULT_SITE_CONFIG: SiteConfig = { ...SHIPPED_SITE_CONFIG, textSignup: true };
+// The offer to share the last texts is tested on its own below; elsewhere it would add a text to repeated ones.
+const DEFAULT_SITE_CONFIG: SiteConfig = { ...SHIPPED_SITE_CONFIG, textSignup: true, shareOffer: false };
 
 const TZ = 'America/New_York';
 const at = (m: number, d: number, hh: number, mi = 0): number => localToInstant({ y: 2026, m, d, hh, mi, ss: 0 }, TZ);
@@ -1029,5 +1030,34 @@ describe('texts the engine does not understand, read by Claude', () => {
     expect(r.json.result).toMatchObject({ ok: true });
     expect(r.json.state.claudeReady).toBe(true);
     expect(r.json.state.checks.claude.ok).toBe(true);
+  });
+});
+
+describe('sharing the last texts with the operator', () => {
+  it('a stuck new phone is asked once; YES saves the words alone, which the console lists and deletes', async () => {
+    const op = await site({ config: { shareOffer: true } });
+    await textAccount(WIFE);
+    await sms(WIFE, 'my zip is 11219 call me 732 444 0102');
+    const asked = await sms(WIFE, 'gibberish words');
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatch(/^Sorry, I'm not getting this right\..*\nReply: YES, NO$/s);
+    expect(await sms(WIFE, 'yes')).toEqual(['Thank you, I sent them. The team will look at what went wrong.']);
+
+    const dump = JSON.stringify((await testDb.db.prepare('SELECT * FROM shared_texts').all()).results);
+    expect(dump).not.toMatch(/gibberish|0102|11219|Lakewood/);
+    const listed = (await op.get('/api/admin/shared')).json.shared;
+    expect(listed).toHaveLength(1);
+    const lines = listed[0].lines as Array<{ dir: string; text: string }>;
+    expect(lines.at(-2)).toEqual({ dir: 'in', text: 'gibberish words' });
+    expect(lines.map(l => l.text).join(' ')).not.toMatch(/0102|11219|08701|Sorry, I'm not getting/);
+    expect(lines.some(l => l.text === 'my zip is (number) call me (number)')).toBe(true);
+    expect(listed[0].day % DAY).toBe(0);
+
+    // not asked again soon
+    await sms(WIFE, 'blah');
+    expect(await sms(WIFE, 'blah blah')).toHaveLength(1);
+
+    const removed = await op.call('DELETE', `/api/admin/shared/${listed[0].id}`);
+    expect(removed.json.shared).toEqual([]);
   });
 });

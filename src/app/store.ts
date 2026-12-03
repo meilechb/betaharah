@@ -61,6 +61,7 @@ export function parseSiteConfig(input: unknown): SiteConfig {
     smsEnabled: o.smsEnabled,
     textSignup: flag(o.textSignup, 'textSignup', DEFAULT_SITE_CONFIG.textSignup),
     rcsEnabled: flag(o.rcsEnabled, 'rcsEnabled', DEFAULT_SITE_CONFIG.rcsEnabled),
+    shareOffer: flag(o.shareOffer, 'shareOffer', DEFAULT_SITE_CONFIG.shareOffer),
     allowedPrefixes: [...new Set(allowedPrefixes)],
     dailyCodeLimit: int(o.dailyCodeLimit, 'dailyCodeLimit', 0, 100_000),
     monthlyMessageLimit: int(o.monthlyMessageLimit, 'monthlyMessageLimit', 0, 1_000_000),

@@ -39,7 +39,9 @@ export type ConfirmAction =
   | { type: 'pause_vesatot' }
   | { type: 'place'; place: Place }
   /** YES to "Did you mean ...?": the command Claude read the text as, run as if she had typed it (chat/understand.ts). */
-  | { type: 'reread'; text: string };
+  | { type: 'reread'; text: string }
+  /** YES to sharing the last texts with the operator (chat/share.ts); `at` is when the offer was sent. */
+  | { type: 'share'; at: number };
 
 /** What is recorded by text. */
 export type RecordKind = 'flow' | 'stain' | 'broken' | 'hefsek' | 'mikvah';
@@ -108,7 +110,13 @@ export type Effect =
    * Create a one-time sign-in link for `number` and text it as one plain
    * SMS: `text` with LINK_MARK replaced by the link. The engine sends nothing else.
    */
-  | { type: 'web_link'; number: string; text: string; ifFailed: OutMessage };
+  | { type: 'web_link'; number: string; text: string; ifFailed: OutMessage }
+  /**
+   * Save the last texts of `number` up to the offer sent at `at`, scrubbed,
+   * for the operator (chat/share.ts textsToShare). Nothing that names the
+   * account, the phone or the times is kept with them.
+   */
+  | { type: 'share_texts'; number: string; at: number; ifFailed: OutMessage };
 
 export interface ConverseInput {
   /** The household. Changed in place when something is recorded or changed (then `changed` is true). */
@@ -138,6 +146,8 @@ export interface ConverseInput {
    * as if she had typed it (it changes nothing, or it only asks when).
    */
   reading?: { text: string; confirm: boolean } | null;
+  /** The operator allows asking a stuck new phone to share its last texts (chat/share.ts). */
+  shareOffer?: boolean;
 }
 
 export interface ConverseOutput {

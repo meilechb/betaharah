@@ -33,6 +33,8 @@ import { readText } from './ai';
 import { begin, CHAT_TTL_MS, converse, greet, joinWord, LINK_MARK, serverText, type ChatState, type ConverseInput, type Effect, type OutMessage } from './chat';
 import { NO_TEXTS } from './chat/site-texts';
 import { commandOf } from './chat/understand';
+import { textsToShare } from './chat/share';
+import { saveShared } from './shared-texts';
 import { randomToken } from './crypto';
 import { DEMO_NUMBER, isFictionalNumber } from './demo';
 import type { Deps, Env } from './env';
@@ -380,6 +382,7 @@ function engineInput(run: Run, data: HouseholdData, message: ReceivedMessage): C
     random: randomToken,
     origin: run.origin,
     texts: run.site.texts,
+    shareOffer: run.site.config.shareOffer,
   };
 }
 
@@ -440,6 +443,16 @@ async function carryOut(run: Run, householdId: string, demo: boolean, e: Effect,
       // Deleted before the reply is sent, so that the reply never says so when it did not happen.
       await deleteAccount(env, deps, { id: householdId, google });
       return { kind: 'deleted' };
+    case 'share_texts': {
+      // The test account and the simulator share nothing.
+      if (run.simulate || demo) return { kind: 'done' };
+      const household = await loadHousehold(env, householdId);
+      if (!household) return { kind: 'failed' };
+      const lines = textsToShare(household.data, e.number, e.at);
+      if (lines.length === 0) return { kind: 'failed' };
+      await saveShared(env, lines, now);
+      return { kind: 'done' };
+    }
   }
 }
 

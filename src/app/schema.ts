@@ -99,6 +99,13 @@ const STATEMENTS = [
     value INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`,
+  // Texts a person chose to share with the operator (chat/share.ts): encrypted, with nothing that names
+  // the account, the phone or the times of the texts; created_at is the day only.
+  `CREATE TABLE IF NOT EXISTS shared_texts (
+    id TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL,
+    data TEXT NOT NULL
+  )`,
   // The site's own settings; its API keys are stored encrypted.
   `CREATE TABLE IF NOT EXISTS site (
     key TEXT PRIMARY KEY,
@@ -116,4 +123,4 @@ export async function ensureSchema(db: D1Database): Promise<void> {
   ready.add(db);
 }
 
-export const TABLES = ['households', 'phones', 'google_ids', 'codes', 'invites', 'join_codes', 'link_tokens', 'counters', 'site'] as const;
+export const TABLES = ['households', 'phones', 'google_ids', 'codes', 'invites', 'join_codes', 'link_tokens', 'counters', 'shared_texts', 'site'] as const;

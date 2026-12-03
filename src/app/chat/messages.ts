@@ -680,6 +680,19 @@ add('delete.ask', 'Settings', 'DELETE ACCOUNT.', "Delete your account and all yo
 add('delete.done', 'Settings', 'YES: the account was deleted.', 'Your account is deleted.', [JOIN]);
 add('delete.failed', 'Settings', 'The account could not be deleted.', 'Sorry, I couldn\'t delete the account. Please try again later.', MAIN);
 
+// ---------- sharing the last texts with the operator (chat/share.ts) ----------
+
+add(
+  'share.offer',
+  'Other',
+  'Rarely, to a new phone that seems stuck: two texts in a row not understood, or the same text three times. At most once in 30 days.',
+  "Sorry, I'm not getting this right. Can I send your last few texts to the Betaharah team so they can fix it? Only the texts are sent, never your number or name.",
+  [['yes', 'YES'], ['no', 'NO']],
+);
+add('share.sent', 'Other', 'YES to sharing: the texts were sent to the operator.', 'Thank you, I sent them. The team will look at what went wrong.', [], {}, { noLine: true });
+add('share.declined', 'Other', 'NO to sharing: nothing was sent.', "No problem, I won't send anything.", [], {}, { noLine: true });
+add('share.failed', 'Other', 'YES to sharing, but the texts could not be saved.', "Sorry, I couldn't send them right now.", [], {}, { noLine: true });
+
 // ---------- other ----------
 
 add('other.test', 'Other', 'A test text, sent from the console or from Settings on the website.', 'Betaharah: this is a test message.', MAIN);
