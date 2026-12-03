@@ -37,7 +37,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'minWaitDays',
     name: 'wait before hefsek',
-    question: 'Days before the hefsek, the day she became niddah being day 1: five (Ashkenazi, some Sephardi) or four (some Sephardi).',
+    question: 'How many days before the hefsek, counting the day she became niddah as day 1? Five (Ashkenazi, some Sephardi) or four (some Sephardi).',
     note: '',
     options: [
       { value: '5', text: 'five (Ashkenazi, some Sephardi)', short: 'Five days' },
@@ -47,7 +47,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'beinonitDays',
     name: 'onah beinonis day',
-    question: 'Onah beinonis (the flow is day 1): day 30, day 31, or both.',
+    question: 'Which day is the onah beinonis, counting the flow as day 1: day 30, day 31, or both?',
     note: '',
     options: [
       { value: '30', text: 'day 30', short: 'Day 30' },
@@ -58,7 +58,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'beinonitLength',
     name: 'onah beinonis length',
-    question: 'Onah beinonis length: the onah of the flow, or the full day.',
+    question: 'How long is the onah beinonis: just the onah of the flow, or the full day?',
     note: '',
     options: [
       { value: 'onah', text: 'the onah of the flow', short: 'One onah' },
@@ -68,7 +68,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'chodeshLength',
     name: 'vest hachodesh length',
-    question: 'Vest hachodesh length: the onah of the flow, or the full day.',
+    question: 'How long is the vest hachodesh: just the onah of the flow, or the full day?',
     note: '',
     options: [
       { value: 'onah', text: 'the onah of the flow', short: 'One onah' },
@@ -78,7 +78,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'orZarua',
     name: 'Or Zarua',
-    question: 'Or Zarua, the onah before each onas havest: observed or not.',
+    question: 'Do you keep Or Zarua, the onah before each onas havest?',
     note: '',
     options: [
       { value: 'yes', text: 'observed', short: 'Observed' },
@@ -88,7 +88,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'haflagahMethod',
     name: 'haflagah count',
-    question: 'Vest haflagah counted in days, flow to flow, or in onos, hefsek to flow (Chabad).',
+    question: 'How is the vest haflagah counted: in days, flow to flow, or in onos, hefsek to flow (Chabad)?',
     note: '',
     options: [
       { value: 'days', text: 'in days, flow to flow', short: 'In days' },
@@ -98,7 +98,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'longerHaflagah',
     name: 'longer haflagah',
-    question: 'A longer haflagah not yet passed: only the latest is kept, or longer ones too.',
+    question: 'If a longer haflagah hasn\'t passed yet, keep only the latest one, or the longer ones too?',
     note: '',
     options: [
       { value: 'latest_only', text: 'only the latest', short: 'Latest only' },
@@ -108,7 +108,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'chodesh30',
     name: 'flow on the 30th',
-    question: 'A flow on the 30th, when the next month has 29 days: the 1st of the month after, the 29th, both, or none.',
+    question: 'For a flow on the 30th, when the next month has only 29 days: the 1st of the month after, the 29th, both, or none?',
     note: '',
     options: [
       { value: 'first_of_following', text: 'the 1st of the month after', short: '1st of next month' },
@@ -120,7 +120,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'longCycle',
     name: 'long cycles',
-    question: 'Three cycles in a row past day 31: onah beinonis and vest hachodesh as usual, or not until a shorter cycle.',
+    question: 'After three cycles in a row past day 31: keep onah beinonis and vest hachodesh as usual, or not until a shorter cycle?',
     note: '',
     options: [
       { value: 'observe', text: 'onah beinonis and vest hachodesh as usual', short: 'As usual' },
@@ -130,7 +130,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'vesatot',
     name: 'vestos',
-    question: 'Vestos: calculated, or paused.',
+    question: 'Should vestos be calculated, or paused?',
     note: '',
     options: [
       { value: 'active', text: 'calculated', short: 'Calculated' },
@@ -140,7 +140,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'yomTov',
     name: 'Yom Tov',
-    question: 'Yom Tov: outside Israel, or Israel.',
+    question: 'Do you keep Yom Tov as outside Israel, or as in Israel?',
     note: '',
     options: [
       { value: 'diaspora', text: 'outside Israel', short: 'Outside Israel' },
@@ -150,7 +150,7 @@ export const SMS_CUSTOMS: SmsCustom[] = [
   {
     key: 'tzeit',
     name: 'nightfall',
-    question: 'Nightfall: the sun 8.5 or 7.083 degrees down, or 50 or 72 minutes (Rabbeinu Tam) after sunset.',
+    question: 'Which nightfall do you use: the sun 8.5 or 7.083 degrees below the horizon, or 50 or 72 minutes (Rabbeinu Tam) after sunset?',
     note: '',
     options: [
       { value: { kind: 'degrees', value: 8.5 }, text: 'sun 8.5 degrees down', short: '8.5 degrees' },

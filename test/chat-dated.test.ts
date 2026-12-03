@@ -119,9 +119,9 @@ describe('recording with a date, by words and by ANOTHER DAY', () => {
     const p = new Phone(data);
     expect(p.say('period')).toBe('When did it start? Tonight, last night, or another day?');
     expect(p.options()).toEqual(['NOW', 'LAST NIGHT', 'ANOTHER DAY']);
-    expect(p.say('another day')).toBe('Which day? For example: Nov 22 night, or Tuesday.');
+    expect(p.say('another day')).toBe('Which day? For example, "Nov 22 night" or "Tuesday".');
     expect(p.options()).toEqual([]);
-    expect(p.say('Nov 22 night')).toBe('Got it. Hefsek from Fri.');
+    expect(p.say('Nov 22 night')).toBe('Got it. You can do the hefsek from Fri.');
     expect(p.options()).toEqual([]);
     expect(data.entries[0]!.entry).toMatchObject({ kind: 'flow', onah: { abs: abs(2026, 11, 23), part: 'night' } });
   });
@@ -129,7 +129,7 @@ describe('recording with a date, by words and by ANOTHER DAY', () => {
   it('a hefsek and an immersion by date, as the form does (the immersion: the evening she immersed)', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('period 11/1 day')).toMatch(/^Got it\. Hefsek from Thu, Nov 5\./);
+    expect(p.say('period 11/1 day')).toMatch(/^Got it\. You can do the hefsek from Thu, Nov 5\./);
     expect(p.say('hefsek 11/6')).toMatch(/^Got it\. Clean days start Shabbos, Nov 7, mikvah Fri night, Nov 13 after/);
     expect(p.say('mikvah 11/13')).toMatch(/^Mazel tov, you're tehorah\./);
     const where = whereOf(data)!;
@@ -144,39 +144,39 @@ describe('recording with a date, by words and by ANOTHER DAY', () => {
   it('the existing validations apply, and the date as read is added', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('hefsek 11/20')).toBe('Nothing is open right now. (Read as Fri, Nov 20, 2026.)');
+    expect(p.say('hefsek 11/20')).toBe('There\'s no open period right now, so I didn\'t record that. (I read that as Fri, Nov 20, 2026.)');
     p.say('period 11/1 day');
-    expect(p.say('mikvah 11/10')).toBe('A hefsek comes first. (Read as Tue, Nov 10, 2026.)');
+    expect(p.say('mikvah 11/10')).toBe('The hefsek has to come first, so I didn\'t record that. (I read that as Tue, Nov 10, 2026.)');
     p.say('hefsek 11/6');
-    expect(p.say('mikvah 11/10')).toMatch(/^Not yet\. Mikvah night is Fri night, Nov 13, after \d+:\d\d PM\. \(Read as Tue, Nov 10, 2026\.\)$/);
-    expect(p.say('period 11/1 day')).toBe('Already recorded. (Read as Sun, Nov 1, 2026.)');
+    expect(p.say('mikvah 11/10')).toMatch(/^Not yet\. Mikvah night is Fri night, Nov 13, after \d+:\d\d PM\. \(I read that as Tue, Nov 10, 2026\.\)$/);
+    expect(p.say('period 11/1 day')).toBe('That\'s already recorded. (I read that as Sun, Nov 1, 2026.)');
     expect(data.entries).toHaveLength(2);
   });
 
   it('a date this year that is still to come is read as last year, and the reply says so', () => {
     const p = new Phone(household());
-    expect(p.say('hefsek 11/27')).toBe('Nothing is open right now. (Read as Thu, Nov 27, 2025.)');
-    expect(p.say('period 11/30 day')).toBe('Got it. Hefsek from Thu, Dec 4.');
+    expect(p.say('hefsek 11/27')).toBe('There\'s no open period right now, so I didn\'t record that. (I read that as Thu, Nov 27, 2025.)');
+    expect(p.say('period 11/30 day')).toBe('Got it. You can do the hefsek from Thu, Dec 4.');
   });
 
   it('never records a time that has not come', () => {
     const data = household();
     const morning = at(2026, 11, 24, 9);
     const p = new Phone(data, morning);
-    expect(p.say('period 11/24 night')).toBe('That time has not come yet. (Read as Tue, Nov 24, 2026.)');
-    expect(p.say('period 11/24 3pm')).toBe('That time has not come yet.');
-    expect(p.say('period 11/24/2026 day')).toMatch(/^Got it\. Hefsek from /); // the day onah has begun
-    expect(p.say('hefsek 12/1/2026')).toBe('That time has not come yet.');
+    expect(p.say('period 11/24 night')).toBe('That time hasn\'t come yet, so I didn\'t record it. (I read that as Tue, Nov 24, 2026.)');
+    expect(p.say('period 11/24 3pm')).toBe('That time hasn\'t come yet, so I didn\'t record it.');
+    expect(p.say('period 11/24/2026 day')).toMatch(/^Got it\. You can do the hefsek from /); // the day onah has begun
+    expect(p.say('hefsek 12/1/2026')).toBe('That time hasn\'t come yet, so I didn\'t record it.');
     expect(data.entries).toHaveLength(1);
   });
 
   it('Feb 29 and impossible dates change nothing', () => {
     const data = household();
     const p = new Phone(data);
-    expect(p.say('period 2/29 day')).toBe('There was no Feb 29 in the past year. With the year it works, e.g. 2/29/2024. Nothing was changed.');
-    expect(p.say('period 2/29/2025 day')).toBe('There is no date 2/29/2025. Nothing was changed.');
-    expect(p.say('period 2/30 day')).toBe('There is no date 2/30. Nothing was changed.');
-    expect(p.say('period 2/29/2024 day')).toMatch(/^Got it\. Hefsek from /);
+    expect(p.say('period 2/29 day')).toBe('There was no Feb 29 in the past year. Try adding the year, like 2/29/2024.');
+    expect(p.say('period 2/29/2025 day')).toBe('There\'s no 2/29/2025. Please check the date and try again.');
+    expect(p.say('period 2/30 day')).toBe('There\'s no 2/30. Please check the date and try again.');
+    expect(p.say('period 2/29/2024 day')).toMatch(/^Got it\. You can do the hefsek from /);
     expect(data.entries).toHaveLength(1);
   });
 
@@ -186,7 +186,7 @@ describe('recording with a date, by words and by ANOTHER DAY', () => {
     const sunset = dayTimes(abs(2026, 11, 22), whereOf(data)!.place, whereOf(data)!.zopts).sunset;
     const after = new Date(sunset + 10 * 60_000).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
     const typed = after.replace(' ', '').toLowerCase();
-    expect(p.say(`period 11/22 ${typed}`)).toMatch(/^Got it\..* Counted as night: sunset was \d+:\d\d PM\.$/);
+    expect(p.say(`period 11/22 ${typed}`)).toMatch(/^Got it\..* I counted that as night, since sunset was at \d+:\d\d PM\.$/);
   });
 
   it('UNDO undoes a dated entry like any other', () => {
@@ -199,18 +199,18 @@ describe('recording with a date, by words and by ANOTHER DAY', () => {
 
   it('no location yet: says so, with LOCATION as an option', () => {
     const p = new Phone(household({ place: false }));
-    expect(p.say('period 11/22 night')).toBe('Not recorded: no location is set yet.');
+    expect(p.say('period 11/22 night')).toBe('I need your location before I can record that.');
     expect(p.options()).toEqual(['LOCATION', 'MENU']);
-    expect(p.say('period')).toBe('Not recorded: no location is set yet.');
-    expect(p.say('status')).toBe('No location is set yet.');
+    expect(p.say('period')).toBe('I need your location before I can record that.');
+    expect(p.say('status')).toBe('Your location isn\'t set yet.');
   });
 
   it('a phone that may not record cannot record by date either', () => {
     const data = household();
     data.phones[0]!.canUpdate = false;
     const p = new Phone(data);
-    for (const t of ['period 11/22 night', 'period', 'hefsek', 'undo']) expect(p.say(t), t).toBe('This phone may not record entries. That is set on the website.');
+    for (const t of ['period 11/22 night', 'period', 'hefsek', 'undo']) expect(p.say(t), t).toBe('This phone can\'t record entries. That\'s set on the website.');
     expect(data.entries).toHaveLength(0);
-    expect(p.say('status')).toMatch(/^Tehorah\./);
+    expect(p.say('status')).toMatch(/^You're tehorah\./);
   });
 });

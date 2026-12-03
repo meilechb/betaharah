@@ -243,7 +243,7 @@ confirms deleting the account.
 
 ## Status
 
-`status` (or `where`) answers in the words of the phase: `Tehorah.` (with
+`status` (or `where`) answers in the words of the phase: `You're tehorah.` (with
 the next onah when there is one), `Niddah since ... Hefsek from ...`,
 `Clean days begin ...`, `Clean day 3 of 7. Mikvah ... after ...`, `Mikvah
 tonight after ...`. Its options are PERIOD, HEFSEK, HISTORY, MORE.

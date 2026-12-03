@@ -1264,7 +1264,7 @@ describe('husband and wife on one account', () => {
     // a phone that may not record by text is told so, and nothing changes (it can still use the words that do not record)
     await text(WIFE, 'period now', 'ev-w');
     expect((await husband.state()).entries).toEqual([]);
-    expect(textsTo(WIFE).filter(t => !t.startsWith('Betaharah code'))).toEqual(['This phone may not record entries. That is set on the website.\nReply: STATUS, MENU']);
+    expect(textsTo(WIFE).filter(t => !t.startsWith('Betaharah code'))).toEqual(['This phone can\'t record entries. That\'s set on the website.\nReply: STATUS, MENU']);
   });
 
   it('turning reminders on for a phone records the consent and sends one confirmation', async () => {
@@ -1336,15 +1336,15 @@ describe('text messages', () => {
 
   it('records a command and replies', async () => {
     expect(await text(HUSBAND, 'period now', 'ev1')).toBe(200);
-    expect(replies()).toEqual(['Got it. Hefsek from Fri.']);
+    expect(replies()).toEqual(['Got it. You can do the hefsek from Fri.']);
     const s = await c.state();
     expect(s.entries[0]).toMatchObject({ kind: 'flow', source: 'sms' });
     expect(s.messages.map((m: any) => [m.direction, m.phone, m.body, m.status])).toEqual([
-      ['out', '0101', 'Got it. Hefsek from Fri.', 'sent'],
+      ['out', '0101', 'Got it. You can do the hefsek from Fri.', 'sent'],
       ['in', '0101', 'period now', 'received'],
     ]);
     await text(HUSBAND, 'status', 'ev2');
-    expect(replies().at(-1)).toMatch(/^Hefsek from Fri, before sunset at 4:3\d PM\.$/);
+    expect(replies().at(-1)).toMatch(/^You can do the hefsek from Fri, before sunset at 4:3\d PM\.$/);
     await text(HUSBAND, 'undo', 'ev3');
     expect(replies().at(-1)).toBe('Done, I took that off.');
     expect((await c.state()).entries).toEqual([]);
@@ -1493,7 +1493,7 @@ describe('text messages', () => {
     // another account is not affected
     const other = await account(OTHER, new Client('203.0.113.2'));
     await text(OTHER, 'status', 'ev4');
-    expect(textsTo(OTHER).at(-1)).toBe('Tehorah.');
+    expect(textsTo(OTHER).at(-1)).toBe('You\'re tehorah.');
     expect((await other.state()).sms.usedThisMonth).toBe(1);
     // a new month starts a new count
     world.clock.now = at(12, 2, 10);
@@ -1556,7 +1556,7 @@ describe('reminders', () => {
     await run();
     expect(reminders(WIFE).at(-1)).toMatch(/^Day 1\. Bedikah this morning and before sunset \(4:3\d PM\)\./);
     await text(WIFE, 'STATUS', 'ev-status');
-    expect(reminders(WIFE).at(-1)).toMatch(/^Day 1 of 7\. Mikvah Thu night, after 5:1\d PM\.$/);
+    expect(reminders(WIFE).at(-1)).toMatch(/^Clean day 1 of 7\. Mikvah is Thu night, after 5:1\d PM\.$/);
     // DONE now matches nothing: the options of the last text are the status's
     await text(WIFE, 'DONE', 'ev-late');
     expect(reminders(WIFE).at(-1)).toBe('Got it.');
@@ -2509,7 +2509,7 @@ describe('the test account', () => {
   it('a simulated text is answered exactly as a real one would be, and nothing is sent', async () => {
     const c = await openDemo(await site({ sms: false }));
     const status = await demoText(c, 'status');
-    expect(status).toMatch(/^Day 5 of 7\. Mikvah /);
+    expect(status).toMatch(/^Clean day 5 of 7\. Mikvah is /);
     let s = await c.state();
     expect(s.messages.slice(0, 2).map((m: any) => [m.direction, m.phone, m.body, m.status])).toEqual([
       ['out', '0100', status, 'simulated'],
@@ -2542,7 +2542,7 @@ describe('the test account', () => {
 
     // a phone that may not record by text is told so
     await c.put('/api/phones', { number: DEMO_NUMBER, name: 'Test phone', canUpdate: false, reminders: [], texts: true });
-    expect(await demoText(c, 'period now')).toBe('This phone may not record entries. That is set on the website.\nReply: STATUS, MENU');
+    expect(await demoText(c, 'period now')).toBe('This phone can\'t record entries. That\'s set on the website.\nReply: STATUS, MENU');
     s = await c.state();
     expect(s.entryCount).toBe(14);
     expect(s.messages[1]).toMatchObject({ direction: 'in', body: 'period now', status: 'simulated' });
@@ -2694,7 +2694,7 @@ describe('the test account', () => {
     expect(s.demo).toBe(false);
     expect(s.sms).toMatchObject({ ready: true, simulated: false, number: OUR_NUMBER });
     await text(HUSBAND, 'status', 'ev-real');
-    expect(textsTo(HUSBAND).at(-1)).toBe('Tehorah.');
+    expect(textsTo(HUSBAND).at(-1)).toBe('You\'re tehorah.');
     expect((await member.state()).messages.map((m: any) => m.status)).toEqual(['sent', 'received']);
   });
 });

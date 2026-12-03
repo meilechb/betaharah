@@ -637,7 +637,7 @@ describe('invitation words and the text simulator', () => {
     expect(placed.replies[0].text).toContain('Lakewood (08701)');
     expect((await say('period Nov 19 day')).replies[0].text).toMatch(/^Got it/);
     const menu = await say('MENU');
-    expect(menu.replies[0].text).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');
+    expect(menu.replies[0].text).toBe('What would you like to do?\nReply: PERIOD, HEFSEK, STATUS, MORE');
     expect(menu.replies[0].suggestions.map((x: any) => x.send)).toEqual(['PERIOD', 'HEFSEK', 'STATUS', 'MORE']);
     expect(world.telnyx.sent).toEqual([]);
     // the account it made is a test account, listed among the accounts
@@ -681,7 +681,7 @@ describe('the Texts page: every text, in the operator\'s wording', () => {
     const r = await op.get('/api/admin/texts');
     expect(r.status).toBe(200);
     const main = r.json.messages.find((m: any) => m.key === 'menu.main');
-    expect(main).toMatchObject({ group: 'Other', body: 'Betaharah.', changed: false, length: 46, segments: 1 });
+    expect(main).toMatchObject({ group: 'Other', body: 'What would you like to do?', changed: false, length: 62, segments: 1 });
     expect(main.options.map((o: any) => o.label)).toEqual(['PERIOD', 'HEFSEK', 'STATUS', 'MORE']);
     expect(r.json.messages.filter((m: any) => m.filed).map((m: any) => m.key)).toEqual(['carrier.code', 'carrier.help', 'carrier.start']);
     expect(r.json.prefix).toBe('Reply:');
@@ -699,12 +699,12 @@ describe('the Texts page: every text, in the operator\'s wording', () => {
     expect(menu[0]!.text).toBe('Betaharah menu.\nReply: PERIOD, HEFSEK, WHERE AM I, MORE');
     expect(menu[0]!.suggestions!.map(s => s.send)).toEqual(['PERIOD', 'HEFSEK', 'WHERE AM I', 'MORE']);
     // tapping the new button sends its label
-    expect((await simulate(op, 'WHERE AM I'))[0]!.text).toMatch(/^No location is set yet\./);
+    expect((await simulate(op, 'WHERE AM I'))[0]!.text).toMatch(/^Your location isn't set yet\./);
     const reset = await op.del('/api/admin/texts/menu.main');
-    expect(reset.json.messages.find((m: any) => m.key === 'menu.main')).toMatchObject({ changed: false, body: 'Betaharah.' });
-    expect((await simulate(op, 'menu'))[0]!.text).toBe('Betaharah.\nReply: PERIOD, HEFSEK, STATUS, MORE');
+    expect(reset.json.messages.find((m: any) => m.key === 'menu.main')).toMatchObject({ changed: false, body: 'What would you like to do?' });
+    expect((await simulate(op, 'menu'))[0]!.text).toBe('What would you like to do?\nReply: PERIOD, HEFSEK, STATUS, MORE');
     // a body saved unchanged is not stored
-    await op.put('/api/admin/texts/menu.main', { body: 'Betaharah.', labels: { status: 'STATUS' } });
+    await op.put('/api/admin/texts/menu.main', { body: 'What would you like to do?', labels: { status: 'STATUS' } });
     expect((await op.get('/api/admin/texts')).json.messages.find((m: any) => m.key === 'menu.main').changed).toBe(false);
   });
 
@@ -733,6 +733,6 @@ describe('the Texts page: every text, in the operator\'s wording', () => {
     expect(ok.status, JSON.stringify(ok.json)).toBe(200);
     expect(ok.json.words.find((w: any) => w.action === 'status').words).toEqual(['status', 'situation']);
     const answer = await simulate(op, 'situation');
-    expect(answer[0]!.text).toBe('No location is set yet.\nOptions: LOCATION, MENU');
+    expect(answer[0]!.text).toBe('Your location isn\'t set yet.\nOptions: LOCATION, MENU');
   });
 });

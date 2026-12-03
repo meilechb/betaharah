@@ -83,15 +83,15 @@ describe('both spellings are understood when typed', () => {
       const p = new Phone(household());
       p.send('reminders');
       expect(p.options()).toEqual(['TURN ON', 'KINDS', 'WORDING', 'BEDIKOS', 'SHABBOS']);
-      expect(p.say(typed), typed).toMatch(/^Bedikah reminders are on:/);
+      expect(p.say(typed), typed).toMatch(/^Bedikah reminders are on for /);
     }
     for (const typed of ['shabbat', 'SHABBOS', 'Shabbat', 'shabbos']) {
       const p = new Phone(household());
       p.send('reminders');
-      expect(p.say(typed), typed).toMatch(/^Before Shabbos and Yom Tov: one text that morning at/);
+      expect(p.say(typed), typed).toMatch(/^Before Shabbos and Yom Tov, I send one text that morning at/);
     }
-    for (const typed of ['reminders bedikot', 'reminders bedikos']) expect(new Phone(household()).say(typed)).toMatch(/^Bedikah reminders are on:/);
-    for (const typed of ['reminders shabbat', 'reminders shabbos']) expect(new Phone(household()).say(typed)).toMatch(/^Before Shabbos and Yom Tov:/);
+    for (const typed of ['reminders bedikot', 'reminders bedikos']) expect(new Phone(household()).say(typed)).toMatch(/^Bedikah reminders are on for /);
+    for (const typed of ['reminders shabbat', 'reminders shabbos']) expect(new Phone(household()).say(typed)).toMatch(/^Before Shabbos and Yom Tov, I send/);
   });
 
   it('an operator label kept in the earlier spelling is still chosen by the new one', () => {
@@ -99,7 +99,7 @@ describe('both spellings are understood when typed', () => {
     p.texts = parseSiteTexts({ messages: { 'reminders.show': { labels: { bedikot: 'BEDIKOT' } } } });
     p.send('reminders');
     expect(p.options()).toContain('BEDIKOT');
-    expect(p.say('bedikos')).toMatch(/^Bedikah reminders are on:/);
+    expect(p.say('bedikos')).toMatch(/^Bedikah reminders are on for /);
   });
 
   it('the customs: VESTOS, BEINONIS DAY and IN ONOS are shown; the earlier spellings choose them too', () => {
@@ -109,13 +109,13 @@ describe('both spellings are understood when typed', () => {
       p.send('next');
       p.send('next');
       expect(p.options()).toContain('VESTOS');
-      expect(p.say(typed), typed).toMatch(/^Vestos: calculated, or paused\. Now: calculated\./);
+      expect(p.say(typed), typed).toMatch(/^Should vestos be calculated, or paused\? Right now: calculated\./);
     }
     for (const typed of ['beinonit day', 'BEINONIS DAY']) {
       const p = new Phone(household());
       p.send('customs');
       expect(p.options()).toContain('BEINONIS DAY');
-      expect(p.say(typed), typed).toMatch(/^Onah beinonis \(the flow is day 1\)/);
+      expect(p.say(typed), typed).toMatch(/^Which day is the onah beinonis, counting the flow as day 1/);
     }
     for (const typed of ['in onot', 'IN ONOS']) {
       const data = household();
@@ -124,7 +124,7 @@ describe('both spellings are understood when typed', () => {
       p.send('next');
       p.send('haflagah');
       expect(p.options()).toEqual(['IN DAYS', 'IN ONOS', 'KEEP']);
-      expect(p.say(typed), typed).toBe('Changed: haflagah count: in onos.');
+      expect(p.say(typed), typed).toBe('Done, haflagah count is now in onos.');
       expect(data.halachic.haflagahMethod).toBe('onot_from_hefsek');
     }
   });
