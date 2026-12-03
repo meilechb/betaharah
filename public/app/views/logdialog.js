@@ -4,7 +4,7 @@
  *
  * Opened by the header's Log button or by choosing today or an earlier day
  * on the calendar. The options follow the cycle on the chosen date
- * (optionsFor): on a day with no period open, only a period or a stain; once
+ * (optionsFor): on a day with no period open, only a period; once
  * a period is open, the hefsek taharah; during the clean days, a bedikah that
  * is not clean. The likeliest is first in bold: the hefsek taharah from the
  * first day it can be done until it is logged; a period on a day an onah
@@ -71,19 +71,20 @@ function nowLocal() {
 /**
  * What a date can have, in the order of the cycle, the likeliest first:
  * { kinds, likely }. The server works out each day's state (S.logging):
- *   clear     no period is open: a period or a stain;
+ *   clear     no period is open: a period;
  *   niddah    a period is open with no hefsek in force (none yet, or the
  *             count was broken): the hefsek, from the first day it can be
  *             done first and in bold, and a period;
- *   counting  the clean days: a bedikah that is not clean, a stain, a period.
+ *   counting  the clean days: a bedikah that is not clean, a period.
+ * A stain is not offered here (the full form and the texts still take one).
  */
 export function optionsFor(date) {
   const day = (S.logging && S.logging[date]) || { state: 'clear', hefsekDue: false };
   const events = S.grid ? S.grid.events : [];
   const onah = events.some(e => e.kind === 'onah' && (e.startDate === date || e.endDate === date));
   if (day.state === 'niddah') return day.hefsekDue ? { kinds: ['hefsek', 'flow'], likely: 'hefsek' } : { kinds: ['flow', 'hefsek'], likely: null };
-  if (day.state === 'counting') return { kinds: ['broken', 'stain', 'flow'], likely: null };
-  return { kinds: ['flow', 'stain'], likely: onah ? 'flow' : null };
+  if (day.state === 'counting') return { kinds: ['broken', 'flow'], likely: null };
+  return { kinds: ['flow'], likely: onah ? 'flow' : null };
 }
 
 // ---------- the dialog ----------

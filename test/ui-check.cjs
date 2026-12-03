@@ -567,13 +567,13 @@ const problems = [];
     await shot(name);
   };
 
-  await step('walk: tehorah, the log dialog of today offers only a period and a stain', async () => {
+  await step('walk: tehorah, the log dialog of today offers only a period', async () => {
     await removeAll();
     const st = await state();
     if (st.status.phase !== 'tehorah') throw new Error('not tehorah');
     await pickDay(st.grid.today);
     const opts = await page.$$eval('#log-dialog .log-opt', els => els.map(e => e.id));
-    if (opts.join() !== 'log-opt-flow,log-opt-stain') throw new Error('options ' + opts.join());
+    if (opts.join() !== 'log-opt-flow') throw new Error('options ' + opts.join());
     await page.keyboard.press('Escape');
     await page.waitForSelector('#log-dialog', { state: 'detached' });
     await walkShot('50-walk-tehorah');

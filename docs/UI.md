@@ -192,10 +192,11 @@ the fewest words: the people using it know what every term means.
      the same size): what the cycle allows on the date (`optionsFor()`, from
      `S.logging[date]`, worked out on the server by `src/app/logstate.ts`
      with the same calculation that checks an entry): with no period open,
-     the period and a stain; with a period open and no hefsek taharah in
+     the period; with a period open and no hefsek taharah in
      force (none yet, or the count was broken), the hefsek taharah (first
      from the first day it can be done) and the period; in the clean days,
-     "bedikah not clean", a stain and the period. Changing the date changes
+     "bedikah not clean" and the period. A stain is not offered (the full
+     form and the texts still take one). Changing the date changes
      the options, and a chosen option the new date does not have is
      dropped. Mikvah night is never an option: it follows from the hefsek
      taharah and the seven clean days. Every row is the same plain tint, with

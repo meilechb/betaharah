@@ -105,7 +105,7 @@ const H = { 'x-betaharah': '1' };
     });
     if (r.left < 0 || r.right > r.w + 1 || r.top < 0 || r.bottom > r.h + 1) throw new Error((label || 'the log dialog') + ' is outside the screen: ' + JSON.stringify(r));
   };
-  /** The options in the log dialog, in order: ['flow', 'stain', ...]. */
+  /** The options in the log dialog, in order: ['broken', 'flow']. */
   const logOptions = () => page.$$eval('#log-dialog .log-opt', els => els.map(e => e.id.replace('log-opt-', '')));
   /** The half of a day an event falls in, and the tint it should have there. */
   const halfOf = e => {
@@ -310,7 +310,7 @@ const H = { 'x-betaharah': '1' };
     await page.click('#log-button');
     await page.waitForSelector('#log-dialog[open]');
     const opts = await logOptions();
-    if (opts.join() !== 'broken,stain,flow') throw new Error('options: ' + opts.join());
+    if (opts.join() !== 'broken,flow') throw new Error('options: ' + opts.join());
     if ((await page.inputValue('#log-date')) !== today) throw new Error('the date is not today');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#log-dialog', { state: 'detached' });
@@ -413,7 +413,7 @@ const H = { 'x-betaharah': '1' };
   await step('an earlier clean day: nothing chosen until a tap; the chosen row takes its colour; Save records with the time; Undo removes it', async () => {
     await openDay(yesterday);
     const opts = await logOptions();
-    if (opts.join() !== 'broken,stain,flow') throw new Error('options in the clean days: ' + opts.join());
+    if (opts.join() !== 'broken,flow') throw new Error('options in the clean days: ' + opts.join());
     if (await page.locator('#log-dialog .log-opt.likely').count()) throw new Error('an option made likely in the clean days');
     if ((await page.inputValue('#log-time')) !== '') throw new Error('a time filled in for an earlier day');
     const plain = await page.$eval('#log-opt-flow', el => getComputedStyle(el).backgroundColor);
@@ -444,7 +444,7 @@ const H = { 'x-betaharah': '1' };
     if ((await page.textContent('#status-headline')) !== headline) throw new Error('the page did not go back');
   });
 
-  await step('the options follow the cycle on the chosen date: before the period only a period and a stain; changing the date changes them', async () => {
+  await step('the options follow the cycle on the chosen date: before the period only a period; changing the date changes them', async () => {
     await openHome();
     const s = await state();
     const clear = Object.keys(s.logging).filter(d => s.logging[d].state === 'clear').sort()[0];
@@ -457,7 +457,7 @@ const H = { 'x-betaharah': '1' };
     await page.dispatchEvent('#log-date', 'change');
     await page.waitForFunction(() => !document.getElementById('log-opt-broken'));
     const opts = (await logOptions()).join();
-    if (opts !== 'flow,stain') throw new Error('options before the period: ' + opts);
+    if (opts !== 'flow') throw new Error('options before the period: ' + opts);
     if (await page.locator('#log-dialog .log-opt.on').count()) throw new Error('an option no longer offered is still chosen');
     await page.screenshot({ path: out + '/dash-log-clear-390.png' });
     await closeLog();
@@ -511,18 +511,18 @@ const H = { 'x-betaharah': '1' };
 
   await step('an entry on a day is listed in its dialog and can be deleted there', async () => {
     await openHome();
-    // log a stain yesterday, then delete it from the dialog
+    // log a period yesterday, then delete it from the dialog
     await openDay(yesterday);
     const before = await page.locator('#log-recorded li').count();
-    await page.click('#log-opt-stain');
+    await page.click('#log-opt-flow');
     await page.fill('#log-time', '10:15');
     await page.click('#log-save');
     await page.waitForSelector('#log-dialog', { state: 'detached' });
     await openDay(yesterday);
-    if ((await page.locator('#log-recorded li').count()) !== before + 1) throw new Error('the stain is not listed in the dialog');
-    const id = await page.$$eval('#log-recorded .log-rec.k-stain .log-rec-del', els => els[els.length - 1].id);
+    if ((await page.locator('#log-recorded li').count()) !== before + 1) throw new Error('the period is not listed in the dialog');
+    const id = await page.$$eval('#log-recorded .log-rec.k-flow .log-rec-del', els => els[els.length - 1].id);
     await page.click('#' + id);
-    if (!/Delete stain\?/i.test(await page.textContent('#log-recorded'))) throw new Error('Delete is not asked');
+    if (!/Delete period\?/i.test(await page.textContent('#log-recorded'))) throw new Error('Delete is not asked');
     await page.click('#log-del-no');
     if (!(await page.locator('#' + id).count())) throw new Error('Keep did not keep it');
     await page.click('#' + id);
