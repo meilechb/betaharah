@@ -49,7 +49,7 @@ export function stateTag(e) {
 
 /** An event in words, for the label of a day of the calendar. */
 export function spoken(e) {
-  const title = plainTitle(e);
+  const title = plainTitle(e) + (e.onahs && e.onahs.length ? ': ' + e.onahs.join(', ') : '');
   if (wasRecorded(e)) return title + ' (recorded)';
   if (e.kind === 'hefsek') return title + ' (not recorded: the day it can be done)';
   return e.projected ? title + ' (expected)' : title;
