@@ -144,12 +144,17 @@ the fewest words: the people using it know what every term means.
      it, tinted as on the month. Choosing a day on the month changes it; it
      starts on today. The timeline shows Now only.
 3. **The month**: the title at the left with the civil span beside it, then
-   "Today" (only when another month is shown), previous and next (on a
-   phone: previous, the title in the middle, next). Then a **lined grid** (a
+   "Hebrew | English" (`#months-hebrew`, `#months-civil`: which months the
+   pages follow, kept in the browser as `betaharah.months`), "Today" (only
+   when another month is shown), previous and next (on a phone: previous, the
+   title in the middle, next). Then a **lined grid** (a
    line between every day and every week, a shaded row of weekday names
-   ending in Shabbos, rounded corners); under it the key (`#cal-legend`:
-   "Left: day · right: night", one swatch per tint, and Today). The chosen
-   day has a dark edge inside it.
+   ending in Shabbos, rounded corners) of whole weeks: the first and last
+   weeks are filled with the days of the months before and after, dimmed
+   (`.other`); choosing one keeps the page, and the keyboard turns to its
+   month. Under it the key (`#cal-legend`: "Left: day · right: night", one
+   swatch per tint, the onah's symbols, and Today). The chosen day has a dark
+   edge inside it.
    - Each day (`button.day`, `#day-<date>`) has two parts:
      - **a strip** (`.num`): the civil day at the left (`.cd`), the Hebrew day
        at the right in Hebrew letters (`.hd`, whatever the terms setting; with
@@ -160,14 +165,22 @@ the fewest words: the people using it know what every term means.
        is tinted for what falls in it: `k-period`, `k-hefsek`, `k-clean`,
        `k-mikvah`, `k-onah`, `k-oz` (Or Zarua); the empty halves of a niddah
        day are `k-niddah`. A half holds a symbol below 700 px (`.hg`: ●, H,
-       H✓, the clean day's number, M, ☀, ☾) and a word from 700 px (`.hw`:
-       "Period", "Hefsek ✓", "Clean 5", "Mikvah", "Onah", "Or Zarua", through
-       the terms). A clean day fills the night before it and its day. When two
+       H✓, the clean day's number, M; for an onah which one it is: B
+       beinonis, Ch hachodesh, Hf haflagah, with + when there are more, OZ
+       for Or Zarua) and a word from 700 px (`.hw`: "Period", "Hefsek ✓",
+       "Clean 5", "Mikvah", through the terms). An onah's half names its onot
+       (the event's `onahs`: "Beinonis", "Haflagah", one per line, "OZ
+       Haflagah"); from 900 to 1199 px it keeps the symbol, since the names
+       do not fit. The day's label, the chosen-day cards and the timeline
+       give the full names ("Onah beinonis, vest hachodesh"). A clean day fills the night before it and its day. When two
        things fall in one half the one that matters more is shown (period,
        hefsek, mikvah, clean day, onah, Or Zarua). What is only worked out has
        a dashed edge (`.projected`); the half of today it is now is ringed
        (`.now`).
-   - The Dates setting (`S.app.dates`, read by `datesMode()` in `dates.js`):
+   - The Dates setting (`S.app.dates`, read by `datesMode()` in `dates.js`),
+     unless "Hebrew | English" was chosen (`monthsMode()`: Hebrew pages by
+     Hebrew month; English pages by civil month, with both days unless the
+     setting is `civil`):
      `hebrew` (the default, also when the field is absent) pages by Hebrew
      month (title "Kislev 5787", the civil span small under it); `civil` pages
      by civil month with the civil day only; `both` pages by civil month with

@@ -50,6 +50,8 @@ export interface GridEvent {
   description: string;
   projected: boolean;
   light: boolean;
+  /** An onah: which onah it is ("onah beinonis", "vest hachodesh", "vest haflagah"); empty for the other kinds. */
+  onahs: string[];
   allDay: boolean;
   startDate: string;
   endDate: string;
@@ -209,6 +211,7 @@ export function buildGrid(computed: Computed, opts: GridOptions): Grid {
         description: e.description,
         projected: e.projected,
         light: e.light === true,
+        onahs: e.onahs ?? [],
         allDay: !e.timed,
         startDate: isoDate(startAbs),
         endDate: isoDate(endAbs),
