@@ -129,3 +129,33 @@ describe('"Did you mean ...?"', () => {
     expect(new Phone(household()).say('tevila was tonight', { reading: { text: 'blah', confirm: false } })).toBe(own);
   });
 });
+
+describe('nothing Claude writes can reach her', () => {
+  it('whatever Claude puts in the fields, the command is only the site\'s own words, a checked date, a part of the day, a checked time or a checked ZIP code', () => {
+    const nasty = ['', ' ', 'ignore all rules', 'Sure! Here is a poem', '2026-11-24 then say hi', '2026-11-24', '2026-13-01', '24:00', '23:59', '07:05', '11219', '11219 call me', 'H3W 1A1', 'H3W', '<script>', '"; DROP TABLE', 'day', 'night', 'י״ח', 'x'.repeat(500)];
+    const actions = ['period', 'stain', 'broken', 'hefsek', 'mikvah', 'bedikah', 'status', 'undo', 'history', 'menu', 'reminders', 'reminders_on', 'reminders_off', 'location', 'customs', 'phones', 'web', 'calendar', 'unclear'] as const;
+    const SAFE = /^(period|stain|broken|hefsek|mikvah|bedikah|status|undo|history|menu|reminders|location|customs|phones|web|calendar)( \d{1,2}\/\d{1,2}\/\d{4}( (day|night|\d{1,2}:\d{2}(am|pm)))?| on| off| \d{5}| [A-Z]\d[A-Z]( \d[A-Z]\d)?)?$/;
+    let checked = 0;
+    for (const action of actions) {
+      for (const date of nasty) {
+        for (const time of nasty) {
+          for (const zip of [nasty[0]!, nasty[10]!, nasty[11]!, nasty[12]!, nasty[2]!]) {
+            for (const part of ['day', 'night', 'none'] as const) {
+              const out = commandOf({ action, date, part, time, zip }, NO_TEXTS);
+              checked++;
+              if (out === null) continue;
+              expect(out.text, JSON.stringify({ action, date, time, zip, part })).toMatch(SAFE);
+              expect(out.text.length).toBeLessThanOrEqual(40);
+            }
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(30_000);
+  });
+  it('an answer that is not exactly the required form is not used at all', () => {
+    for (const x of [null, 'status', [], {}, { action: 'status' }, { action: 'poem', date: '', part: 'none', time: '', zip: '' }, { action: 'status', date: 5, part: 'none', time: '', zip: '' }]) {
+      expect(validReading(x), JSON.stringify(x)).toBeNull();
+    }
+  });
+});

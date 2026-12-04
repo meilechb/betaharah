@@ -95,6 +95,14 @@ export const strangerDayKey = (now: number): string => `st-day:${new Date(now).t
 /** The counter of accounts created by text on the (UTC) day of `now`. */
 export const textSignupsKey = (now: number): string => `signup-text:${new Date(now).toISOString().slice(0, 10)}`;
 
+// ---------- caps on reading texts with Claude ----------
+
+/** A text longer than this is never sent to Claude: no record or question takes so many words. */
+export const MAX_READING_INPUT = 300;
+/** At most this many texts from one phone are read by Claude in 24 hours (counted by a keyed fingerprint of the number). */
+export const READINGS_PER_PHONE = 20;
+export const readingKey = (hash: string): string => `rd:${hash.slice(0, 24)}`;
+
 /** The site's address for links in texts, when the request does not give one. */
 const DEFAULT_ORIGIN = 'https://betaharah.com';
 
@@ -396,7 +404,9 @@ function engineInput(run: Run, data: HouseholdData, message: ReceivedMessage): C
  * to that phone. Never a name or a number.
  */
 async function readingFor(run: Run, householdId: string, message: ReceivedMessage): Promise<{ text: string; confirm: boolean } | null> {
-  if (!claudeReady(run.site) || !message.text || message.text.trim() === '' || message.location) return null;
+  if (!claudeReady(run.site) || !message.text || message.location) return null;
+  // Only a short text with letters in it: a long one, or one of digits and symbols alone, is no record.
+  if (message.text.length > MAX_READING_INPUT || !/[a-z]/i.test(message.text)) return null;
   const apiKey = run.site.secrets.anthropicApiKey as string;
   const household = await loadHousehold(run.env, householdId).catch(() => null);
   if (!household) return null;
@@ -406,6 +416,8 @@ async function readingFor(run: Run, householdId: string, message: ReceivedMessag
   if (run.simulate && !data.demo) return null;
   const trial = converse(engineInput(run, structuredClone(data), message));
   if (!trial.unclear) return null;
+  // A phone that keeps sending texts the site does not understand gets the site's own answer, at no cost.
+  if (!run.simulate && (await bump(run.env.DB, readingKey(await phoneHash(run.env, message.from)), DAY, run.now)) > READINGS_PER_PHONE) return null;
 
   const where = whereOf(data);
   const timeZone = where?.place.timeZone ?? 'America/New_York';
