@@ -17,8 +17,8 @@ For the person who operates betaharah.com.
 Open **https://betaharah.com/admin/** and sign in with `DASHBOARD_PASSWORD`
 (a session lasts 12 hours). It shows totals and the site's own settings, and
 it carries you through the setup. Under Accounts, opening one account lists
-its phone numbers, the Google email used to sign in, and its recent texts;
-it does not list the stored dates. Each section is its own page (a side list
+its phone numbers, the Google email used to sign in, and how many texts it
+was sent this month; it does not show the texts or the stored dates. Each section is its own page (a side list
 on a computer, a menu at the top on a phone):
 
 - **Overview**: the main numbers with their trend, the setup steps in
@@ -36,8 +36,8 @@ on a computer, a menu at the top on a phone):
   reminder is waiting; search by id; delete with DELETE typed. Open an
   account (its id, or Open) to see its phone numbers (each: verified or
   not, agreed to reminder texts or not, replied STOP or not), the Google
-  email and name it signs in with, and its last 15 texts. The account can
-  be deleted from there too. The dates recorded, the customs and the
+  email and name it signs in with, and how many texts it was sent
+  this month. The account can be deleted from there too. The texts, the dates recorded, the customs and the
   settings are not shown.
 - **Site settings**: the contact for the public pages, who may sign up,
   sign-up by text (off at first; see "Sign-up by text" below), "Send text

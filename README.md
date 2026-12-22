@@ -76,7 +76,7 @@ money.
   calendar link, never from anything typed. The tests under `one account
   never sees another` check this, including copying one account's stored
   data over another's (it fails to decrypt).
-- **The operator's console** lists each account's phone numbers, the Google email used to sign in, and recent texts, so the service can be supported. It does not list the stored dates. The Privacy page says so.
+- **The operator's console** lists each account's phone numbers, the Google email used to sign in, and how many texts the account was sent this month. It does not show an account's texts or the stored dates. The Privacy page says so.
 - **What this does not do:** the server can decrypt, because it has to read
   the dates to calculate and to send reminders. Whoever controls the
   Cloudflare account can therefore read an account. Text messages are read

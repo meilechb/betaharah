@@ -281,7 +281,7 @@ export function privacyPage(site: Site): string {
   <li>All connections use HTTPS. The only cookie is the one that keeps you signed in.</li>
 </ul>
 <div class="callout">
-<p><strong>What encryption does not do.</strong> The encryption key is held by the server, apart from the database. That protects your data if the database alone is copied or looked through. It does not hide your data from the server itself: the server has to read your dates to work out the calendar and send reminders. The person who operates the site can open an account. The operator's console lists each account's phone numbers, the Google email used to sign in, and the recent text messages (a reply can include a date you recorded). It does not list the stored calendar entries themselves.</p>
+<p><strong>What encryption does not do.</strong> The encryption key is held by the server, apart from the database. That protects your data if the database alone is copied or looked through. It does not hide your data from the server itself: the server has to read your dates to work out the calendar and send reminders. The person who operates the site can open an account. The operator's console lists each account's phone numbers, the Google email used to sign in, and how many texts the account was sent this month. It does not show an account's text messages or its stored calendar entries. The operator sees the words of your texts only if the site asks whether you want to share them and you reply YES; they are then shown without your number, name or account.</p>
 </div>`,
       },
       {

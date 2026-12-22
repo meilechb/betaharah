@@ -1,10 +1,11 @@
 /*
  * Accounts: the list shows ids, dates and counts. Opening one account
  * (#accounts/<id>) shows its phones, the Google email it signs in with and
- * its recent texts; never the dates recorded, the customs or the settings.
+ * how many texts it was sent this month; never the texts themselves, the
+ * dates recorded, the customs or the settings.
  */
 import { alert, button, card, emptyState, h, icon, linkButton, list, listRow, pretty, promptDialog, selectField, skeleton, tag, textField, toast } from '/app/lib.js';
-import { adopt, call, date, dateTime, num, render, run } from '../state.js';
+import { adopt, call, date, num, render, run } from '../state.js';
 
 let data = null;
 let error = '';
@@ -146,17 +147,6 @@ function phoneRow(p) {
   });
 }
 
-function messageRow(m) {
-  const received = m.direction === 'in';
-  return listRow({
-    lead: icon(received ? 'chevron-left' : 'chevron-right'),
-    title: (received ? 'Received from' : 'Sent to') + ' the phone ending ' + m.phone,
-    meta: dateTime(m.at) + ' · Status: ' + m.status,
-    body: h('p', { class: 'message-body' }, m.body),
-    className: received ? 'message in' : 'message out',
-  });
-}
-
 function backLink() {
   return h('p', { class: 'back' }, h('a', { href: '#accounts' }, icon('chevron-left', { size: 'sm' }), h('span', {}, 'All accounts')));
 }
@@ -170,10 +160,9 @@ function accountPage(id) {
       h('div', { class: 'actions' }, button({ label: 'Try again', size: 'sm', icon: 'refresh', onclick: () => loadAccount(id, true) })),
     ];
   const a = one.account;
-  const msgs = a.messages || [];
   return [
     backLink(),
-    h('p', { class: 'muted small' }, 'Recorded dates, customs and settings are not shown.'),
+    h('p', { class: 'muted small' }, 'Texts, recorded dates, customs and settings are not shown.'),
     card(
       { title: 'Account', icon: 'user', headerAction: a.test ? tag('test account', 'info') : null },
       h('p', { class: 'mono account-id' }, a.id),
@@ -194,8 +183,9 @@ function accountPage(id) {
         : h('p', { class: 'muted google-none' }, 'Not used.'),
     ),
     card(
-      { title: 'Recent texts', icon: 'message', intro: null },
-      msgs.length ? list(msgs.map(messageRow), { className: 'messages' }) : h('p', { class: 'muted' }, 'No texts to or from this account.'),
+      { title: 'Texts sent this month', icon: 'message' },
+      h('p', { class: 'big-number', id: 'account-texts' }, num(a.textsThisMonth)),
+      h('p', { class: 'help' }, 'Replies and reminders. Sign-in codes are not counted.'),
     ),
     card(
       { title: 'Delete this account', icon: 'trash' },

@@ -2334,7 +2334,7 @@ describe('the operator\'s console', () => {
     }
   });
 
-  it('opens one account: its phone numbers, the Google email and its recent texts, and not its dates', async () => {
+  it('opens one account: its phone numbers, the Google email and a count of its texts, never the texts or its dates', async () => {
     const op = await site({ google: true });
     const member = await account(HUSBAND);
     await addPhone(member, WIFE);
@@ -2349,9 +2349,20 @@ describe('the operator\'s console', () => {
       { number: HUSBAND, verified: true, texts: false, optedOut: false },
       { number: WIFE, verified: true, texts: false, optedOut: false },
     ]);
-    expect(r.json.account.messages.some((m: { body: string }) => m.body === 'status')).toBe(true);
-    expect(r.json.account.messages.length).toBeLessThanOrEqual(15);
+    // Its texts are a number and nothing else: these are all the fields there are.
+    expect(Object.keys(r.json.account).sort()).toEqual(['googleEmail', 'googleName', 'id', 'phones', 'test', 'textsThisMonth']);
+    expect(r.json.account.textsThisMonth).toBe(1);
+    const messages = (await member.state()).messages as Array<{ body: string }>;
+    expect(messages.some(m => m.body === 'status')).toBe(true);
+    for (const m of messages) expect(r.text.includes(JSON.stringify(m.body).slice(1, -1)), m.body).toBe(false);
     for (const hidden of ['Private name', 'a private note', 'Lakewood', 'telnyx-key', 'client-secret', '2026-11-22']) expect(r.text.includes(hidden), hidden).toBe(false);
+    // the count starts again with the month
+    const { now } = world.clock;
+    world.clock.now = Date.UTC(2026, 11, 1, 12);
+    const later = new Client();
+    await later.post('/api/admin/login', { password: TEST_PASSWORD });
+    expect((await later.get(`/api/admin/accounts/${id}`)).json.account.textsThisMonth).toBe(0);
+    world.clock.now = now;
     // only for the operator, and only an account that exists
     expect((await member.get(`/api/admin/accounts/${id}`)).status).toBe(401);
     expect((await new Client().get(`/api/admin/accounts/${id}`)).status).toBe(401);
