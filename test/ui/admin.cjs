@@ -163,7 +163,7 @@ async function seed() {
   });
 
   // ----- one account -----
-  await step('accounts: one account opened, its phones and texts, no recorded dates, Back, not found', async () => {
+  await step('accounts: one account opened, its phones and count of texts, no recorded dates, Back, not found', async () => {
     await open('accounts');
     await page.waitForSelector('#accounts table.accounts tbody tr');
     const testRow = page.locator('#accounts table.accounts tbody tr:has(.tag:text-is("test account"))');
@@ -184,19 +184,15 @@ async function seed() {
     // every fact has an icon next to its words
     if ((await page.locator('#accounts ul.flags li.flag svg').count()) !== 6) throw new Error('facts without icons');
     if (!(await page.textContent('#accounts')).includes('Not used.')) throw new Error('no Google line');
-    const texts = page.locator('#accounts ul.messages > li');
-    if ((await texts.count()) < 5) throw new Error('only ' + (await texts.count()) + ' texts');
-    const newest = await texts.nth(0).textContent();
-    if (!newest.includes('Received from the phone ending 0199') || !newest.includes('STOP') || !newest.includes('Status: simulated')) throw new Error('newest text: ' + newest);
-    if ((await texts.locator('.title:has-text("Sent to the phone ending 0100")').count()) < 2) throw new Error('no sent texts');
-    // no recorded date: apart from the texts themselves, no date appears on the page
-    const rest = await page.evaluate(() => {
-      const copy = document.querySelector('.page#accounts').cloneNode(true);
-      copy.querySelectorAll('ul.messages').forEach(n => n.remove());
-      return copy.textContent;
-    });
-    if (!rest.includes('Recorded dates, customs and settings are not shown.')) throw new Error('no sentence about the dates');
-    if (/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}\b|\b\d{1,2}\/\d{1,2}\b|\b20\d\d-\d\d-\d\d\b/.test(rest)) throw new Error('a date appears outside the texts');
+    // its texts are a number, never their words
+    if (!/^\d+$/.test((await page.textContent('#account-texts')).trim())) throw new Error('no count of texts');
+    if ((await page.locator('#accounts ul.messages, #accounts .message-body').count()) !== 0) throw new Error('texts are shown');
+    const answer = await res.json();
+    if ('messages' in answer.account) throw new Error('the server sent the texts');
+    // no date appears on the page
+    const rest = await page.textContent('.page#accounts');
+    if (!rest.includes('Texts, recorded dates, customs and settings are not shown.')) throw new Error('no sentence about the dates');
+    if (/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}\b|\b\d{1,2}\/\d{1,2}\b|\b20\d\d-\d\d-\d\d\b/.test(rest)) throw new Error('a date appears');
     await noSideways();
     // Back returns to the list
     await page.goBack();
@@ -223,7 +219,7 @@ async function seed() {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          account: { id: 'googleExample1', test: false, phones: [{ number: '+17325550142', verified: false, texts: false, optedOut: false }], googleEmail: 'someone@example.com', googleName: 'Example Person', messages: [] },
+          account: { id: 'googleExample1', test: false, phones: [{ number: '+17325550142', verified: false, texts: false, optedOut: false }], googleEmail: 'someone@example.com', googleName: 'Example Person', textsThisMonth: 7 },
         }),
       }),
     );
@@ -232,7 +228,7 @@ async function seed() {
     await page.waitForSelector('#accounts dl.facts dd:text-is("Example Person")');
     const phone = await page.textContent('#accounts ul.phones > li');
     for (const w of ['Not verified', 'Reminders not agreed', 'No STOP']) if (!phone.includes(w)) throw new Error('phone: no "' + w + '"');
-    await page.waitForSelector('#accounts p:has-text("No texts to or from this account")');
+    await page.waitForSelector('#account-texts:text-is("7")');
     await page.unroute('**/api/admin/accounts/googleExample1');
     await page.click('#accounts p.back a');
     await page.waitForSelector('#accounts table.accounts tbody tr');

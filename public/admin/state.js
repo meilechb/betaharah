@@ -2,7 +2,7 @@
  * Shared state of the operator console: the state from the server (S), the
  * drafts of the forms, and small helpers for numbers, dates and money.
  * S holds the site's own settings, counts and times only. One account's
- * phones and recent texts are read only when it is opened (sections/accounts.js).
+ * phones and its number of texts this month are read only when it is opened (sections/accounts.js).
  */
 import { api, toast, setBusy } from '/app/lib.js';
 
@@ -129,7 +129,7 @@ export function dayLabel(day, withYear) {
 /** The pages of the console, in the order of the navigation. */
 export const PAGES = [
   { id: 'overview', label: 'Overview', icon: 'info', group: '', desc: 'How the site is doing, and what is left to set up.' },
-  { id: 'accounts', label: 'Accounts', icon: 'user', group: 'People', desc: 'Every account, by an internal id and its dates. Open one to see its phones and recent texts.' },
+  { id: 'accounts', label: 'Accounts', icon: 'user', group: 'People', desc: 'Every account, by an internal id and its dates. Open one to see its phones and how many texts it was sent this month.' },
   { id: 'invites', label: 'Invitations', icon: 'link', group: 'People', desc: 'Links and words that let people sign up while sign-up is by invitation, and accounts for one number.' },
   { id: 'usage', label: 'Usage and cost', icon: 'message', group: 'Texting', desc: 'Texts and sign-in codes against the limits, what they cost, and the last 30 days.' },
   { id: 'texts', label: 'Texts', icon: 'list', group: 'Texting', desc: 'Every text the service sends, as it looks on a phone. Change the wording and the options.' },

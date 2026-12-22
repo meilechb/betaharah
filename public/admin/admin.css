@@ -747,11 +747,6 @@ ul.list li > .icon {
   margin-top: 2px;
   color: var(--muted);
 }
-.message-body {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
 dl.facts {
   margin: 0;
 }

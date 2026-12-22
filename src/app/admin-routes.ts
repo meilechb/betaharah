@@ -21,6 +21,7 @@ import { compute } from './household';
 import { SITE_SECRET_KEYS } from './model';
 import { ALL_KINDS, runSandbox, sandboxChoices, type SandboxLimits } from './sandbox';
 import { refreshHousehold, sendSms, testText, toSend } from './service';
+import { textsThisMonth } from './queue';
 import { ValidationError } from './settings';
 import { deleteShared, listShared } from './shared-texts';
 import { DEFAULT_WORDS, GENERAL_ACTIONS, MESSAGE_BY_KEY } from './chat/messages';
@@ -381,8 +382,9 @@ export function registerAdminRoutes(app: AdminApp, deps: Deps): void {
 
   /**
    * One account, opened by the operator: its phone numbers, the Google email
-   * used to sign in, and its recent texts (the Privacy page says the console
-   * shows these). Not the stored dates, customs or settings.
+   * used to sign in, and how many texts it was sent this month (the Privacy
+   * page says the console shows these). Never the words, the times or the
+   * phones of its texts, and not the stored dates, customs or settings.
    */
   app.get('/api/admin/accounts/:id', async c => {
     const id = c.req.param('id');
@@ -396,7 +398,7 @@ export function registerAdminRoutes(app: AdminApp, deps: Deps): void {
         phones: d.phones.map(p => ({ number: p.number, verified: p.verifiedAt !== null, texts: p.consentAt !== null, optedOut: p.optedOut })),
         googleEmail: d.googleLogin?.email ?? null,
         googleName: d.googleLogin?.name ?? null,
-        messages: d.messages.slice(0, 15),
+        textsThisMonth: textsThisMonth(d, deps.now()),
       },
     });
   });
