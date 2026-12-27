@@ -86,9 +86,10 @@ export function viewTexting() {
   return h(
     'div',
     { class: 'narrow pg texting-page' },
+    h('header', { class: 'pg-head' }, h('h2', {}, 'Texting')),
     c ||
       card(
-        { title: 'Texting', icon: 'message', attrs: { id: 'texting-none' } },
+        { attrs: { id: 'texting-none' } },
         h('p', {}, S.demo ? 'This is the test account: try a text from the menu.' : S.sms && S.sms.ready ? 'Add a phone to text from.' : 'Texting is not available yet.'),
         linkButton({ href: '#settings/texting', label: 'Texting settings', attrs: { id: 'texting-settings' } }),
       ),
@@ -97,7 +98,7 @@ export function viewTexting() {
 
 /** The test account's "Try a text" page. */
 export function viewTry() {
-  return h('div', { class: 'narrow pg try-page' }, tryTextCard());
+  return h('div', { class: 'narrow pg try-page' }, h('header', { class: 'pg-head' }, h('h2', {}, 'Try a text')), tryTextCard({ title: false }));
 }
 
 // ---------- coming up ----------
@@ -126,7 +127,7 @@ function itemRow(it, extra) {
     'li',
     { class: 'up-row up-' + it.kind + (it.light ? ' light' : '') },
     h('span', { class: 'up-tile' }, mark(e)),
-    h('div', { class: 'up-main' }, titled(it, 'up-title'), h('div', { class: 'up-when' }, it.when), desc ? h('div', { class: 'ev-desc up-desc' }, desc) : null, extra || null),
+    h('div', { class: 'up-main' }, titled(it, 'up-title'), h('div', { class: 'up-when' }, cap(it.when)), desc ? h('div', { class: 'ev-desc up-desc' }, desc) : null, extra || null),
     it.date && S.grid ? button({ label: 'Show ' + plainTitle(it) + ', ' + it.when + ', on the calendar', icon: 'calendar', iconOnly: true, size: 'sm', variant: 'link', className: 'up-show', onclick: () => showDate(it.date) }) : null,
   );
 }
@@ -147,7 +148,7 @@ function cleanRow(items) {
       'div',
       { class: 'up-main' },
       h('div', { class: 'up-title' }, cap(t('{clean_days}')) + ': day ' + a + ' to day ' + b, state ? ' ' : null, state),
-      h('div', { class: 'up-when' }, first.when + ' to ' + last.when),
+      h('div', { class: 'up-when' }, cap(first.when) + ' to ' + last.when),
       h(
         'details',
         { class: 'up-details', id: 'up-each' },

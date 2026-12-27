@@ -99,7 +99,7 @@ export function guidedSetupView() {
     h(
       'header',
       { class: 'top setup-top' },
-      h('h1', {}, 'Betaharah'),
+      h('h1', {}, h('span', { class: 'brand' }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), 'Betaharah')),
       button({ label: step === 'done' ? 'Close setup' : 'Leave setup', variant: 'link', className: 'setup-leave', onclick: step === 'done' ? e => finish(e.currentTarget) : leave, attrs: { id: 'setup-leave' } }),
     ),
     h(

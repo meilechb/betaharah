@@ -122,8 +122,8 @@ The signed-in home is the calendar and nothing else. Wording on it is kept to
 the fewest words: the people using it know what every term means.
 
 1. **Header, one row** (`header()` in `main.js`): the mark and name at the left
-   (a link home, `#home-link`; below 380 px the mark alone). "Test account"
-   beside the name on the operator's test account (`#demo-tag`) from 840 px.
+   (a link home, `#home-link`; below 600 px, beside the switch, the mark alone). "Test account"
+   beside the name on the operator's test account (`#demo-tag`) from 1200 px.
    On the home page, **Calendar | Timeline** (`viewSwitch()` in
    `calendar.js`, `#view-calendar`, `#view-timeline`; the choice is kept in
    this browser). At the right **Log** (`#log-button`: a round + below 840 px,
@@ -308,10 +308,10 @@ borders (`--line-strong`) meet 3:1.
 | Accent | `--accent`, `--accent-hover`, `--accent-ink` (text on accent), `--accent-soft` (pressed backgrounds), `--focus` (focus ring) |
 | Status | `--info-bg`/`--info-line`, `--warn-bg`/`--warn-line`, `--ok`/`--ok-bg`, `--bad`/`--bad-bg`/`--bad-hover`/`--bad-ink` |
 | Kinds of days | `--flow`, `--onah`, `--light` (a lighter onah), `--hefsek`, `--clean`, `--mikvah`; `--t-*` the tint of a day and `--i-*` the ink on it; `--cal-line`, `--cal-head`, `--cal-rest` |
-| Spacing (4 px scale) | `--space-half` 2, `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-16` 64, `-20` 80, `-24` 96 |
-| Type | `--font` Heebo, then the system stack; `--font-display` Bellefair, then Heebo; `--font-mono`; `--text-2xs` 11 px, `-xs` 12, `-sm` 14, `-base` 16, `-lg` 20, `-xl` 24, `-2xl` 28, `-3xl` 32, `-4xl` 40, `-5xl` 56, each with its line height `--lh-*` of the same name: always set the two together; `--leading` 1.5, `--leading-tight` 1.25; `--weight-normal` 400, `-medium` 500, `-bold` 600; `--tracking-tight`, `-caps`, `-code` |
+| Spacing (4 px scale) | `--space-half` 2, `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-16` 64, `-20` 80, `-24` 96 |
+| Type | `--font` Heebo, then the system stack; `--font-display` Bellefair, then Heebo; `--font-mono`; `--text-xs` 12 px (nothing is smaller), `-sm` 14, `-base` 16, `-lg` 20, `-xl` 24, `-2xl` 28, `-3xl` 32, `-4xl` 40, `-5xl` 48, each with its line height `--lh-*` of the same name: always set the two together; `--leading` 1.5, `--leading-tight` 1.25; `--weight-normal` 400, `-medium` 500, `-bold` 600; `--tracking-tight`, `-code` |
 | Shape | `--radius-xs` 4, `-sm` 8, `-md` 12 (controls), `-lg` 16 (cards), `-xl` 24 (sheets, dialogs), `-pill`; `--shadow-sm`, `-md`, `-lg` (toasts, dialogs) |
-| Sizes | `--tap` 44 px, `--control-sm` 36 px (44 on a touch screen), `--control-h` 44 px, `--control-lg` 52 px, `--measure` 640, `--page-max` 720, `--page-wide` 1200, `--gutter` 16, 24 from 600 px, 32 from 840 px |
+| Sizes | `--tap` 44 px, `--control-sm` 36 px (44 on a touch screen), `--control-h` 44 px, `--control-lg` 52 px, `--measure` 640, `--page-max` 720, `--page-wide` 1200, `--gutter` 16, 24 from 600 px, 32 from 1200 px |
 | Motion | `--ease`, `--dur-fast` 120 ms, `--dur` 200 ms; both become 0 under `prefers-reduced-motion` |
 
 Use the tokens for every colour, gap, text size and radius; `test/design.test.ts`

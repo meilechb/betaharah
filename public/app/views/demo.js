@@ -143,10 +143,10 @@ export function thread(messages, opts) {
 }
 
 /** "Try a text": the chat box. */
-export function tryTextCard() {
+export function tryTextCard({ title = true } = {}) {
   if (!S.demo) return null;
   return card(
-    { title: 'Try a text', icon: 'message', className: 'demo-card' },
+    { ...(title ? { title: 'Try a text', icon: 'message' } : {}), className: 'demo-card' },
     h('p', { class: 'help' }, 'A text to ' + pretty(S.sms.number) + (S.account.number ? ' from ' + pretty(S.account.number) : '') + ', handled as a real one. Nothing is sent.'),
     region('demo-chat', () => {
       const recent = (S.messages || []).slice(0, 8);
@@ -176,7 +176,7 @@ export function tryTextCard() {
             type: 'text',
             autocomplete: 'off',
             maxlength: 320,
-            placeholder: 'For example: hefsek yesterday',
+            placeholder: 'hefsek yesterday',
             value: draftText,
             'aria-invalid': error ? 'true' : null,
             'aria-describedby': error ? 'demo-error' : null,

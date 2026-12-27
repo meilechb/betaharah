@@ -139,6 +139,11 @@ const ICONS = {
   close: [['path', { d: 'M18 6 6 18M6 6l12 12' }]],
   'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
   'chevron-up': [['path', { d: 'm18 15-6-6-6 6' }]],
+  globe: [
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' }],
+    ['path', { d: 'M2 12h20' }],
+  ],
   'chevron-left': [['path', { d: 'm15 18-6-6 6-6' }]],
   'chevron-right': [['path', { d: 'm9 18 6-6-6-6' }]],
   plus: [['path', { d: 'M12 5v14M5 12h14' }]],

@@ -253,7 +253,7 @@ details > summary:focus-visible {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   line-height: 1;
   box-sizing: border-box;
@@ -365,7 +365,7 @@ details > summary:focus-visible {
 @media (min-width: 840px) {
   .cal-wrap {
     grid-template-columns: minmax(0, 1fr) 320px;
-    gap: var(--space-5);
+    gap: var(--space-6);
   }
   .cal-side {
     gap: var(--space-4);
@@ -482,8 +482,8 @@ table.month {
 table.month th {
   height: 24px;
   padding: 0;
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   font-weight: var(--weight-bold);
   color: var(--muted);
   text-align: center;
@@ -563,8 +563,8 @@ table.month .day .cd {
   font-weight: var(--weight-bold);
 }
 table.month .day .hd {
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   font-weight: var(--weight-bold);
   color: var(--muted);
   white-space: nowrap;
@@ -596,8 +596,8 @@ table.month .day .halves {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   font-weight: var(--weight-bold);
   overflow: hidden;
   white-space: nowrap;
@@ -703,8 +703,8 @@ ul.cal-key {
   gap: var(--space-1) var(--space-2);
   margin: var(--space-1) var(--space-1) 0;
   padding: 0;
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   color: var(--muted);
 }
 ul.cal-key li {
@@ -771,7 +771,7 @@ ul.cal-key .key-long {
   margin: var(--space-2) 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-1) var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--lh-sm);
 }
@@ -816,8 +816,8 @@ ul.cal-key .key-long {
 }
 .sel-when {
   margin: 0;
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   font-weight: var(--weight-bold);
 }
 .sel-what {
@@ -858,8 +858,6 @@ ul.cal-key .key-long {
   font-size: var(--text-sm);
   line-height: var(--lh-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
   color: var(--accent);
 }
 .now-card.in-clean .now-eyebrow {
@@ -894,7 +892,7 @@ ul.cal-key .key-long {
 .legend-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3) var(--space-4);
 }
 .legend-group h4 {
   margin: 0 0 var(--space-2);
@@ -939,8 +937,8 @@ ul.legend .mk {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-2xs);
-  line-height: var(--lh-2xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
   font-weight: var(--weight-bold);
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
@@ -968,7 +966,7 @@ dialog.log-dialog {
   width: 100%;
   max-width: 100%;
   max-height: 90svh;
-  padding: var(--space-5) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   border: none;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--surface);
@@ -987,7 +985,7 @@ dialog.log-dialog[open] {
     margin: auto;
     width: 400px;
     border-radius: var(--radius-xl);
-    padding: var(--space-5);
+    padding: var(--space-6);
   }
 }
 .log-options {
@@ -1164,7 +1162,7 @@ dialog.log-dialog[open] {
   height: 4px;
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--ink) 18%, transparent);
-  margin: calc(-1 * var(--space-3)) auto var(--space-5);
+  margin: calc(-1 * var(--space-3)) auto var(--space-4);
 }
 @media (min-width: 600px) {
   .log-grip {
@@ -1334,7 +1332,7 @@ button.menu-button .menu-count {
   .log-button {
     width: auto;
     min-height: var(--tap);
-    padding: 0 var(--space-5);
+    padding: 0 var(--space-4);
     margin-right: var(--space-2);
     border-radius: var(--radius-md);
   }
@@ -1362,11 +1360,13 @@ button.menu-button .menu-count {
     background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
-@media (max-width: 839px) {
-  /* the test account's tag: only where there is room */
+/* the test account's tag: only where there is room */
+@media (max-width: 1199px) {
   .dash-top .demo-tag {
     display: none;
   }
+}
+@media (max-width: 839px) {
   header.dash-top {
     gap: var(--space-2);
   }
@@ -1381,9 +1381,9 @@ button.menu-button .menu-count {
     gap: var(--space-half);
   }
 }
-/* the narrowest phones: the mark without the name */
-@media (max-width: 379px) {
-  header.dash-top h1 a.brand .brand-word {
+/* on a phone, the switch beside it leaves room for the mark without the name */
+@media (max-width: 599px) {
+  header.dash-top:has(.view-switch) h1 a.brand .brand-word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1393,16 +1393,10 @@ button.menu-button .menu-count {
   }
 }
 
-/* the header on a phone: the name and the test account's tag give way to Log and Menu */
+/* the header on a phone: the name gives way to Log and Menu */
 .dash-top .brand-row {
   min-width: 0;
   flex: 1 1 auto;
-}
-.dash-top .demo-tag {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dash-top .top-actions {
   flex: none;
@@ -1413,25 +1407,24 @@ button.menu-button .menu-count {
 .view-switch {
   display: flex;
   flex: none;
-  padding: var(--space-half);
-  gap: var(--space-half);
   border-radius: var(--radius-md);
   background: var(--cal-head);
 }
+/* as high as the buttons beside it; the clear border leaves a gap around the raised part */
 .view-switch .view-opt {
-  min-height: var(--control-sm);
+  min-height: var(--control-h);
   padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
+  border: 3px solid transparent;
+  border-radius: var(--radius-md);
   background: transparent;
+  background-clip: padding-box;
   color: var(--muted);
   font: var(--weight-medium) var(--text-sm) / var(--lh-sm) var(--font);
 }
 .view-switch .view-opt[aria-pressed='true'] {
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--ink);
   font-weight: var(--weight-bold);
-  box-shadow: var(--shadow-sm);
 }
 @media (prefers-color-scheme: dark) {
   .view-switch {
@@ -1440,7 +1433,6 @@ button.menu-button .menu-count {
 }
 @media (min-width: 840px) {
   .view-switch .view-opt {
-    min-height: var(--control-sm);
     padding: 0 var(--space-4);
   }
 }
@@ -1598,13 +1590,8 @@ table.month button.day:not(.future):hover .num {
   align-items: center;
   gap: var(--space-2);
 }
-.months-switch .view-opt {
-  min-height: var(--control-sm);
-  padding: 0 var(--space-3);
-}
 @media (min-width: 840px) {
   .months-switch .view-opt {
-    min-height: var(--control-sm);
     padding: 0 var(--space-3);
   }
 }
@@ -1643,8 +1630,8 @@ table.month .day.other.selected {
   }
   /* two or three names: smaller, and never broken inside a word */
   .half.many {
-    font-size: var(--text-2xs);
-    line-height: var(--lh-2xs);
+    font-size: var(--text-xs);
+    line-height: var(--lh-xs);
     padding: 0 var(--space-half);
   }
 }
@@ -1657,6 +1644,12 @@ table.month .day.other.selected {
 /* the way back: a quiet link, not underlined */
 .back-home {
   margin: 0 0 var(--space-1);
+}
+/* a part of Settings has its own way back to the list; on a phone, only that one */
+@media (max-width: 839px) {
+  .page-settings:has(.has-section #st-back) > .back-home {
+    display: none;
+  }
 }
 .back-home a {
   display: inline-flex;
@@ -1671,7 +1664,7 @@ table.month .day.other.selected {
 
 /* the page's title and one line under it */
 .pg-head {
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-6);
 }
 .pg-head h2 {
   margin: 0;
@@ -1693,17 +1686,14 @@ table.month .day.other.selected {
   width: 20px;
   height: 20px;
 }
-/* a small heading in capitals, as "Now" on the home */
-.pg .eyebrow,
+/* a heading inside a card */
 .pg .up-group h3 {
   margin: 0 0 var(--space-2);
   font-family: var(--font);
-  font-size: var(--text-sm);
-  line-height: var(--lh-sm);
+  font-size: var(--text-base);
+  line-height: var(--lh-base);
   font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--accent);
+  color: var(--ink);
 }
 .pg .empty {
   padding: var(--space-6) var(--space-2);
@@ -1953,7 +1943,7 @@ button.choice-head > .icon {
   overflow: hidden;
 }
 .up-group {
-  padding: var(--space-5) var(--space-5) var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 .up-group + .up-group {
   border-top: 1px solid var(--line);
@@ -2087,10 +2077,13 @@ button.up-show:hover {
 /* ---------- History ---------- */
 
 .log-page .cols {
-  gap: 0 var(--space-5);
+  gap: 0 var(--space-6);
+}
+#record-card {
+  margin-bottom: var(--space-4);
 }
 .period + .period {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 .pg .period h3 {
   display: flex;
@@ -2105,16 +2098,11 @@ button.up-show:hover {
 }
 .pg .period h3 .tag {
   margin: 0;
-  letter-spacing: 0;
-  text-transform: none;
 }
 ul.list.entries {
   list-style: none;
   margin: 0;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  padding: 0;
 }
 ul.list.entries li.entry {
   display: flex;
@@ -2204,8 +2192,13 @@ ul.list.entries .entry .title {
 }
 .kinds {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+}
+@media (min-width: 600px) {
+  .record-page .kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 button.kind {
   justify-content: flex-start;
@@ -2247,8 +2240,8 @@ button.kind[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .record-form {
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--line);
 }
 .form-title {
@@ -2382,7 +2375,7 @@ table.text-digits {
 }
 .chat-empty {
   margin: 0;
-  padding: var(--space-5) var(--space-3);
+  padding: var(--space-6) var(--space-3);
   text-align: center;
   border: 1px dashed var(--cal-line);
   border-radius: var(--radius-md);
@@ -2562,7 +2555,7 @@ button.quick-btn.chip span {
     gap: var(--space-4);
   }
   .pg .card.customs-intro {
-    padding: var(--space-5) var(--space-6);
+    padding: var(--space-6) var(--space-6);
   }
   .customs-intro .terms-toggle {
     flex-direction: column;

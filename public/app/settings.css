@@ -700,7 +700,7 @@ details.st-more > summary:focus-visible {
   outline-offset: 2px;
 }
 .st-more-body {
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
 }
 .st-more-body > .st-group:last-child {
   margin-bottom: 0;
@@ -712,7 +712,7 @@ details.st-more > summary:focus-visible {
   display: flex;
   gap: var(--space-4);
   align-items: flex-start;
-  padding: var(--space-5);
+  padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -825,8 +825,8 @@ details.st-more > summary:focus-visible {
   margin: 0 0 var(--space-1);
 }
 .st-steps-intro {
-  margin: 0 0 var(--space-5);
-  padding-left: var(--space-5);
+  margin: 0 0 var(--space-6);
+  padding-left: var(--space-6);
   color: var(--muted);
 }
 .st-steps-intro li + li {
@@ -857,7 +857,7 @@ details.st-more > summary:focus-visible {
   align-items: flex-start;
   border-radius: var(--radius-md);
   padding: var(--space-3);
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--lh-sm);
 }
@@ -1002,7 +1002,7 @@ table.st-commands {
   padding: 0;
 }
 .st-tl-day + .st-tl-day {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 .st-tl-day h3 {
   font-size: var(--text-sm);

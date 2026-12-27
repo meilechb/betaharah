@@ -171,7 +171,7 @@ export function helpPage(site: Site): string {
       {
         id: 'by-text',
         title: 'Recording by text message',
-        body: `${number ? `<p class="number-line">Text <strong>${numberLink(number)}</strong> from a phone that is on your account.</p>` : '<p class="number-line">Text messaging is not available on this site yet. Everything can be recorded on the website.</p>'}
+        body: `${number ? `<p class="number-line">Text <strong>${numberLink(number)}</strong> from a phone that is on your account.</p>` : '<p>Text messaging is not available on this site yet. Everything can be recorded on the website.</p>'}
 <p>Every text ends with its options, for example <code>${escapeHtml(line)}</code>. Reply with one of them, or in words. On a phone with RCS they are buttons.</p>
 <table class="commands">
   <caption>The main options</caption>
@@ -189,7 +189,7 @@ ${rows}
 ${
   join
     ? `<p class="number-line">To start, text <strong>JOIN</strong> to <strong>${numberLink(join, 'JOIN')}</strong>. The replies ask for the ZIP code, the customs and the most recent dates, each with its options.</p>`
-    : '<p class="number-line">Signing up by text message is not open on this site at the moment. You can sign up on the website.</p>'
+    : '<p>Signing up by text message is not open on this site at the moment. You can sign up on the website.</p>'
 }
 <ul>
   <li><strong>A second phone</strong>: MORE, then ACCOUNT, PHONES and ADD give a code. The other phone texts <code>JOIN</code> and the code to the same number.</li>
