@@ -319,7 +319,7 @@ async function donation(browser) {
       if (small) fail(where, 'a button is lower than 44 px');
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (sideways > 0) fail(where, `scrolls sideways by ${sideways}px`);
-      if ((await page.evaluate(() => getComputedStyle(document.querySelector('main')).maxWidth)) !== '720px') fail(where, 'main is not the document width');
+      if ((await page.evaluate(() => { const s = getComputedStyle(document.querySelector('main')); return parseFloat(s.maxWidth) - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 'px'; })) !== '720px') fail(where, 'main is not the document width');
       await checkLinks(page, where, true);
       if (w.errors.length) fail(where, w.errors.join('; '));
       if (w.foreign.length) fail(where, 'requested from another origin: ' + w.foreign.join(', '));
@@ -385,7 +385,7 @@ async function docs(browser) {
         if (!h1.includes(spec.h1)) fail(where, 'heading: ' + h1);
         const text = (await page.locator('main').textContent()).replace(/\s+/g, ' ');
         for (const phrase of spec.phrases) if (!text.includes(phrase)) fail(where, 'missing: ' + phrase);
-        const max = await page.evaluate(() => getComputedStyle(document.querySelector('main')).maxWidth);
+        const max = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('main')); return parseFloat(s.maxWidth) - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 'px'; });
         if (max !== '720px') fail(where, 'main is not the document width: ' + max);
         if (width === 360) {
           const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

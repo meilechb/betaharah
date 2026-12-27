@@ -47,8 +47,8 @@ function svg(tag, attrs, ...children) {
 /** A bar chart of one count per day, drawn with DOM calls. Hovering or focusing a bar shows its value above the chart. */
 export function chart(days, key, unit) {
   // A narrower drawing on a phone, so that its text stays readable.
-  const W = window.innerWidth < 640 ? 340 : 640;
-  const H = window.innerWidth < 640 ? 200 : 180;
+  const W = window.innerWidth < 600 ? 340 : 640;
+  const H = window.innerWidth < 600 ? 200 : 180;
   const top = 12;
   const bottom = 24;
   const left = 34;

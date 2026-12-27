@@ -4,7 +4,7 @@
  * A short list of sections, each with a one-line summary of how it is set up
  * and a flag when something needs attention; each section opens as its own
  * view (#settings/<section>, see route.js). On a phone the list and a section
- * take the whole width in turn; from 900 px the list stays on the left and
+ * take the whole width in turn; from 840 px the list stays on the left and
  * the open section is on the right (the first one when none is chosen).
  *
  * Every change is saved as it is made; the section's header says "Saving…",

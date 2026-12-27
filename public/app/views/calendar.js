@@ -8,7 +8,7 @@
  *   - under it two halves: the day at the left, the night that begins that
  *     evening at the right. A half is tinted for what falls in it (a period,
  *     a hefsek taharah, a clean day, mikvah night, an onah, Or Zarua), with a
- *     word from about 700 px and a symbol below that; the empty halves of a
+ *     word from 1200 px and a symbol below that; the empty halves of a
  *     niddah day are tinted pink. A clean day is the night before and the day.
  * Under the month: a key of the tints. Beside it on a wide screen (under
  * it on a phone): the chosen day, with when its day begins (sunrise) and

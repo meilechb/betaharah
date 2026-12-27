@@ -145,7 +145,7 @@ function topBar() {
   return h(
     'header',
     { class: 'app-bar' },
-    h('a', { class: 'brand', href: '#overview' }, h('img', { class: 'mark', src: '/favicon.svg', width: '32', height: '32', alt: '' }), h('span', { class: 'brand-name' }, 'Betaharah'), h('span', { class: 'brand-sub' }, 'Operator console')),
+    h('a', { class: 'brand', href: '#overview' }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), h('span', { class: 'brand-name' }, 'Betaharah'), h('span', { class: 'brand-sub' }, 'Operator console')),
     h(
       'div',
       { class: 'app-bar-end' },

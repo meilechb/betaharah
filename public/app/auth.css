@@ -12,23 +12,11 @@
 }
 header.auth-brand {
   justify-content: center;
-  margin: max(var(--space-4), 5vh) 0 var(--space-5);
-}
-.auth-brand h1 {
-  font-size: var(--text-2xl);
-  letter-spacing: -0.01em;
+  margin: var(--space-10) 0 var(--space-6);
 }
 .auth .login {
   margin: 0 auto;
   max-width: none;
-}
-.auth-card {
-  padding: var(--space-6);
-}
-@media (max-width: 420px) {
-  .auth-card {
-    padding: var(--space-5) var(--space-4);
-  }
 }
 .auth-card h2 {
   margin-bottom: var(--space-2);
@@ -40,9 +28,10 @@ header.auth-brand {
 /* the mobile number: large digits */
 input.phone-input {
   font-size: var(--text-xl);
-  min-height: 54px;
+  line-height: var(--lh-xl);
+  min-height: var(--control-lg);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
 }
 
 /* the 6-digit code: one box, large, evenly spaced digits */
@@ -52,9 +41,10 @@ input.otp {
   max-width: 17rem;
   min-height: 64px;
   font-family: var(--font-mono);
-  font-size: 2rem;
+  font-size: var(--text-3xl);
+  line-height: var(--lh-3xl);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.45em;
+  letter-spacing: var(--tracking-code);
   text-indent: 0.45em;
   text-align: center;
 }
@@ -75,8 +65,11 @@ input.otp {
   text-align: center;
 }
 .legal a {
-  display: inline-block;
-  padding: var(--space-2) var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  min-height: var(--tap);
 }
 
 /* the countdown, then the button: the same height, so nothing below moves */
@@ -127,9 +120,10 @@ details[open].setup-coords summary > .icon {
 }
 details.auth-help ul {
   margin: 0 0 var(--space-2);
-  padding-left: 1.25em;
+  padding-left: var(--space-5);
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 details.auth-help li + li {
   margin-top: var(--space-1);
@@ -145,15 +139,16 @@ details.auth-help li + li {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 .auth-aside .icon {
-  margin-top: 0.1em;
+  margin-top: var(--space-half);
 }
 
 /* the consent wording under the phone field: small and quiet */
 .sms-consent {
   font-size: var(--text-xs);
-  line-height: var(--leading-tight);
+  line-height: var(--lh-xs);
 }
 .sms-consent a {
   color: inherit;
@@ -167,6 +162,7 @@ details.auth-help li + li {
   margin: var(--space-4) 0;
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 .auth-or::before,
 .auth-or::after {
@@ -190,15 +186,15 @@ details.auth-help li + li {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 52px;
-  padding: 0 12px;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-3);
   border: 1px solid var(--g-stroke);
   border-radius: var(--radius-md);
   background: var(--g-fill);
   color: var(--g-text);
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
-  line-height: 20px;
+  line-height: var(--lh-base);
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease);
 }
@@ -209,7 +205,7 @@ details.auth-help li + li {
 .google-g {
   display: inline-flex;
   flex: none;
-  margin-right: 10px;
+  margin-right: var(--space-3);
 }
 .google-g img {
   display: block;
@@ -243,6 +239,7 @@ details.auth-help li + li {
   display: inline-flex;
   align-items: center;
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 .setup-progress {
   margin: var(--space-2) 0 var(--space-4);
@@ -251,22 +248,10 @@ details.auth-help li + li {
   margin-bottom: 0;
 }
 
-.setup-card {
-  padding: var(--space-6);
-}
-@media (min-width: 720px) {
+@media (min-width: 840px) {
   .setup-card {
     padding: var(--space-8) var(--space-10);
   }
-}
-@media (max-width: 420px) {
-  .setup-card {
-    padding: var(--space-5) var(--space-4);
-  }
-}
-.setup-card h2 {
-  font-size: var(--text-xl);
-  margin: 0 0 var(--space-3);
 }
 .setup [tabindex='-1']:focus {
   outline: none;
@@ -275,11 +260,13 @@ details.auth-help li + li {
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   font-weight: var(--weight-medium);
 }
 .setup-intro {
   font-size: var(--text-lg);
-  max-width: 38em;
+  line-height: var(--lh-lg);
+  max-width: var(--measure);
 }
 .setup-body {
   margin-top: var(--space-4);
@@ -324,7 +311,7 @@ button.setup-back:hover {
   gap: var(--space-2) var(--space-3);
   margin-left: auto;
 }
-@media (max-width: 560px) {
+@media (max-width: 599px) {
   .setup-nav {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -345,11 +332,12 @@ button.setup-back:hover {
   align-items: flex-start;
   color: var(--bad);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   font-weight: var(--weight-medium);
   margin: var(--space-2) 0;
 }
 .setup-error .icon {
-  margin-top: 0.15em;
+  margin-top: var(--space-half);
 }
 .setup .field > .error {
   color: var(--bad);
@@ -361,8 +349,9 @@ button.setup-back:hover {
 
 .setup-points {
   margin: 0;
-  padding-left: 1.25em;
+  padding-left: var(--space-5);
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
 }
 .setup-points li + li {
   margin-top: var(--space-2);
@@ -379,15 +368,16 @@ button.setup-back:hover {
   margin-top: 0;
 }
 .zip-row > button {
-  margin-top: calc(var(--leading) * 1em + var(--space-1));
-  min-height: 50px;
+  margin-top: calc(var(--lh-base) + var(--space-1));
+  min-height: var(--control-lg);
 }
 input.zip-input {
-  min-height: 50px;
+  min-height: var(--control-lg);
   width: 8em;
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
 }
 h3.setup-or {
   display: flex;
@@ -396,6 +386,7 @@ h3.setup-or {
   margin: var(--space-6) 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   font-weight: var(--weight-medium);
 }
 h3.setup-or::after {
@@ -417,7 +408,7 @@ details.setup-coords > button {
   grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-4);
 }
-@media (min-width: 560px) {
+@media (min-width: 600px) {
   .coords-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -440,7 +431,7 @@ details.setup-coords > button {
 }
 .setup-chosen > .icon {
   color: var(--accent);
-  margin-top: 0.15em;
+  margin-top: var(--space-half);
 }
 .setup-place {
   border: 1px solid var(--line);
@@ -457,12 +448,14 @@ details.setup-coords > button {
 }
 .setup-place-name {
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
   font-weight: var(--weight-bold);
 }
 
 /* customs */
 .setup-choice-group legend {
   font-size: var(--text-base);
+  line-height: var(--lh-base);
 }
 .used-now .tag {
   margin-left: var(--space-1);
@@ -476,6 +469,7 @@ details.setup-coords > button {
 .setup input[type='date'] {
   min-width: 12em;
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
 }
 .setup-recorded .alert {
   margin-top: 0;
@@ -523,7 +517,7 @@ ul.setup-entries {
 ul.setup-tour,
 ul.setup-todo {
   margin: 0 0 var(--space-4);
-  padding-left: 1.25em;
+  padding-left: var(--space-5);
 }
 ul.setup-tour li + li {
   margin-top: var(--space-2);
