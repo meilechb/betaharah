@@ -351,7 +351,7 @@ function formBody() {
 export function recordPage() {
   const answered = (done && done.where === 'status') || (refused && refused.where === 'status');
   if ((!rec.open || rec.where !== 'status') && !answered) rec = { ...blank(), open: true, where: 'status' };
-  return h('div', { class: 'narrow record-page pg' }, notice('status'), recordPanel());
+  return h('div', { class: 'narrow record-page pg' }, h('header', { class: 'pg-head' }, h('h2', {}, 'Record')), notice('status'), recordPanel());
 }
 
 /** The full form, open only after something asked for it. */
@@ -359,20 +359,18 @@ function recordPanel() {
   if (!rec.open || rec.where !== 'status') return null;
   return card(
     {
-      title: 'Record',
-      icon: 'plus',
       className: 'record-card record-panel',
       attrs: { id: 'record-panel' },
-      headerAction: button({ label: 'Close', icon: 'close', size: 'sm', attrs: { id: 'rec-close' }, onclick: closeRecord }),
     },
     region('record', formBody),
   );
 }
 
-/** The Log: "Add a past entry", closed until asked for. */
+/** The Log: "Add a past entry", a button until asked for, then a card with the form. */
 export function recordCard() {
-  return card(
-    { title: 'Add a past entry', icon: 'plus', className: 'record-card', attrs: { id: 'record-card' } },
+  return h(
+    'div',
+    { class: 'record-card', id: 'record-card' },
     region('record', () => {
       if (!rec.open || rec.where !== 'log') {
         return h(
@@ -380,7 +378,8 @@ export function recordCard() {
           {},
           notice('log'),
           button({
-            label: 'Add entry',
+            label: 'Add a past entry',
+            icon: 'plus',
             attrs: { id: 'rec-open' },
             onclick: () => {
               rec = { ...blank(), open: true, mode: 'other', date: today(), where: 'log', opener: 'rec-open' };
@@ -392,7 +391,7 @@ export function recordCard() {
           }),
         );
       }
-      return formBody();
+      return card({ title: 'Add a past entry' }, formBody());
     }),
   );
 }

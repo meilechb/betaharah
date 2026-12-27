@@ -13,7 +13,7 @@ const FILES = (readdirSync(PUBLIC, { recursive: true }) as string[]).filter(f =>
 /** The drawing of an iPhone on the home page copies Apple's Messages, not this design system. */
 const DRAWING = /\.(iphone|imsg)/;
 
-const BREAKPOINTS = new Set([379, 380, 599, 600, 839, 840, 1199, 1200]);
+const BREAKPOINTS = new Set([599, 600, 839, 840, 1199, 1200]);
 
 type Declaration = { file: string; line: number; selector: string; prop: string; value: string };
 
@@ -78,6 +78,20 @@ describe('design system', () => {
 
   it('gives line heights from the type scale', () => {
     expect(offenders(/^line-height$/, v => /^(var\(--(lh|leading)[\w-]*\)|inherit|0|1)$/.test(v))).toEqual([]);
+  });
+
+  it('has no text under 12px and no space of 20px', () => {
+    const tokens = sheets.flatMap(s => s.declarations).filter(d => d.prop.startsWith('--'));
+    const small = tokens.filter(d => /^--text-/.test(d.prop) && /^[\d.]+rem$/.test(d.value) && parseFloat(d.value) < 0.75);
+    expect(small.map(d => d.prop)).toEqual([]);
+    const allowed = new Set([2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 160]);
+    const spaces = tokens.filter(d => /^--space-/.test(d.prop));
+    expect(spaces.length).toBeGreaterThan(8);
+    expect(spaces.filter(d => !allowed.has(parseFloat(d.value) * (d.value.endsWith('rem') ? 16 : 1))).map(d => `${d.prop}: ${d.value}`)).toEqual([]);
+  });
+
+  it('never sets text in all capitals', () => {
+    expect(offenders(/^text-transform$/, v => v !== 'uppercase')).toEqual([]);
   });
 
   it('uses three font weights', () => {

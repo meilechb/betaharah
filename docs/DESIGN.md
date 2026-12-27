@@ -28,7 +28,7 @@ When two rules conflict, the earlier one wins.
 | Control borders and icons that carry meaning | 3:1 | WCAG AA |
 | Tap target on a touch screen | 44 × 44px | Apple, Fluent |
 | Small control with a mouse | 36px high | Apple's minimum on a Mac is 20pt, its default 28pt |
-| Smallest text | 12px; 11px only inside a day of a calendar | Apple's minimum on iOS is 11pt |
+| Smallest text | 12px, everywhere | Apple's minimum on iOS is 11pt; the other systems stop at 12 |
 | Text size | in `rem`, so the reader's browser setting applies; the page works at 200% | Apple |
 | Colour | never the only signal: a word, a symbol or an icon goes with it | Apple |
 | Focus | a 3px outline, always visible | |
@@ -49,9 +49,8 @@ One 4px scale. The number in the name is the count of 4px steps.
 | `--space-1` | 4 | icon and its word; tight pairs |
 | `--space-2` | 8 | between controls in a row; label and field |
 | `--space-3` | 12 | rows of a list; side padding of small controls |
-| `--space-4` | 16 | between cards; padding of a card on a phone |
-| `--space-5` | 20 | between groups inside a card |
-| `--space-6` | 24 | padding of a card from 600px; between columns |
+| `--space-4` | 16 | between cards on a phone; padding of a card on a phone; between groups inside a card |
+| `--space-6` | 24 | padding of a card from 600px; between cards and columns |
 | `--space-8` | 32 | between parts of a page |
 | `--space-10`, `-12` | 40, 48 | above a new subject |
 | `--space-16` to `-24` | 64, 80, 96 | sections of the home page |
@@ -68,8 +67,7 @@ emphasis and buttons. Every size has one line height, also on the 4px grid.
 
 | Token | Size / line | Use |
 |---|---|---|
-| `--text-2xs` | 11 / 16 | inside a day of a calendar, and its key on a phone |
-| `--text-xs` | 12 / 16 | tags, counts, small capitals |
+| `--text-xs` | 12 / 16 | the smallest: tags, counts, the days of a calendar and its key |
 | `--text-sm` | 14 / 20 | help, details, small buttons |
 | `--text-base` | 16 / 24 | text, fields, buttons, `h3` in a card |
 | `--text-lg` | 20 / 28 | lead paragraphs; the site's name on a phone |
@@ -77,10 +75,13 @@ emphasis and buttons. Every size has one line height, also on the 4px grid.
 | `--text-2xl` | 28 / 36 | figures |
 | `--text-3xl` | 32 / 40 | the title of a page |
 | `--text-4xl` | 40 / 48 | section titles of the home page from 840px |
-| `--text-5xl` | 56 / 64 | the headline of the home page from 840px |
+| `--text-5xl` | 48 / 56 | the headline of the home page from 840px |
 
 - One `h1`. Headings go down one level at a time.
-- Sentence case, left aligned. Running text is at most 640px wide (`--measure`).
+- Sentence case, left aligned, never all capitals. Running text is at most 640px
+  wide (`--measure`), and small print at most 70 characters.
+- Headings break into lines of similar length, and a paragraph does not leave one
+  word alone on its last line (`text-wrap`).
 - Size changes at a breakpoint, in steps of the scale, and only for the
   headline and section titles of the home page and the month's title.
 
@@ -92,11 +93,11 @@ Layout depends on the width of the window, never on the kind of device.
 |---|---|---|---|
 | under 600 | compact | 16 | one column; sheets from the bottom |
 | 600 to 839 | medium | 24 | one column, cards may stand in pairs; dialogs in the middle |
-| 840 to 1199 | expanded | 32 | a side column or side list appears; links instead of a menu where they fit |
+| 840 to 1199 | expanded | 24 | a side column or side list appears; links instead of a menu where they fit |
 | 1200 and over | large | 32 | content stops at 1200px; the words in the calendar's days appear |
 
-One more step at 380px: below it the dashboard's header shows the mark without the
-site's name, and the console's figures stand in one column.
+Under 600px the header of the dashboard's home shows the mark without the site's
+name, beside the Calendar | Timeline switch.
 
 - Content widths: 640 for text and forms (`--measure`), 720 for a page of one
   column (`--page-max`), 1200 for a page of several (`--page-wide`). The side
@@ -122,13 +123,16 @@ and the raised part of a switch has a small one.
 ## 7. Components
 
 - **Buttons.** Heights 36 (small), 44 (standard), 52 (the one main action of a
-  sign-in or home page section). One primary button in a card or dialog; the
+  sign-in or home page section). Labels are 16px, and 14px on a small button.
+  Controls in one row have one height. One primary button in a card or dialog; the
   others are secondary or links. Choices of equal rank are the same size and
   differ in style, not size. A destructive action is never the primary button
   of a page; it is red and asks first.
 - **Fields.** 44px high, the label above, help below, the error in the same
   place as the help.
-- **Cards.** Padding 16, and 24 from 600px; 16 in the dashboard's side column.
+- **Page titles.** Every page has its title above its cards, not inside one.
+- **Cards.** No box with a line inside another card: a line between rows is enough.
+  Padding 16, and 24 from 600px; 16 in the dashboard's side column.
   Title 24/32.
 - **Headers.** The mark is 28px (24px in the dashboard under 840px) and the
   name has one size, on every page.

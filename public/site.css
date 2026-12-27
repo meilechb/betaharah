@@ -126,7 +126,6 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
@@ -140,9 +139,7 @@
   --font: Heebo, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Hebrew', Arial, sans-serif;
   --font-display: Bellefair, Heebo, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Hebrew', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --text-2xs: 0.6875rem; /* 11px: only inside a day of a calendar and its marks */
-  --lh-2xs: 1rem;
-  --text-xs: 0.75rem; /* 12px: tags, counts, small capitals */
+  --text-xs: 0.75rem; /* 12px: the smallest text: tags, counts, the days of a calendar */
   --lh-xs: 1rem;
   --text-sm: 0.875rem; /* 14px: help, meta, small buttons */
   --lh-sm: 1.25rem;
@@ -158,15 +155,14 @@
   --lh-3xl: 2.5rem;
   --text-4xl: 2.5rem; /* 40px: section titles of the home page */
   --lh-4xl: 3rem;
-  --text-5xl: 3.5rem; /* 56px: the headline of the home page */
-  --lh-5xl: 4rem;
+  --text-5xl: 3rem; /* 48px: the headline of the home page */
+  --lh-5xl: 3.5rem;
   --leading: 1.5;
   --leading-tight: 1.25;
   --weight-normal: 400;
   --weight-medium: 500;
   --weight-bold: 600;
   --tracking-tight: -0.01em; /* large headings */
-  --tracking-caps: 0.06em; /* small capitals */
   --tracking-code: 0.35em; /* the six digits of a code */
 
   /* shape */
@@ -264,8 +260,12 @@
 }
 @media (min-width: 840px) {
   :root {
-    --gutter: var(--space-8);
     --section: var(--space-24);
+  }
+}
+@media (min-width: 1200px) {
+  :root {
+    --gutter: var(--space-8);
   }
 }
 
@@ -328,20 +328,20 @@ h1,
 h2,
 .status .headline,
 .calc-headline,
-a.brand,
+.brand,
 a.login-brand,
 .wordmark {
   font-family: var(--font-display);
   font-synthesis: none;
 }
-a.brand,
+.brand,
 a.login-brand,
 .wordmark {
   min-width: var(--tap);
   min-height: var(--tap);
 }
 /* the site's name is one size in every header */
-a.brand,
+.brand,
 a.login-brand,
 header .wordmark {
   font-size: var(--text-lg);
@@ -349,7 +349,7 @@ header .wordmark {
   font-weight: var(--weight-normal);
 }
 @media (min-width: 840px) {
-  a.brand,
+  .brand,
   a.login-brand,
   header .wordmark {
     font-size: var(--text-xl);
@@ -370,6 +370,18 @@ label {
 p {
   margin: 0 0 var(--space-3);
 }
+/* no single word alone on the last line */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
 
 b,
 strong {
@@ -381,7 +393,7 @@ img.mark {
   display: block;
   flex: none;
 }
-header.top h1 a.brand {
+header.top h1 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -498,7 +510,7 @@ footer.site a:first-child {
   margin: 0;
 }
 ol.steps {
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
   margin: 0;
 }
 ol.steps li {
@@ -635,7 +647,7 @@ button,
   color: var(--ink);
   border-radius: var(--radius-md);
   min-height: var(--control-h);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -712,6 +724,7 @@ button.link:hover,
 /* a link-styled button on its own line still gets a 44px tap area */
 p > button.link:only-child,
 .link-row > button.link {
+  min-width: var(--tap);
   min-height: var(--tap);
   display: inline-flex;
   align-items: center;
@@ -719,7 +732,7 @@ p > button.link:only-child,
 button.sm,
 .button.sm {
   min-height: var(--control-sm);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
   line-height: var(--lh-sm);
 }
@@ -727,8 +740,6 @@ button.lg,
 .button.lg {
   min-height: var(--control-lg);
   padding: var(--space-3) var(--space-6);
-  font-size: var(--text-lg);
-  line-height: var(--lh-lg);
 }
 button.block,
 .button.block {
@@ -1049,7 +1060,7 @@ legend + * {
   line-height: var(--lh-xl);
 }
 .card h3 {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-6) 0 var(--space-2);
   font-size: var(--text-base);
   line-height: var(--lh-base);
 }
@@ -1076,6 +1087,8 @@ legend + * {
   gap: var(--space-2);
 }
 .card-header h2 .icon {
+  width: 24px;
+  height: 24px;
   color: var(--muted);
 }
 .card-intro {
@@ -1086,8 +1099,8 @@ legend + * {
 }
 .card-section {
   border-top: 1px solid var(--line);
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
 }
 .card-section > h3 {
   margin: 0 0 var(--space-2);
@@ -1209,7 +1222,7 @@ nav.tabs,
   display: flex;
   gap: var(--space-1);
   border-bottom: 1px solid var(--line);
-  margin: var(--space-3) 0 var(--space-5);
+  margin: var(--space-3) 0 var(--space-6);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1522,7 +1535,7 @@ dialog.dialog[open] {
 }
 .dialog .actions {
   justify-content: flex-end;
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 @media (max-width: 599px) {
   .dialog .actions {
@@ -1590,7 +1603,7 @@ dialog.dialog[open] {
 
 ol.stepper {
   list-style: none;
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-6);
   padding: 0;
   display: flex;
   gap: var(--space-2);

@@ -863,7 +863,7 @@ function dayPanel() {
         },
         selectField({ id: 'calc-time-kind', label: 'At a time I know', value: a.timeKind, wide: false, options: ['flow', 'stain', 'broken'].map(k => ({ value: k, label: labelOf(k) })), onchange: e => (ui.add.timeKind = e.target.value) }),
         textField({ id: 'calc-time', label: 'Time', type: 'time', wide: false, value: a.time, oninput: e => (ui.add.time = e.target.value) }),
-        button({ label: 'Add at this time', type: 'submit', size: 'sm', attrs: { id: 'calc-add-time' } }),
+        button({ label: 'Add at this time', type: 'submit', attrs: { id: 'calc-add-time' } }),
       ),
       h('p', { class: 'small muted' }, 'With a time, the calendar works out whether it was day or night.'),
       checkRow({ id: 'calc-veset', label: fill('Counts for the {vesatot}'), checked: a.veset, onchange: e => (ui.add.veset = e.target.checked) }),

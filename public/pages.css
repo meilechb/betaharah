@@ -29,9 +29,9 @@ header.site .brand img {
 /* ---------- heading ---------- */
 
 .doc-head {
-  padding: var(--space-6) 0 var(--space-5);
+  padding: var(--space-6) 0 var(--space-6);
   border-bottom: 1px solid var(--line);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 main.doc .doc-head h1 {
   font-size: var(--text-3xl);
@@ -58,14 +58,12 @@ main.doc .doc-head h1 {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-4);
   margin-bottom: var(--space-4);
 }
 .toc-title {
   font-size: var(--text-xs);
   line-height: var(--lh-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
   color: var(--muted);
   font-weight: var(--weight-medium);
   margin: 0 0 var(--space-2);
@@ -108,7 +106,7 @@ main.doc h2 {
 main.doc h3 {
   font-size: var(--text-base);
   line-height: var(--lh-base);
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-6) 0 var(--space-2);
 }
 main.doc ul,
 main.doc ol {
@@ -168,8 +166,6 @@ table.commands caption {
 table.commands thead th {
   font-size: var(--text-xs);
   line-height: var(--lh-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
   color: var(--muted);
   font-weight: var(--weight-medium);
 }

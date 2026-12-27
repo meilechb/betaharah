@@ -58,7 +58,7 @@ const datesWord = () => ({ hebrew: 'Hebrew dates', civil: 'civil dates', both: '
 export const languageSection = {
   id: 'language',
   title: 'Language and dates',
-  icon: 'info',
+  icon: 'globe',
   summary: () => (S.app.terms === 'he' ? 'Terms in Hebrew script' : 'Terms in English letters') + ' · ' + datesWord(),
   flag: () => null,
   view,
