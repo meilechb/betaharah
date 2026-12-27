@@ -96,10 +96,32 @@
   --clean: #1f7a8c;
   --mikvah: #1f5c40;
 
+  /* colour: the calendar's lines, and for each kind of day its tint (t) and the ink on that tint (i) */
+  --cal-line: #c9bea9;
+  --cal-head: #ebe3d4;
+  --cal-rest: #ebe3d2;
+  --t-period: #f2d4de;
+  --t-niddah: #f8e1e9;
+  --t-hefsek: #efe3c8;
+  --t-clean: #d5ebef;
+  --t-mikvah: #d4eadd;
+  --t-onah: #dfe4f1;
+  --t-oz: #f4e7c4;
+  --i-period: #7a2d4c;
+  --i-hefsek: #5c4515;
+  --i-clean: #155e6c;
+  --i-mikvah: #1f5c40;
+  --i-onah: #2a3c6e;
+
   /* old names, kept for pages not yet converted */
   --card: var(--surface);
 
-  /* spacing: a 4px scale */
+  /* The scales below are the design system. docs/DESIGN.md gives the reason
+     for each and test/design.test.ts keeps every stylesheet on them. */
+
+  /* spacing: one 4px scale; the number is the count of 4px steps.
+     --space-half is only for optical alignment inside a component. */
+  --space-half: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -109,28 +131,50 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
 
-  /* type */
+  /* type: each size with its own line height, both on the 4px grid, in rem so
+     that the reader's browser setting scales them */
   --font: Heebo, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Hebrew', Arial, sans-serif;
   --font-display: Bellefair, Heebo, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Hebrew', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --text-xs: 0.8125rem; /* 13px: tags */
-  --text-sm: 0.875rem; /* 14px: help, meta */
+  --text-2xs: 0.6875rem; /* 11px: only inside a day of a calendar and its marks */
+  --lh-2xs: 1rem;
+  --text-xs: 0.75rem; /* 12px: tags, counts, small capitals */
+  --lh-xs: 1rem;
+  --text-sm: 0.875rem; /* 14px: help, meta, small buttons */
+  --lh-sm: 1.25rem;
   --text-base: 1rem; /* 16px: body, controls */
-  --text-lg: 1.125rem; /* 18px: card titles */
-  --text-xl: 1.375rem; /* 22px: page titles */
-  --text-2xl: 1.75rem; /* 28px: the status headline */
-  --text-3xl: clamp(1.9rem, 5vw, 2.7rem); /* landing headline */
-  --leading: 1.55;
+  --lh-base: 1.5rem;
+  --text-lg: 1.25rem; /* 20px: lead paragraphs */
+  --lh-lg: 1.75rem;
+  --text-xl: 1.5rem; /* 24px: titles of cards, dialogs and sections in a page */
+  --lh-xl: 2rem;
+  --text-2xl: 1.75rem; /* 28px: the status headline, figures */
+  --lh-2xl: 2.25rem;
+  --text-3xl: 2rem; /* 32px: page titles */
+  --lh-3xl: 2.5rem;
+  --text-4xl: 2.5rem; /* 40px: section titles of the home page */
+  --lh-4xl: 3rem;
+  --text-5xl: 3.5rem; /* 56px: the headline of the home page */
+  --lh-5xl: 4rem;
+  --leading: 1.5;
   --leading-tight: 1.25;
   --weight-normal: 400;
   --weight-medium: 500;
   --weight-bold: 600;
+  --tracking-tight: -0.01em; /* large headings */
+  --tracking-caps: 0.06em; /* small capitals */
+  --tracking-code: 0.35em; /* the six digits of a code */
 
   /* shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-xs: 4px; /* swatches, marks */
+  --radius-sm: 8px; /* small controls */
+  --radius-md: 12px; /* controls, alerts */
+  --radius-lg: 16px; /* cards */
+  --radius-xl: 24px; /* sheets and dialogs */
   --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.06);
   --shadow-md: 0 2px 8px rgba(20, 22, 28, 0.08), 0 1px 2px rgba(20, 22, 28, 0.06);
@@ -139,10 +183,16 @@
   /* sizes */
   --tap: 44px; /* smallest tap target */
   --control-h: 44px;
-  --page-max: 760px;
-  --page-wide: 1120px;
-  --doc-max: 720px;
-  --gutter: 16px;
+  --control-sm: 36px; /* small controls with a mouse; 44px on a touch screen, below */
+  --control-lg: 52px;
+
+  /* layout: breakpoints are 600, 840 and 1200px (a custom property cannot be
+     used in a media query, so they are written out) */
+  --measure: 640px; /* the widest line of running text */
+  --page-max: 720px; /* a page of one column */
+  --page-wide: 1200px; /* a page of several columns */
+  --gutter: var(--space-4); /* the side margin of a page */
+  --section: var(--space-16); /* above and below a section of a public page */
 
   /* motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -185,9 +235,44 @@
     --clean: #5cc0d3;
     --mikvah: #74cb98;
 
+    --cal-line: #3a4258;
+    --cal-head: #232a3b;
+    --cal-rest: #262d40;
+    --t-period: color-mix(in srgb, var(--flow) 38%, var(--surface));
+    --t-niddah: color-mix(in srgb, var(--flow) 16%, var(--surface));
+    --t-hefsek: color-mix(in srgb, var(--hefsek) 26%, var(--surface));
+    --t-clean: color-mix(in srgb, var(--clean) 26%, var(--surface));
+    --t-mikvah: color-mix(in srgb, var(--mikvah) 26%, var(--surface));
+    --t-onah: color-mix(in srgb, var(--onah) 22%, var(--surface));
+    --t-oz: color-mix(in srgb, var(--light) 28%, var(--surface));
+    --i-period: #ffd3e2;
+    --i-hefsek: #f4e2a6;
+    --i-clean: #c6eef5;
+    --i-mikvah: #c9f0d8;
+    --i-onah: #e2e9fb;
+
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --gutter: var(--space-6);
+  }
+}
+@media (min-width: 840px) {
+  :root {
+    --gutter: var(--space-8);
+    --section: var(--space-24);
+  }
+}
+
+/* a finger needs 44px */
+@media (pointer: coarse) {
+  :root {
+    --control-sm: 44px;
   }
 }
 
@@ -218,7 +303,7 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--text-base);
-  line-height: var(--leading);
+  line-height: var(--lh-base);
 }
 
 body {
@@ -226,28 +311,51 @@ body {
 }
 
 h1,
-h2,
+h2 {
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-normal);
+}
 h3,
 h4 {
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
 }
 
-/* Bellefair is a single weight, and only for headings about 20px and up.
-   Smaller titles, buttons and fields stay in Heebo. Gershayim (U+05F4) is
+/* h1 and h2 are Bellefair, which has a single weight. Smaller titles (h3 and
+   below), buttons and fields stay in Heebo. Gershayim (U+05F4) is
    not in Bellefair, so Heebo draws that character. */
 h1,
 h2,
 .status .headline,
-.try-headline,
 .calc-headline,
-header.site .brand,
+a.brand,
+a.login-brand,
 .wordmark {
   font-family: var(--font-display);
   font-synthesis: none;
 }
-.card h2,
-.dialog h2,
+a.brand,
+a.login-brand,
+.wordmark {
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+/* the site's name is one size in every header */
+a.brand,
+a.login-brand,
+header .wordmark {
+  font-size: var(--text-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--weight-normal);
+}
+@media (min-width: 840px) {
+  a.brand,
+  a.login-brand,
+  header .wordmark {
+    font-size: var(--text-xl);
+    line-height: var(--lh-xl);
+  }
+}
 h3,
 h4,
 button,
@@ -259,16 +367,13 @@ label {
   font-family: var(--font);
   font-synthesis: weight;
 }
-.login h2,
-.st-home-title,
-.st-head-row h2 {
-  font-family: var(--font-display);
-  font-synthesis: none;
-  font-weight: 400;
-}
-
 p {
   margin: 0 0 var(--space-3);
+}
+
+b,
+strong {
+  font-weight: var(--weight-bold);
 }
 
 /* The site's mark (the wine disc), beside the name. Its size comes from the image's own width and height. */
@@ -305,6 +410,7 @@ code,
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   overflow-wrap: anywhere;
 }
 
@@ -324,9 +430,9 @@ td {
 /* ===================== 3. public pages ===================== */
 
 header.site {
-  max-width: 960px;
+  max-width: calc(var(--page-wide) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--space-4);
+  padding: var(--space-2) var(--gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -334,14 +440,12 @@ header.site {
   flex-wrap: wrap;
 }
 header.site .brand {
-  font-size: 1.35rem;
-  font-weight: 700;
   color: var(--ink);
   text-decoration: none;
 }
 header.site nav {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-1);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -357,44 +461,33 @@ header.site nav a:not(.button):hover {
   text-decoration: underline;
 }
 footer.site {
-  max-width: 960px;
+  max-width: calc(var(--page-wide) + 2 * var(--gutter));
   margin: var(--space-8) auto 0;
-  padding: var(--space-6) var(--space-4) var(--space-12);
+  padding: var(--space-6) var(--gutter) var(--space-12);
   border-top: 1px solid var(--line);
   display: flex;
-  gap: var(--space-5);
+  gap: var(--space-1);
   flex-wrap: wrap;
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 footer.site a {
   color: var(--muted);
 }
+header.site nav a:not(.button),
+footer.site a {
+  padding: 0 var(--space-2);
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+/* the first word lines up with the page's edge, not its tap area */
+header.site nav,
+footer.site a:first-child {
+  margin-left: calc(-1 * var(--space-2));
+}
 
-main.landing {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 var(--space-4);
-}
-.hero {
-  padding: var(--space-10) 0 var(--space-6);
-  max-width: 700px;
-}
-.hero h1 {
-  font-size: var(--text-3xl);
-  line-height: 1.15;
-  margin: 0 0 14px;
-}
-.hero p.lead {
-  font-size: 1.15rem;
-  color: var(--muted);
-  margin: 0 0 22px;
-}
-.hero .note {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
@@ -404,38 +497,20 @@ main.landing {
 .grid .card {
   margin: 0;
 }
-main.landing h2 {
-  font-size: 1.35rem;
-  margin: 36px 0 var(--space-3);
-}
-main.landing .card h3 {
-  margin: 0 0 6px;
-  font-size: 1.05rem;
-}
-main.landing .card p {
-  margin: 0;
-  color: var(--muted);
-}
 ol.steps {
-  padding-left: 1.3em;
+  padding-left: var(--space-5);
   margin: 0;
 }
 ol.steps li {
   margin-bottom: var(--space-2);
 }
-.phone-demo {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  max-width: 420px;
-}
 .bubble {
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: var(--space-2) var(--space-3);
-  margin: 6px 0;
+  margin: var(--space-2) 0;
   max-width: 88%;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
+  line-height: var(--lh-base);
 }
 .bubble.out {
   background: var(--accent);
@@ -449,42 +524,39 @@ ol.steps li {
 }
 
 main.doc {
-  max-width: var(--doc-max);
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--gutter) var(--space-6);
 }
 main.doc h1 {
-  font-size: 1.8rem;
+  font-size: var(--text-3xl);
+  line-height: var(--lh-3xl);
   margin: var(--space-3) 0 var(--space-2);
 }
-main.doc h2 {
-  font-size: 1.15rem;
-  margin: 28px 0 var(--space-2);
-}
 main.doc li {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 
 /* ===================== 4. page shell ===================== */
 
 /* #root is the shell of /app/ and /admin/. Add the class "wide" for a wider page that may use .cols. */
 #root {
-  max-width: var(--page-max);
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--space-4) var(--gutter) 96px;
+  padding: var(--space-4) var(--gutter) var(--space-24);
 }
 #root.wide {
-  max-width: var(--page-wide);
+  max-width: calc(var(--page-wide) + 2 * var(--gutter));
 }
 
-/* Two columns on wide screens only; one column below 960px. */
+/* Two columns on wide screens only; one column below 840px. */
 .cols {
   display: grid;
   gap: 0 var(--space-6);
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
-@media (min-width: 960px) {
+@media (min-width: 840px) {
   .cols {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
@@ -495,7 +567,7 @@ main.doc li {
 
 header.top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
   flex-wrap: wrap;
@@ -503,7 +575,6 @@ header.top {
 }
 header.top h1 {
   margin: 0;
-  font-size: var(--text-xl);
 }
 header.top h1 a {
   color: inherit;
@@ -512,6 +583,7 @@ header.top h1 a {
 header.top .today {
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 
 /* full-page loading state */
@@ -557,13 +629,13 @@ button,
   appearance: none;
   font: inherit;
   font-weight: var(--weight-medium);
-  line-height: 1.25;
+  line-height: var(--leading-tight);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius-md);
   min-height: var(--control-h);
-  padding: 10px 16px;
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -646,15 +718,17 @@ p > button.link:only-child,
 }
 button.sm,
 .button.sm {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: var(--control-sm);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 button.lg,
 .button.lg {
-  min-height: 52px;
-  padding: 12px 22px;
+  min-height: var(--control-lg);
+  padding: var(--space-3) var(--space-6);
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
 }
 button.block,
 .button.block {
@@ -732,7 +806,7 @@ button[aria-busy='true'] {
 .actions.end {
   justify-content: flex-end;
 }
-@media (max-width: 420px) {
+@media (max-width: 599px) {
   .actions.stack > button,
   .actions.stack > .button {
     flex: 1 1 100%;
@@ -768,7 +842,7 @@ button[aria-busy='true'] {
   border: solid currentColor;
   border-width: 0 2px 2px 0;
   transform: translateY(-0.1em) rotate(45deg);
-  margin-right: 2px;
+  margin-right: var(--space-half);
 }
 
 /* ---------- text inputs and selects ---------- */
@@ -789,7 +863,7 @@ textarea {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   min-height: var(--control-h);
-  padding: 9px 12px;
+  padding: var(--space-2) var(--space-3);
   max-width: 100%;
   transition: border-color var(--dur-fast) var(--ease);
 }
@@ -811,7 +885,7 @@ select[aria-invalid='true'] {
   box-shadow: inset 0 0 0 1px var(--bad);
 }
 select {
-  padding-right: 36px;
+  padding-right: var(--space-10);
   appearance: none;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--muted) 50%),
@@ -838,8 +912,9 @@ select.wide {
   width: 100%;
 }
 input.code {
-  font-size: 1.5rem;
-  letter-spacing: 0.35em;
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
+  letter-spacing: var(--tracking-code);
   width: 10em;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -858,6 +933,7 @@ input.code {
 .help {
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   margin: var(--space-1) 0 var(--space-2);
 }
 .field > label + .help {
@@ -866,6 +942,7 @@ input.code {
 .field .error {
   color: var(--bad);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   font-weight: var(--weight-medium);
   margin: var(--space-1) 0 0;
   display: flex;
@@ -873,7 +950,7 @@ input.code {
   align-items: flex-start;
 }
 .field .error .icon {
-  margin-top: 0.15em;
+  margin-top: var(--space-half);
 }
 
 /* label and control on one line (short number and time inputs) */
@@ -902,14 +979,14 @@ label.row > span {
   gap: var(--space-3);
   align-items: flex-start;
   min-height: var(--tap);
-  padding: 10px 0;
+  padding: var(--space-3) 0;
   cursor: pointer;
 }
 .choice input {
   flex: none;
   width: 20px;
   height: 20px;
-  margin: 2px 0 0;
+  margin: var(--space-half) 0 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -922,6 +999,7 @@ label.row > span {
   display: block;
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 .checks {
   display: grid;
@@ -957,22 +1035,23 @@ legend + * {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-5);
+  padding: var(--space-4);
   margin-bottom: var(--space-4);
 }
-@media (max-width: 420px) {
+@media (min-width: 600px) {
   .card {
-    padding: var(--space-4);
+    padding: var(--space-6);
   }
 }
 .card h2 {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
 }
 .card h3 {
   margin: var(--space-5) 0 var(--space-2);
   font-size: var(--text-base);
+  line-height: var(--lh-base);
 }
 .card > :last-child {
   margin-bottom: 0;
@@ -984,6 +1063,11 @@ legend + * {
   gap: var(--space-2) var(--space-3);
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
+}
+.card-header > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
 }
 .card-header h2 {
   margin: 0;
@@ -997,6 +1081,7 @@ legend + * {
 .card-intro {
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   margin: calc(-1 * var(--space-2)) 0 var(--space-3);
 }
 .card-section {
@@ -1015,8 +1100,8 @@ legend + * {
 
 .status .headline {
   font-size: var(--text-2xl);
-  font-weight: 700;
-  line-height: var(--leading-tight);
+  font-weight: var(--weight-bold);
+  line-height: var(--lh-2xl);
   margin: 0 0 var(--space-2);
 }
 .status .detail {
@@ -1044,7 +1129,7 @@ legend + * {
 }
 .alert > .icon {
   color: var(--warn-line);
-  margin-top: 0.1em;
+  margin-top: var(--space-half);
 }
 .alert > .alert-body {
   flex: 1;
@@ -1086,11 +1171,11 @@ legend + * {
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  line-height: 1.4;
+  line-height: var(--lh-xs);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
-  padding: 1px 9px;
-  margin-left: 6px;
+  padding: 1px var(--space-2);
+  margin-left: var(--space-1);
   color: var(--muted);
   font-weight: var(--weight-medium);
   vertical-align: 0.1em;
@@ -1138,7 +1223,7 @@ nav.tabs,
   font: inherit;
   font-weight: var(--weight-medium);
   min-height: var(--tap);
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
   white-space: nowrap;
   flex: 0 0 auto;
@@ -1157,10 +1242,10 @@ nav.tabs,
 .tabs button:focus-visible {
   outline-offset: -3px;
 }
-@media (max-width: 440px) {
+@media (max-width: 599px) {
   .tabs button {
     flex: 1 0 auto;
-    padding: 10px 8px;
+    padding: var(--space-3) var(--space-2);
   }
   .tabs button .icon {
     display: none;
@@ -1204,12 +1289,14 @@ ul.list .title {
 ul.list .when {
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 ul.list details summary {
   cursor: pointer;
   color: var(--accent);
   font-size: var(--text-sm);
-  min-height: 32px;
+  line-height: var(--lh-sm);
+  min-height: var(--control-sm);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -1218,6 +1305,7 @@ ul.list pre {
   white-space: pre-wrap;
   font: inherit;
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   margin: var(--space-2) 0 0;
   padding: var(--space-3);
   background: var(--surface-2);
@@ -1238,8 +1326,8 @@ ul.checklist li {
 }
 ul.checklist .mark {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   margin-top: 1px;
   border-radius: 50%;
   border: 2px solid var(--line-strong);
@@ -1254,8 +1342,8 @@ ul.checklist li.done .mark {
   color: var(--surface);
 }
 ul.checklist li.done .mark .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   stroke-width: 3;
 }
 ul.checklist li.done .text {
@@ -1266,7 +1354,7 @@ ul.checklist li.done .text {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   flex: none;
   background: var(--muted);
 }
@@ -1325,7 +1413,7 @@ ul.checklist li.done .text {
   left: var(--gutter);
   right: var(--gutter);
   bottom: var(--space-4);
-  max-width: 728px;
+  max-width: var(--page-max);
   margin: 0 auto;
   z-index: 20;
   pointer-events: none;
@@ -1339,7 +1427,7 @@ ul.checklist li.done .text {
   color: var(--bg);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  min-height: 52px;
+  min-height: var(--control-lg);
   box-shadow: var(--shadow-lg);
   animation: toast-in var(--dur) var(--ease);
 }
@@ -1349,7 +1437,7 @@ body > .toast {
   left: var(--gutter);
   right: var(--gutter);
   bottom: var(--space-4);
-  max-width: 728px;
+  max-width: var(--page-max);
   margin: 0 auto;
   z-index: 20;
   padding-right: var(--space-4);
@@ -1392,7 +1480,7 @@ body > .toast {
 
 dialog.dialog {
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: 0;
   width: min(460px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100vh - 2 * var(--gutter));
@@ -1417,13 +1505,14 @@ dialog.dialog[open] {
 }
 .dialog h2 {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
 }
 .dialog h2 .icon {
-  margin-top: 0.05em;
+  margin-top: var(--space-half);
 }
 .dialog.danger h2 .icon {
   color: var(--bad);
@@ -1435,7 +1524,7 @@ dialog.dialog[open] {
   justify-content: flex-end;
   margin-top: var(--space-5);
 }
-@media (max-width: 420px) {
+@media (max-width: 599px) {
   .dialog .actions {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -1450,14 +1539,14 @@ dialog.dialog[open] {
 }
 .skeleton > span {
   display: block;
-  height: 14px;
+  height: 16px;
   border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--line) 0%, var(--surface-2) 50%, var(--line) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 .skeleton > span:first-child {
-  height: 22px;
+  height: 24px;
   width: 60%;
 }
 .skeleton > span:last-child:not(:first-child) {
@@ -1515,6 +1604,7 @@ ol.stepper li {
   flex-direction: column;
   gap: var(--space-2);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   color: var(--muted);
 }
 ol.stepper li::before {
@@ -1539,7 +1629,7 @@ ol.stepper .step-label {
 ol.stepper li.done .step-label .icon {
   color: var(--ok);
 }
-@media (max-width: 520px) {
+@media (max-width: 599px) {
   ol.stepper .step-label .step-name {
     position: absolute;
     width: 1px;
@@ -1559,6 +1649,7 @@ ol.stepper li.done .step-label .icon {
 .stepper-count {
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   margin: 0 0 var(--space-2);
 }
 
@@ -1575,6 +1666,7 @@ ol.stepper li.done .step-label .icon {
 .phone .number {
   font-weight: var(--weight-bold);
   font-size: var(--text-lg);
+  line-height: var(--lh-lg);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1588,10 +1680,11 @@ ol.stepper li.done .step-label .icon {
 
 .login {
   max-width: 420px;
-  margin: 6vh auto 0;
+  margin: var(--space-12) auto 0;
 }
 .login h2 {
   font-size: var(--text-xl);
+  line-height: var(--lh-xl);
 }
 
 /* ===================== 6. utilities ===================== */
@@ -1601,10 +1694,11 @@ ol.stepper li.done .step-label .icon {
 }
 .small {
   font-size: var(--text-sm);
+  line-height: var(--lh-sm);
 }
 /* options that depend on the checkbox above them */
 .indent {
-  padding-left: calc(20px + var(--space-3));
+  padding-left: var(--space-8);
 }
 .actions + p {
   margin-top: var(--space-4);

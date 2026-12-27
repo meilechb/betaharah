@@ -52,7 +52,7 @@ export function showSignIn(notice, onSignedIn) {
         );
       },
     },
-    h('a', { class: 'login-brand', href: '/' }, h('img', { class: 'mark', src: '/favicon.svg', width: '32', height: '32', alt: '' }), 'Betaharah'),
+    h('a', { class: 'login-brand', href: '/' }, h('img', { class: 'mark', src: '/favicon.svg', width: '28', height: '28', alt: '' }), 'Betaharah'),
     h('h1', { class: 'login-title' }, 'Operator console'),
     formAlert,
     pw,

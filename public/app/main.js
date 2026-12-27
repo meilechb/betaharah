@@ -12,7 +12,7 @@
  * Sentences are English. Halachic terms come from the server in the form the
  * household chose (English letters or Hebrew) and are filled in by t().
  */
-import { api, button, configureApi, h, alert, mount, pageLoading, toast } from './lib.js';
+import { api, button, configureApi, h, alert, icon, mount, pageLoading, toast } from './lib.js';
 import { P, S, adopt, connect, setPublic, signOutLocally } from './store.js';
 import { renderAuth, setAuthMessage, showSignIn } from './auth.js';
 import { guidedSetupView, needsGuidedSetup } from './onboarding.js';
@@ -228,7 +228,7 @@ function render() {
         { class: 'panel page page-' + tab, id: 'page', tabindex: '-1', 'aria-label': current.label },
         tab === 'today'
           ? null
-          : h('p', { class: 'back-home' }, h('a', { href: '#today', id: 'back-home', onclick: e => (e.preventDefault(), go('today')) }, h('span', { 'aria-hidden': 'true' }, '‹ '), 'Calendar')),
+          : h('p', { class: 'back-home' }, h('a', { href: '#today', id: 'back-home', onclick: e => (e.preventDefault(), go('today')) }, icon('chevron-left', { size: 'sm' }), 'Calendar')),
         current.view(),
       ),
     ],

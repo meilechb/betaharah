@@ -162,7 +162,7 @@ const problems = [];
       const text = await page.textContent('main');
       for (const p of phrases) if (!text.includes(p)) throw new Error('missing: ' + p);
       if (/!/.test(text.replace(/<!--.*?-->/g, ''))) throw new Error('an exclamation mark');
-      if ((await page.evaluate(() => getComputedStyle(document.querySelector('main')).maxWidth)) !== '720px') throw new Error('the stylesheet did not load');
+      if ((await page.evaluate(() => { const s = getComputedStyle(document.querySelector('main')); return parseFloat(s.maxWidth) - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 'px'; })) !== '720px') throw new Error('the stylesheet did not load');
       await noSideways();
       await page.setViewportSize({ width: 390, height: 844 });
     });

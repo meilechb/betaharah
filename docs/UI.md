@@ -1,7 +1,7 @@
 # The interface: files, rules, tokens and components
 
 This is the guide for anyone changing the pages in `public/`. Read it with the
-code; it is the only other document you need.
+code and with `docs/DESIGN.md`, which has the design rules and scales.
 
 ## Files and who owns them
 
@@ -42,7 +42,7 @@ so in your report; do not edit the frozen files.
 
 - **Privacy.** No third-party scripts, images, analytics or CDNs.
   Everything is served from the site itself, including the fonts.
-- **Fonts.** Headings about 20px and up use Bellefair (one weight, 400),
+- **Fonts.** `h1`, `h2` and the site's name use Bellefair (one weight, 400),
   for Hebrew and Latin. Body text, buttons, labels, inputs, small text and
   calendar cards use Heebo, a variable font, at weights 400, 500 and 600
   (`--weight-normal`, `--weight-medium`, `--weight-bold`). Both are
@@ -123,17 +123,17 @@ the fewest words: the people using it know what every term means.
 
 1. **Header, one row** (`header()` in `main.js`): the mark and name at the left
    (a link home, `#home-link`; below 380 px the mark alone). "Test account"
-   beside the name on the operator's test account (`#demo-tag`) from 900 px.
+   beside the name on the operator's test account (`#demo-tag`) from 840 px.
    On the home page, **Calendar | Timeline** (`viewSwitch()` in
    `calendar.js`, `#view-calendar`, `#view-timeline`; the choice is kept in
-   this browser). At the right **Log** (`#log-button`: a round + below 900 px,
-   "+ Log" from 900 px; it opens the log dialog for today), from
-   900 px the links History, Customs and Settings (`.top-links`), and
+   this browser). At the right **Log** (`#log-button`: a round + below 840 px,
+   "+ Log" from 840 px; it opens the log dialog for today), from
+   840 px the links History, Customs and Settings (`.top-links`), and
    **Menu** (`#menu-button`, three lines; its name "Menu"). With alerts
    (`S.alerts`) Menu carries their count (`.menu-count`, and "Menu, 1 alert"
    as its name). No date line, no tabs, no banner.
 2. **The home** (`homeCalendar` in `calendar.js`, `.cal-wrap`): on a phone, the
-   month, its key, the chosen day and Now, one under the other; from 900 px
+   month, its key, the chosen day and Now, one under the other; from 840 px
    the month at the left and a 320 px column at the right with Now and then
    the chosen day.
    - **Now** (`#status-line`): "Now", then `S.status.headline` and, smaller,
@@ -161,22 +161,21 @@ the fewest words: the people using it know what every term means.
    - Each day (`button.day`, `#day-<date>`) has two parts:
      - **a strip** (`.num`): the civil day at the left (`.cd`), the Hebrew day
        at the right in Hebrew letters (`.hd`, whatever the terms setting; with
-       the month's name on its first day from 700 px). The strip is dark on
+       the month's name on its first day from 840 px). The strip is dark on
        today and shaded on Shabbat and Yom Tov.
      - **two halves** (`.halves`): the day at the left (`.half.h-day`), the
        night that begins that evening at the right (`.half.h-night`). A half
        is tinted for what falls in it: `k-period`, `k-hefsek`, `k-clean`,
        `k-mikvah`, `k-onah`, `k-oz` (Or Zarua); the empty halves of a niddah
-       day are `k-niddah`. A half holds a symbol below 700 px (`.hg`: ●, H,
+       day are `k-niddah`. A half holds a symbol below 1200 px (`.hg`: ●, H,
        H✓, the clean day's number, M; for an onah which one it is: B
        beinonis, Ch hachodesh, Hf haflagah (with Hebrew terms ב, ח, ה), with + when there are more, OZ
-       for Or Zarua) and a word from 700 px (`.hw`: "Period", "Hefsek ✓",
+       for Or Zarua) and a word from 1200 px (`.hw`: "Period", "Hefsek ✓",
        "Clean 5", "Mikvah", through the terms). An onah's half names its onot
        in full, one per line, in the chosen form of the terms (the event's
        `onahs`: "Onah beinonis" / "עונה בינונית", "Vest haflagah" / "וסת
        ההפלגה"; an Or Zarua onah "Or Zarua" and then the onah it comes
-       before); from 900 to 1199 px it keeps the symbol, since the names
-       do not fit. The day's label, the chosen-day cards and the timeline
+       before). The day's label, the chosen-day cards and the timeline
        give the full names ("Onah beinonis, vest hachodesh"). A clean day fills the night before it and its day. When two
        things fall in one half the one that matters more is shown (period,
        hefsek, mikvah, clean day, onah, Or Zarua). What is only worked out has
@@ -199,7 +198,7 @@ the fewest words: the people using it know what every term means.
      Location.
 4. **The log dialog** (`logdialog.js`, `openLog()`, `#log-dialog`, a native
    modal `<dialog>`): a sheet along the bottom on a phone, a 400 px window from
-   640 px (a grip at the top of the sheet). No heading and no text: top to
+   600 px (a grip at the top of the sheet). No heading and no text: top to
    bottom,
    - **what is recorded on that date** (`#log-recorded`, only when there is
      something): one row each, its icon and its name, with a bin
@@ -308,23 +307,24 @@ borders (`--line-strong`) meet 3:1.
 | Surfaces and text | `--bg` page, `--surface` cards and controls, `--surface-2` sunken areas, `--ink` text, `--muted` secondary text, `--line` dividers, `--line-strong` control borders, `--overlay` behind dialogs |
 | Accent | `--accent`, `--accent-hover`, `--accent-ink` (text on accent), `--accent-soft` (pressed backgrounds), `--focus` (focus ring) |
 | Status | `--info-bg`/`--info-line`, `--warn-bg`/`--warn-line`, `--ok`/`--ok-bg`, `--bad`/`--bad-bg`/`--bad-hover`/`--bad-ink` |
-| Kinds of days | `--flow`, `--onah`, `--light` (a lighter onah), `--hefsek`, `--clean`, `--mikvah` |
-| Spacing (4 px scale) | `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48 |
-| Type | `--font` Heebo, then the system stack; `--font-display` Bellefair for headings about 20px and up, then Heebo; `--font-mono`; `--text-xs` 13 px, `-sm` 14, `-base` 16, `-lg` 18, `-xl` 22, `-2xl` 28, `-3xl` landing headline; `--leading` 1.55, `--leading-tight` 1.25; `--weight-normal` 400, `-medium` 500, `-bold` 600 |
-| Shape | `--radius-sm` 6, `-md` 10 (controls), `-lg` 14 (cards), `-pill`; `--shadow-sm` (cards), `-md`, `-lg` (toasts, dialogs) |
-| Sizes | `--tap` 44 px, `--control-h` 44 px, `--page-max` 760, `--page-wide` 1120, `--doc-max` 720, `--gutter` 16 |
+| Kinds of days | `--flow`, `--onah`, `--light` (a lighter onah), `--hefsek`, `--clean`, `--mikvah`; `--t-*` the tint of a day and `--i-*` the ink on it; `--cal-line`, `--cal-head`, `--cal-rest` |
+| Spacing (4 px scale) | `--space-half` 2, `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-16` 64, `-20` 80, `-24` 96 |
+| Type | `--font` Heebo, then the system stack; `--font-display` Bellefair, then Heebo; `--font-mono`; `--text-2xs` 11 px, `-xs` 12, `-sm` 14, `-base` 16, `-lg` 20, `-xl` 24, `-2xl` 28, `-3xl` 32, `-4xl` 40, `-5xl` 56, each with its line height `--lh-*` of the same name: always set the two together; `--leading` 1.5, `--leading-tight` 1.25; `--weight-normal` 400, `-medium` 500, `-bold` 600; `--tracking-tight`, `-caps`, `-code` |
+| Shape | `--radius-xs` 4, `-sm` 8, `-md` 12 (controls), `-lg` 16 (cards), `-xl` 24 (sheets, dialogs), `-pill`; `--shadow-sm`, `-md`, `-lg` (toasts, dialogs) |
+| Sizes | `--tap` 44 px, `--control-sm` 36 px (44 on a touch screen), `--control-h` 44 px, `--control-lg` 52 px, `--measure` 640, `--page-max` 720, `--page-wide` 1200, `--gutter` 16, 24 from 600 px, 32 from 840 px |
 | Motion | `--ease`, `--dur-fast` 120 ms, `--dur` 200 ms; both become 0 under `prefers-reduced-motion` |
 
-Use the tokens for every colour, gap and radius. Do not write raw colours in
+Use the tokens for every colour, gap, text size and radius; `test/design.test.ts`
+checks it. Do not write raw colours in
 page stylesheets.
 
 ## Layout
 
-- `#root` is the page shell: 760 px wide, 16 px side gutter. `mount(nodes, { wide: true })`
-  makes it 1120 px (the dashboard does).
-- `.cols`: two columns (3 : 2) from 960 px, one column below. Children keep
+- `#root` is the page shell: 720 px of content between the side margins. `mount(nodes, { wide: true })`
+  makes it 1200 px (the dashboard does).
+- `.cols`: two columns (3 : 2) from 840 px, one column below. Children keep
   their order on a phone, so put what matters first in the first column.
-- `.narrow`: keeps a long form at 760 px inside a wide page.
+- `.narrow`: keeps a long form at 720 px inside a wide page.
 - `header.top`: page title on the left, a short line on the right.
 - `.login`: a centred 420 px card (sign-in views).
 - Utilities: `.muted`, `.small`, `.stack` (12 px between children),

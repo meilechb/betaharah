@@ -115,7 +115,7 @@ describe('public copy and the dashboard shell', () => {
   });
 
   it('document pages stay a readable measure, and buttons are large enough to tap', () => {
-    expect(css).toMatch(/max-width:\s*72[08]px/);
+    expect(css).toMatch(/--page-max:\s*720px/);
     expect(css).toMatch(/--tap:\s*44px/);
   });
 });

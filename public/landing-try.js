@@ -282,7 +282,7 @@ function openSheet(date) {
   if (heb) heb.textContent = '';
   showSheetError('');
   draw();
-  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  const mobile = window.matchMedia('(max-width: 839px)').matches;
   sheet.classList.toggle('sheet-mobile', mobile);
   sheet.classList.toggle('sheet-pop', !mobile);
   if (!sheet.open) sheet.show();

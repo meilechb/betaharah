@@ -40,7 +40,7 @@ function append(el, children) {
   }
 }
 
-/** Replaces what #root shows. opts.wide widens the page (1120px) for two-column layouts. */
+/** Replaces what #root shows. opts.wide widens the page (1200px) for two-column layouts. */
 export function mount(children, opts) {
   const root = document.getElementById('root');
   root.classList.toggle('wide', Boolean(opts && opts.wide));
